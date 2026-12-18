@@ -11,6 +11,8 @@ import { ScreenshotInput } from './ScreenshotInput';
 
 interface Props {
   initialText: string;
+  /** Fills the box when it arrives, unless the box has text by then. */
+  copiedResult?: Promise<string>;
   onClose: () => void;
 }
 
@@ -21,7 +23,7 @@ const REASON_TEXT = {
 } as const;
 
 /** Paste or share a result, check what was read, optionally add a screenshot, and post. */
-export function PostScoreSheet({ initialText, onClose }: Props) {
+export function PostScoreSheet({ initialText, copiedResult, onClose }: Props) {
   const state = useAppState();
   const { addPost } = useStoreActions();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -33,6 +35,16 @@ export function PostScoreSheet({ initialText, onClose }: Props) {
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
+
+  useEffect(() => {
+    let stillShown = true;
+    void copiedResult?.then((copied) => {
+      if (stillShown && copied) setText((current) => current || copied);
+    });
+    return () => {
+      stillShown = false;
+    };
+  }, [copiedResult]);
 
   const games = useMemo(() => allGames(state), [state]);
   const outcome = parseShare(text, games);

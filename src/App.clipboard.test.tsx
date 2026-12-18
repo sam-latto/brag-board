@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { AuthProvider } from './data/auth';
-import { sampleState } from './data/sampleData';
+import { sampleState, wordleNumber } from './data/sampleData';
 import { StoreProvider } from './data/store';
 import { localDay } from './lib/dates';
 
@@ -117,5 +117,57 @@ describe('tapping + Post a score while the paste prompt is open', () => {
     await act(async () => answer(SECRET));
     expect(screen.getAllByRole('dialog', { name: 'Post a score' })).toHaveLength(1);
     expect(screen.getByLabelText('Your shared result')).toHaveValue('');
+  });
+});
+
+describe('the post sheet doesn’t wait for iPhone’s Paste button', () => {
+  const RESULT = `Wordle ${wordleNumber(localDay()).toLocaleString('en-US')} 3/6\n\n⬛🟨⬛⬛⬛\n🟩🟩⬛🟨⬛\n🟩🟩🟩🟩🟩`;
+
+  /** iPhone's Paste button is up; `answer(n, text)` taps it for the nth read. */
+  function waitingForPaste() {
+    const answers: ((text: string) => void)[] = [];
+    const readText = vi.fn(() => new Promise<string>((resolve) => answers.push(resolve)));
+    Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
+    return { readText, answer: (text: string, n = 0) => answers[n]?.(text) };
+  }
+
+  it('opens at once, then fills in when Paste is tapped', async () => {
+    const paste = waitingForPaste();
+    renderApp();
+    const dialog = await openPostSheet();
+    expect(paste.readText).toHaveBeenCalledOnce();
+    expect(within(dialog).getByRole('textbox')).toHaveValue('');
+    await act(async () => paste.answer(RESULT));
+    expect(within(dialog).getByRole('textbox')).toHaveValue(RESULT);
+  });
+
+  it('keeps what was typed while iPhone was asking', async () => {
+    const paste = waitingForPaste();
+    renderApp();
+    const dialog = await openPostSheet();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'typed by hand' } });
+    await act(async () => paste.answer(RESULT));
+    expect(within(dialog).getByRole('textbox')).toHaveValue('typed by hand');
+  });
+
+  it('doesn’t ask again or fill a reopened sheet while the first Paste button is still up', async () => {
+    const paste = waitingForPaste();
+    renderApp();
+    fireEvent.click(within(await openPostSheet()).getByRole('button', { name: 'Close' }));
+    const again = await openPostSheet();
+    expect(paste.readText).toHaveBeenCalledOnce();
+    await act(async () => paste.answer(RESULT));
+    expect(within(again).getByRole('textbox')).toHaveValue('');
+  });
+
+  it('asks again once the first Paste button was answered', async () => {
+    const paste = waitingForPaste();
+    renderApp();
+    fireEvent.click(within(await openPostSheet()).getByRole('button', { name: 'Close' }));
+    await act(async () => paste.answer(''));
+    const again = await openPostSheet();
+    expect(paste.readText).toHaveBeenCalledTimes(2);
+    await act(async () => paste.answer(RESULT, 1));
+    expect(within(again).getByRole('textbox')).toHaveValue(RESULT);
   });
 });

@@ -30,6 +30,12 @@ interface Props {
   initialJoin?: string | null;
 }
 
+interface PostStart {
+  text: string;
+  /** A copied result being read: '' if there's none or the person didn't allow it. */
+  copied?: Promise<string>;
+}
+
 /** The signed-in app. Expects the store to be loaded. */
 export function App({ initialShare = null, initialJoin = null }: Props) {
   const state = useAppState();
@@ -40,7 +46,8 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
   const [groupId, setGroupId] = useState(groups[0]?.id);
   const [day, setDay] = useState(today);
   const [view, setView] = useState<View>(initialJoin ? { screen: 'join', code: initialJoin } : { screen: 'grid' });
-  const [postText, setPostText] = useState<string | null>(initialShare);
+  // The post sheet, when open: a shared result, or a copied one still being read.
+  const [post, setPost] = useState<PostStart | null>(initialShare === null ? null : { text: initialShare });
 
   const group = groups.find((g) => g.id === groupId) ?? groups[0];
   const toGrid = () => setView({ screen: 'grid' });
@@ -49,18 +56,28 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
     toGrid();
   };
 
-  // On every phone, a result copied in the game fills the sheet straight away. It's the main
-  // way to post on iPhone, which can't share into the app. While the clipboard is being read
-  // (iPhone waits for its Paste button), more taps are ignored so prompts don't stack up.
+  // Refs, not state, so even taps that land before the sheet renders are caught.
+  // While the sheet is open, more taps are ignored.
+  const sheetOpen = useRef(post !== null);
+  // While iPhone's Paste button is still up (even if the sheet was closed), don't ask again.
   const readingClipboard = useRef(false);
-  const startPost = async () => {
-    if (readingClipboard.current) return;
-    readingClipboard.current = true;
-    try {
-      setPostText(await readCopiedResult(allGames(state)));
-    } finally {
-      readingClipboard.current = false;
+
+  // On every phone, a result copied in the game fills the sheet; it's the main way to post on
+  // iPhone, which can't share into the app. The sheet opens at once, and the result fills in when
+  // iPhone's Paste button is tapped. The read starts here, in the tap, as browsers require.
+  const startPost = () => {
+    if (sheetOpen.current) return;
+    sheetOpen.current = true;
+    let copied: Promise<string> | undefined;
+    if (!readingClipboard.current) {
+      readingClipboard.current = true;
+      copied = readCopiedResult(allGames(state)).finally(() => (readingClipboard.current = false));
     }
+    setPost({ text: '', copied });
+  };
+  const closePost = () => {
+    sheetOpen.current = false;
+    setPost(null);
   };
 
   // No profile yet (saving the name at sign-up failed): ask again before anything else.
@@ -153,7 +170,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           onPost={startPost}
         />
       )}
-      {postText !== null && <PostScoreSheet initialText={postText} onClose={() => setPostText(null)} />}
+      {post && <PostScoreSheet initialText={post.text} copiedResult={post.copied} onClose={closePost} />}
     </main>
   );
 }
