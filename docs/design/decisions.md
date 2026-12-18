@@ -36,6 +36,13 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - Column heads show names only, with no letter circles.
   - Light or dark follows the phone's setting.
 
+- **2026-12-18: Each built-in game links to the game itself.** Reference: `game-links.md`, `mockups/game-links.html`.
+  - On the main grid, your own empty cell for today says **Play** instead of "+ Add", and tapping it opens the game (in Safari, or the game's app). After playing, you post with "+ Post a score". A game with no link (custom games) keeps "+ Add".
+  - Each game's own page has a **Play Wordle** button at the top right, opposite the back link (frame 3).
+  - The wording is "Play" plus the game's name. No arrow or other icon marks the link.
+  - No arrows beside the game names on the grid (frames 1 and 2 are dropped), and no link in the Post sheet (frame 5 is dropped).
+- **2026-12-18: A tie is written with T: 1st, T2nd, T2nd, 4th.** This replaces "=2nd". The place after a tie still skips. Applies to the grid and game detail.
+
 ## Waiting on the user
 
 _None._

@@ -22,25 +22,25 @@ All three use system fonts and CSS only, and all three support light and dark mo
    - Rows = the group's games, in the order the group set. Each row header shows the game name and how it scores ("Fewest guesses", "Fastest time", "Highest, of 300"), so ranking is never a mystery.
    - The game column is sticky on the left; members scroll sideways. A note under the grid says "Swipe sideways for more people".
    - Tapping a row opens that game's detail view for the day (see `game-detail.md`).
-5. **Post a score**: a full-width sticky button at the bottom (56px), plus an "+ Add" button in your own empty cells, which opens posting pre-set to that game.
+5. **Post a score**: a full-width sticky button at the bottom (56px), plus a "Play" button in your own empty cells for today, which opens the game itself ("+ Add" for a game with no link).
 
 ## Cell contents
 
 Each cell has two lines: the score (large, tabular numbers) and the place (small pill).
 
-| Case                | Score line                                            | Place line                                                                                  |
-| ------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Normal              | `4/6`, `0:34`, `295`, `186/300`, `365 km`, `24`       | `1st`, `2nd`, `3rd` with medal (or star in B), `4th`...                                     |
-| Tie                 | same score                                            | `=2nd`; screen readers hear "2nd (tied)". The next place is skipped (1st, =2nd, =2nd, 4th). |
-| Wordle fail         | `X/6` in the fail colour (A, C) or struck through (B) | `4th · fail`: ranked below everyone who solved                                              |
-| Contexto give-up    | `Gave up`                                             | ranked below everyone who solved                                                            |
-| Hard mode           | `4/6*` (the `*` from the share text is kept)          | ties with a normal `4/6` (**Proposed**; hard mode is not a tiebreaker)                      |
-| Not posted (others) | `—`                                                   | "not yet"                                                                                   |
-| Not posted (you)    | "+ Add" button (44px tall)                            |                                                                                             |
+| Case                | Score line                                            | Place line                                                                                   |
+| ------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Normal              | `4/6`, `0:34`, `295`, `186/300`, `365 km`, `24`       | `1st`, `2nd`, `3rd` with medal (or star in B), `4th`...                                      |
+| Tie                 | same score                                            | `T2nd`; screen readers hear "T2nd (tied)". The next place is skipped (1st, T2nd, T2nd, 4th). |
+| Wordle fail         | `X/6` in the fail colour (A, C) or struck through (B) | `4th · fail`: ranked below everyone who solved                                               |
+| Contexto give-up    | `Gave up`                                             | ranked below everyone who solved                                                             |
+| Hard mode           | `4/6*` (the `*` from the share text is kept)          | ties with a normal `4/6` (**Proposed**; hard mode is not a tiebreaker)                       |
+| Not posted (others) | `—`                                                   | "not yet"                                                                                    |
+| Not posted (you)    | "Play" link to the game (44px tall); "+ Add" if none  |                                                                                              |
 
 Score formatting to fit a ~78px column: the "out of" part is shown small (`186`<small>`/300`</small>), and Farflung drops "/500" from the cell (`365 km`) because the row header already says "of 500 km".
 
-Colour is never the only signal: places are always written as text (1st, =2nd), fails say "fail" or "Gave up", and "you" is labelled.
+Colour is never the only signal: places are always written as text (1st, T2nd), fails say "fail" or "Gave up", and "you" is labelled.
 
 ## Scaling from 2 to 10 members
 

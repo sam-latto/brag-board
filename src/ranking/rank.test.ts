@@ -24,8 +24,8 @@ describe('rankResults', () => {
   it('shares places on ties and skips the next place', () => {
     expect(places([done('a', 4), done('b', 3), done('c', 4), done('d', 5)], 'lower')).toEqual({
       b: '1st',
-      a: '=2nd',
-      c: '=2nd',
+      a: 'T2nd',
+      c: 'T2nd',
       d: '4th',
     });
   });
@@ -35,7 +35,7 @@ describe('rankResults', () => {
   });
 
   it('ties fails with each other', () => {
-    expect(places([fail('x'), fail('y'), done('a', 6)], 'lower')).toEqual({ a: '1st', x: '=2nd', y: '=2nd' });
+    expect(places([fail('x'), fail('y'), done('a', 6)], 'lower')).toEqual({ a: '1st', x: 'T2nd', y: 'T2nd' });
   });
 
   it('marks failed placements', () => {

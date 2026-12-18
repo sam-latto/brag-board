@@ -18,9 +18,9 @@ describe('PlaceBadge', () => {
     expect(el.textContent).not.toMatch(MEDALS);
   });
 
-  it('marks a tie as =2nd and tells screen readers it is tied', () => {
+  it('marks a tie as T2nd and tells screen readers it is tied', () => {
     const el = badge({ place: 2, tied: true, failed: false });
-    expect(el.textContent).toBe('=2nd (tied)');
+    expect(el.textContent).toBe('T2nd (tied)');
     expect(el.querySelector('.sr')?.textContent).toBe(' (tied)');
     expect(el).toHaveClass('pl', 'podium');
   });
@@ -36,7 +36,7 @@ describe('PlaceBadge', () => {
   it('a fail in 2nd place (only one finisher) is not styled as podium', () => {
     const el = badge({ place: 2, tied: true, failed: true });
     expect(el.className).toBe('pl');
-    expect(el.textContent).toBe('=2nd (tied) fail');
+    expect(el.textContent).toBe('T2nd (tied) fail');
   });
 
   it('places below the podium have no podium class', () => {

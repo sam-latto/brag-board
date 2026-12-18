@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Chevron } from '../components/Icons';
 import { DayBar } from '../components/DayBar';
 import { PhotoViewer } from '../components/PhotoViewer';
+import { PlayLink } from '../components/PlayLink';
 import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
 import { ScreenshotInput } from '../components/ScreenshotInput';
 import { gameBoard, groupGames, type BoardEntry } from '../data/selectors';
@@ -50,6 +51,9 @@ export function GameDetail({ group, gameId, day, today, onDayChange, onGameChang
           <Chevron dir="left" />
           {group.name}
         </button>
+        <PlayLink game={game} className="play">
+          Play {game.name}
+        </PlayLink>
       </header>
       <h1 className="detail-title">{game.name}</h1>
       <p className="detail-sub">

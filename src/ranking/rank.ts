@@ -44,9 +44,9 @@ export function rankResults(results: readonly RankInput[], direction: Direction)
   return placements;
 }
 
-/** "1st", "2nd", "=3rd" (tied), "11th". */
+/** "1st", "2nd", "T3rd" (tied), "11th". */
 export function formatPlace({ place, tied }: Placement): string {
   const lastTwo = place % 100;
   const suffix = lastTwo >= 11 && lastTwo <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][place % 10] ?? 'th');
-  return `${tied ? '=' : ''}${place}${suffix}`;
+  return `${tied ? 'T' : ''}${place}${suffix}`;
 }

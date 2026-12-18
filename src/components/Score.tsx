@@ -16,7 +16,7 @@ export function isWinner(placement: Placement): boolean {
   return placement.place === 1 && !placement.failed;
 }
 
-/** The written place: 1st, =2nd, 4th fail. Finished places 1 to 3 are set bold; 4th and below are muted. */
+/** The written place: 1st, T2nd, 4th fail. Finished places 1 to 3 are set bold; 4th and below are muted. */
 export function PlaceBadge({ placement }: { placement: Placement }) {
   const podium = !placement.failed && placement.place <= 3;
   return (

@@ -16,7 +16,7 @@ The user said the current look "looks like every vibe coded app". All three dire
 
 - No navy-and-lime, no glow, no colour washes behind the Post button.
 - No small labels in spaced-out capitals ("TODAY", "BRAG BOARD").
-- No medal emoji or pill-shaped place badges. Places are written plainly: 1st, 2nd, =2nd, 4th.
+- No medal emoji or pill-shaped place badges. Places are written plainly: 1st, T2nd, T2nd, 4th (T for a tie, decided 2026-12-18).
 - No pill-shaped day bar, no dashed "+ Add" box.
 - No typewriter font. Pasted results (the emoji boards) use the normal font, since emoji line up fine without one.
 - The same corner rounding isn't used on everything. Each direction has a small set of sizes, and different things get different ones.

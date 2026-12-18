@@ -188,7 +188,7 @@ describe('post score sheet', () => {
   it('posts and the score shows in the grid with its place', async () => {
     renderApp();
     const before = within(rowFor('PaintSwirl')).getAllByRole('cell')[0]!;
-    expect(within(before).getByRole('button', { name: 'Add your PaintSwirl score' })).toBeInTheDocument();
+    expect(within(before).getByRole('link', { name: 'Play PaintSwirl, opens outside Brag Board' })).toBeInTheDocument();
 
     const dialog = await openPostSheet();
     typeShare(dialog, 'PaintSwirl #21 — 250/300');

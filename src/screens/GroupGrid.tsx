@@ -1,13 +1,43 @@
 import { DayBar } from '../components/DayBar';
 import { GroupSwitcher } from '../components/GroupSwitcher';
+import { PlayLink } from '../components/PlayLink';
 import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
 import { gameBoard, groupGames, groupMembers, myGroups } from '../data/selectors';
 import { useAppState } from '../data/store';
 import type { Group } from '../data/types';
+import { gameLink } from '../games/links';
+import type { GameDefinition } from '../games/types';
 import { shortDate } from '../lib/dates';
 
 /** The first letter of a member's name, shown on the profile button. */
 const initial = (name: string) => name.slice(0, 1).toUpperCase();
+
+/**
+ * Your own empty cell for today: "Play" opens the game itself, so you can play
+ * and then post. A game without a link (custom games) offers "+ Add" instead.
+ */
+function PlayOrAdd({ game, onPost }: { game: GameDefinition; onPost: () => void }) {
+  if (gameLink(game)) {
+    return (
+      <PlayLink game={game} className="add">
+        Play
+      </PlayLink>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="add"
+      aria-label={`Add your ${game.name} score`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onPost();
+      }}
+    >
+      + Add
+    </button>
+  );
+}
 
 interface Props {
   group: Group;
@@ -102,17 +132,7 @@ export function GroupGrid({
                           <PlaceBadge placement={placement} />
                         </span>
                       ) : isMe && day === today ? (
-                        <button
-                          type="button"
-                          className="add"
-                          aria-label={`Add your ${game.name} score`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onPost();
-                          }}
-                        >
-                          + Add
-                        </button>
+                        <PlayOrAdd game={game} onPost={onPost} />
                       ) : (
                         <span className="cell">
                           <span className="dash" aria-hidden="true">

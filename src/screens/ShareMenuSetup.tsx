@@ -255,7 +255,7 @@ function HowToUse() {
 
 function ShortcutLink() {
   return (
-    <a className="secondary" href={SHORTCUT_URL ?? undefined} target="_blank" rel="noreferrer">
+    <a className="secondary" href={SHORTCUT_URL ?? undefined} target="_blank" rel="noopener noreferrer">
       Add the Shortcut
     </a>
   );

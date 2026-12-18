@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Links to the games (options)</title>
+<style>
+  /* Game links: where Brag Board links out to each game. See docs/design/game-links.md. Status: Proposed.
+     Tally in Slate blue, same tokens as src/styles.css. No web font is loaded here: it shows Archivo
+     if it is installed, otherwise the system font. The real app ships Archivo. */
+  .light {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f3f6; --line: #d5dae1;
+    --text: #1a2230; --muted: #5a6472; --accent: #34495e; --on-accent: #ffffff;
+    --wash: #d7e3f0; --on-wash: #1f3147; --wash-line: #34495e;
+    --mine: #f0f4f8; --mine-line: #34495e; --fail: #c0141b;
+    color-scheme: light;
+  }
+  .dark {
+    --bg: #15181c; --surface: #1c2026; --surface-2: #252a31; --line: #383e47;
+    --text: #e8edf2; --muted: #a6afbb; --accent: #b8c8da; --on-accent: #141b24;
+    --wash: #33475e; --on-wash: #e2ebf5; --wash-line: #33475e;
+    --mine: #1b2028; --mine-line: #b8c8da; --fail: #ff7b72;
+    color-scheme: dark;
+  }
+
+  /* Presentation page (not part of the design) */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: #5d6169; font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .intro { max-width: 1640px; margin: 0 auto 20px; color: #fff; }
+  .intro h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro p { margin: 0 0 6px; max-width: 820px; font-size: 14px; line-height: 1.5; color: #e7e9ed; }
+  .frames { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-size: 13px; margin: 0 0 8px; max-width: 375px; line-height: 1.4; }
+  figcaption b { font-size: 15px; display: block; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .app { width: 375px; height: 812px; overflow: hidden auto; position: relative; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text); font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px; line-height: 1.35; border-radius: 28px; scrollbar-width: none; }
+  .app a { color: inherit; text-decoration: none; }
+  svg { display: block; flex: none; }
+
+  /* Header */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; }
+  .brand { font-size: 17px; font-weight: 800; font-stretch: 75%; }
+  .me { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-weight: 800; font-size: 17px; }
+  .switcher { display: block; margin: 4px 16px 0; min-height: 44px; }
+  .switcher .name { display: inline-flex; align-items: center; gap: 10px; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -0.01em; }
+  .switcher .count { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; color: var(--muted); }
+
+  /* Day bar */
+  .daybar { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 0; padding: 0 4px; border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); }
+  .step { width: 48px; height: 48px; display: grid; place-items: center; color: var(--text); }
+  .step[aria-disabled] { color: var(--line); }
+  .daybar .day { display: flex; align-items: baseline; gap: 8px; }
+  .daybar .day b { font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .daybar .day span { color: var(--muted); font-weight: 500; }
+
+  /* Grid */
+  .grid-wrap { overflow-x: auto; scrollbar-width: none; }
+  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  th, td { padding: 0; }
+  thead th { padding: 12px 6px 8px; min-width: 82px; font-size: 15px; font-weight: 700; font-stretch: 75%; text-align: center; vertical-align: bottom; white-space: nowrap; border-bottom: 2px solid var(--accent); }
+  thead th.you { background: var(--accent); color: var(--on-accent); border-radius: 6px 6px 0 0; }
+  thead th.corner { position: sticky; left: 0; z-index: 2; background: var(--bg); text-align: left; padding-left: 16px; color: var(--muted); font-weight: 600; font-stretch: 100%; }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; min-width: 118px; border-bottom: 1px solid var(--line); }
+  .gname { display: block; padding: 8px 8px 8px 16px; min-height: 70px; }
+  .gname .g { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .gname .rule { display: block; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  tbody td { height: 70px; min-width: 82px; text-align: center; vertical-align: middle; border-bottom: 1px solid var(--line); }
+  tbody td.you { background: var(--mine); }
+
+  /* Option A: the game cell is two tap targets side by side. Name and rule open the detail;
+     the arrow strip on the right (36 x 70) opens the game. A thin rule between them shows they are separate. */
+  .gcell { display: flex; align-items: stretch; }
+  .gcell .gname { flex: 1; padding-right: 4px; }
+  .open { flex: none; width: 36px; display: grid; place-items: center; color: var(--muted) !important; border-left: 1px solid var(--line); margin: 14px 0; }
+  .open:hover { color: var(--accent) !important; }
+
+  .c { position: relative; isolation: isolate; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; }
+  .sc { font-size: 26px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .sc small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .sc.word { font-size: 17px; }
+  .sc.fail { color: var(--fail); }
+  .pl { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .pod .pl { font-weight: 700; color: var(--text); }
+  .fw { color: var(--fail); font-weight: 700; margin-left: 4px; }
+  .win .c::before, .rcard.win .rrow .c::before { content: ""; position: absolute; inset: 0 -2px; z-index: -1; background: var(--wash); transform: skewX(-8deg); border-radius: 2px; }
+  .win .c, .win .c .pl, .rcard.win .rrow .pl { color: var(--on-wash); }
+  .win .c small { color: inherit; opacity: .8; }
+  .dash { color: var(--muted); font-size: 17px; line-height: 1; }
+  .wait { font-size: 13px; color: var(--muted); }
+  .add { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; padding: 0 12px; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-size: 15px; font-weight: 800; }
+
+  .note { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
+  .postbar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 12px 16px 22px; background: var(--bg); border-top: 2px solid var(--accent); }
+  .post { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 8px; background: var(--wash); border: 2px solid var(--wash-line); color: var(--on-wash) !important; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .post[aria-disabled] { opacity: .45; }
+  .post-hint { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+
+  /* Game detail */
+  .dhead { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; }
+  .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; font-size: 16px; font-weight: 700; }
+  .title { margin: 0 16px; font-size: 44px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -0.01em; }
+  .sub { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 16px 0; color: var(--muted); font-weight: 500; }
+  .sub b { color: var(--text); font-size: 20px; font-weight: 800; font-stretch: 75%; }
+
+  /* Option B1: an outlined button at the top right, opposite the back link */
+  .play { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; margin-right: 8px; border: 2px solid var(--accent); border-radius: 6px; color: var(--text) !important; font-size: 15px; font-weight: 700; }
+  /* Option B2: an underlined text link on its own line under the rule line */
+  .playlink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 2px 16px 0; font-size: 16px; font-weight: 700; color: var(--text) !important; }
+  .playlink span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+  .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 12px 0 0; padding: 0 12px; border-bottom: 2px solid var(--accent); }
+  .playlink + .tabs { margin-top: 0; }
+  .tabs a { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px 6px 0 0; font-size: 17px; font-weight: 700; font-stretch: 75%; color: var(--muted); }
+  .tabs a[aria-current] { background: var(--accent); color: var(--on-accent); }
+  .detail .daybar { margin-top: 0; border-top: 0; }
+  ol.board { list-style: none; margin: 12px 0 0; padding: 0 12px; display: grid; gap: 10px; }
+  .rcard { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .rcard.you { border: 2px solid var(--mine-line); background: var(--mine); }
+  .rrow { display: flex; align-items: center; gap: 10px; }
+  .rrow .c { flex: none; min-width: 56px; padding: 4px 6px; }
+  .rrow .pl { font-size: 20px; font-weight: 800; font-stretch: 75%; color: var(--text); }
+  .who { flex: 1; font-size: 16px; font-weight: 700; }
+  .who small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .rrow .sc { font-size: 32px; }
+  pre.share { margin: 10px 0 0; padding: 10px 12px; background: var(--surface-2); border-radius: 4px; font: 15px/1.25 Archivo, system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+  .rcard.you pre.share { background: var(--surface); }
+
+  /* Post sheet */
+  .dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 14px 14px 0 0; padding: 10px 16px 24px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; }
+  .sheet h2 { margin: 0; font-size: 30px; font-weight: 800; font-stretch: 75%; }
+  .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -10px; }
+  /* Option C: one quiet line, only when the sheet was opened from a game's "+ Add" and the box is empty */
+  .notyet { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 4px; padding: 0 0 0 12px; border-left: 2px solid var(--accent); color: var(--muted); font-size: 14px; }
+  .notyet a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: var(--text) !important; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .notyet a span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .field { display: block; margin: 8px 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .ta { width: 100%; min-height: 96px; padding: 10px 12px; border: 1px solid var(--muted); border-radius: 6px; background: var(--bg); color: var(--muted); font: 15px/1.3 Archivo, system-ui, sans-serif; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 2px solid var(--accent); border-radius: 6px; font-size: 15px; font-weight: 700; }
+  .sheet .post { margin-top: 12px; }
+
+  /* Icon choices panel */
+  .icons { width: 375px; border-radius: 20px; padding: 16px; background: var(--bg); color: var(--text); font-family: Archivo, system-ui, sans-serif; }
+  .icons h3 { margin: 0 0 4px; font-size: 20px; font-weight: 800; font-stretch: 75%; }
+  .icons p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+  .icons .opt { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .icons .opt b { width: 18px; font-size: 13px; color: var(--muted); }
+  .icons .play { margin: 0; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Links to the games: options</h1>
+  <p>A way to open each game straight from Brag Board. The game opens in Safari (or the NYT Games app, if it's installed), and you come back by switching apps. The small arrow pointing up and out means "this leaves Brag Board". Custom games added by groups have no link.</p>
+  <p>The options can be combined. <b>A</b> puts an arrow next to every game name on the main grid. <b>B</b> puts a Play link on each game's own page (two looks: B1 and B2). <b>C</b> adds a line to the Post sheet when you open it from a game's "+ Add". The panel at the end compares two arrow icons.</p>
+</div>
+
+<div class="frames">
+
+<!-- ============ 1. Option A: grid, light ============ -->
+<figure>
+<figcaption><b>1. Option A: arrow beside each game, light</b>Tap the name for the game's results, as now. Tap the arrow on its right to play. The game column gets about 36px wider, so you see about 2½ people before scrolling instead of almost 3.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#" aria-label="Current group: Lunch Crew. Switch group">
+    <span class="name">Lunch Crew <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+    <span class="count">5 people</span>
+  </a>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day, Thursday December 17"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <div class="grid-wrap" tabindex="0" aria-label="Scores, scroll sideways for more people">
+    <table>
+      <caption class="sr">Lunch Crew scores for Friday December 18. Each cell shows score and place in the group.</caption>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></a><a class="open" href="https://www.nytimes.com/games/wordle" target="_blank" rel="noopener noreferrer" aria-label="Play Wordle, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">=2nd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="sc fail">X<small>/6</small></span><span class="pl">4th<span class="fw">fail</span></span></span></td>
+          <td class="pod"><span class="c"><span class="sc">4<small>/6*</small></span><span class="pl">=2nd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></a><a class="open" href="https://www.nytimes.com/crosswords/game/mini" target="_blank" rel="noopener noreferrer" aria-label="Play NYT Mini, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">0:34</span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="sc">1:12</span><span class="pl">4th</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">0:51</span><span class="pl">3rd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="win"><span class="c"><span class="sc">0:29</span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Krillion</span><span class="rule">Highest score</span></a><a class="open" href="https://krillion.io" target="_blank" rel="noopener noreferrer" aria-label="Play Krillion, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">295</span><span class="pl">=2nd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">310</span><span class="pl">1st</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">295</span><span class="pl">=2nd</span></span></td>
+          <td><span class="c"><span class="sc">240</span><span class="pl">4th</span></span></td>
+          <td><span class="c"><span class="sc">180</span><span class="pl">5th</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Closest2thePin</span><span class="rule">Highest, of 300</span></a><a class="open" href="https://closest2thepin.app" target="_blank" rel="noopener noreferrer" aria-label="Play Closest2thePin, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">186<small>/300</small></span><span class="pl">3rd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">212<small>/300</small></span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td><span class="c"><span class="sc">154<small>/300</small></span><span class="pl">4th</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">201<small>/300</small></span><span class="pl">2nd</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">PaintSwirl</span><span class="rule">Highest, of 300</span></a><a class="open" href="https://paintswirl.com" target="_blank" rel="noopener noreferrer" aria-label="Play PaintSwirl, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you"><a class="add" href="#" aria-label="Add your PaintSwirl score">+ Add</a></td>
+          <td><span class="c"><span class="sc">143<small>/300</small></span><span class="pl">4th</span></span></td>
+          <td class="win"><span class="c"><span class="sc">221<small>/300</small></span><span class="pl">1st</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">198<small>/300</small></span><span class="pl">2nd</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">167<small>/300</small></span><span class="pl">3rd</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></a><a class="open" href="https://farflung.game" target="_blank" rel="noopener noreferrer" aria-label="Play Farflung, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">365<small> km</small></span><span class="pl">3rd</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">412<small> km</small></span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="sc">290<small> km</small></span><span class="pl">4th</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="win"><span class="c"><span class="sc">438<small> km</small></span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></a><a class="open" href="https://contexto.me" target="_blank" rel="noopener noreferrer" aria-label="Play Contexto, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">24</span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="sc word">Gave up</span><span class="pl">4th</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">41</span><span class="pl">3rd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">17</span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Quordle</span><span class="rule">Fewest guesses</span></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">23</span><span class="pl">2nd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">21</span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">26</span><span class="pl">3rd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Swipe sideways for more people. Tap a game for its full board, or its arrow to play it. * = Wordle hard mode.</p>
+  <div class="postbar"><a class="post" href="#">+ Post a score</a><p class="post-hint">Paste a result or share it straight from the game</p></div>
+</div>
+</figure>
+
+<!-- ============ 2. Option A: grid, dark ============ -->
+<figure>
+<figcaption><b>2. Option A, dark</b>Same layout. The last row, Quordle, is a game a group added itself, so it has no arrow.</figcaption>
+<div class="app dark">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#" aria-label="Current group: Lunch Crew. Switch group">
+    <span class="name">Lunch Crew <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+    <span class="count">5 people</span>
+  </a>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day, Thursday December 17"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <div class="grid-wrap" tabindex="0" aria-label="Scores, scroll sideways for more people">
+    <table>
+      <caption class="sr">Lunch Crew scores for Friday December 18. Each cell shows score and place in the group.</caption>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></a><a class="open" href="https://www.nytimes.com/games/wordle" target="_blank" rel="noopener noreferrer" aria-label="Play Wordle, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">=2nd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="sc fail">X<small>/6</small></span><span class="pl">4th<span class="fw">fail</span></span></span></td>
+          <td class="pod"><span class="c"><span class="sc">4<small>/6*</small></span><span class="pl">=2nd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></a><a class="open" href="https://www.nytimes.com/crosswords/game/mini" target="_blank" rel="noopener noreferrer" aria-label="Play NYT Mini, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">0:34</span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="sc">1:12</span><span class="pl">4th</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">0:51</span><span class="pl">3rd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="win"><span class="c"><span class="sc">0:29</span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Krillion</span><span class="rule">Highest score</span></a><a class="open" href="https://krillion.io" target="_blank" rel="noopener noreferrer" aria-label="Play Krillion, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">295</span><span class="pl">=2nd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">310</span><span class="pl">1st</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">295</span><span class="pl">=2nd</span></span></td>
+          <td><span class="c"><span class="sc">240</span><span class="pl">4th</span></span></td>
+          <td><span class="c"><span class="sc">180</span><span class="pl">5th</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Closest2thePin</span><span class="rule">Highest, of 300</span></a><a class="open" href="https://closest2thepin.app" target="_blank" rel="noopener noreferrer" aria-label="Play Closest2thePin, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">186<small>/300</small></span><span class="pl">3rd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">212<small>/300</small></span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td><span class="c"><span class="sc">154<small>/300</small></span><span class="pl">4th</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">201<small>/300</small></span><span class="pl">2nd</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">PaintSwirl</span><span class="rule">Highest, of 300</span></a><a class="open" href="https://paintswirl.com" target="_blank" rel="noopener noreferrer" aria-label="Play PaintSwirl, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you"><a class="add" href="#" aria-label="Add your PaintSwirl score">+ Add</a></td>
+          <td><span class="c"><span class="sc">143<small>/300</small></span><span class="pl">4th</span></span></td>
+          <td class="win"><span class="c"><span class="sc">221<small>/300</small></span><span class="pl">1st</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">198<small>/300</small></span><span class="pl">2nd</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">167<small>/300</small></span><span class="pl">3rd</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></a><a class="open" href="https://farflung.game" target="_blank" rel="noopener noreferrer" aria-label="Play Farflung, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">365<small> km</small></span><span class="pl">3rd</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">412<small> km</small></span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="sc">290<small> km</small></span><span class="pl">4th</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="win"><span class="c"><span class="sc">438<small> km</small></span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></a><a class="open" href="https://contexto.me" target="_blank" rel="noopener noreferrer" aria-label="Play Contexto, opens outside Brag Board"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">24</span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="sc word">Gave up</span><span class="pl">4th</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">41</span><span class="pl">3rd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">17</span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+        <tr><th scope="row"><div class="gcell"><a class="gname" href="#"><span class="g">Quordle</span><span class="rule">Fewest guesses</span></a></div></th>
+          <td class="you pod"><span class="c"><span class="sc">23</span><span class="pl">2nd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">21</span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">26</span><span class="pl">3rd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Swipe sideways for more people. Tap a game for its full board, or its arrow to play it. * = Wordle hard mode.</p>
+  <div class="postbar"><a class="post" href="#">+ Post a score</a><p class="post-hint">Paste a result or share it straight from the game</p></div>
+</div>
+</figure>
+
+<!-- ============ 3. Option B1: detail, button top right, light ============ -->
+<figure>
+<figcaption><b>3. Option B1: "Play" button on the game's page, light</b>An outlined button opposite the back link. It always fits, even for long names, because it sits in the top bar rather than beside the big title.</figcaption>
+<div class="app light detail">
+  <div class="dhead">
+    <a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a>
+    <a class="play" href="https://www.nytimes.com/games/wordle" target="_blank" rel="noopener noreferrer">Play Wordle<span class="sr">, opens outside Brag Board</span><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a>
+  </div>
+  <h1 class="title">Wordle</h1>
+  <p class="sub"><span>Fewest guesses wins</span><span><b>4 of 5</b> posted</span></p>
+  <nav class="tabs" aria-label="Other games"><a href="#" aria-current="page">Wordle</a><a href="#">NYT Mini</a><a href="#">Krillion</a><a href="#">Closest2thePin</a><a href="#">PaintSwirl</a></nav>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day, Thursday December 17"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <ol class="board" aria-label="Wordle results, best first">
+    <li class="rcard win"><div class="rrow"><span class="c"><span class="pl">1st</span></span><span class="who">Jonas<small>posted 7:42 am</small></span><span class="sc">3<small>/6</small></span></div>
+      <pre class="share">Wordle 2,008 3/6
+
+⬛🟨⬛⬛⬛
+⬛🟩🟩⬛🟨
+🟩🟩🟩🟩🟩</pre></li>
+    <li class="rcard you"><div class="rrow"><span class="c"><span class="pl">=2nd</span></span><span class="who">Maya (you)<small>posted 9:03 am</small></span><span class="sc">4<small>/6</small></span></div>
+      <pre class="share">Wordle 2,008 4/6
+
+⬛⬛🟨⬛⬛
+🟨🟩⬛⬛⬛
+⬛🟩🟩🟩⬛
+🟩🟩🟩🟩🟩</pre></li>
+  </ol>
+</div>
+</figure>
+
+<!-- ============ 4. Option B2: detail, text link under the title, dark ============ -->
+<figure>
+<figcaption><b>4. Option B2: "Play" link under the title, dark</b>An underlined link on its own line, under "Highest, of 300 wins". Quieter than B1, and closer to the title, but it pushes the list down by one line.</figcaption>
+<div class="app dark detail">
+  <div class="dhead">
+    <a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a>
+  </div>
+  <h1 class="title">Closest2thePin</h1>
+  <p class="sub"><span>Highest, of 300 wins</span><span><b>4 of 5</b> posted</span></p>
+  <a class="playlink" href="https://closest2thepin.app" target="_blank" rel="noopener noreferrer"><span>Play Closest2thePin</span><span class="sr">, opens outside Brag Board</span><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a>
+  <nav class="tabs" aria-label="Other games"><a href="#">Wordle</a><a href="#">NYT Mini</a><a href="#">Krillion</a><a href="#" aria-current="page">Closest2thePin</a><a href="#">PaintSwirl</a></nav>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day, Thursday December 17"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <ol class="board" aria-label="Closest2thePin results, best first">
+    <li class="rcard win"><div class="rrow"><span class="c"><span class="pl">1st</span></span><span class="who">Jonas<small>posted 8:15 am</small></span><span class="sc">212<small>/300</small></span></div>
+      <pre class="share">Closest To The Pin · Dec 18
+⛳ 78  ⛳ 71  ⛳ 63
+Total: 212/300</pre></li>
+    <li class="rcard"><div class="rrow"><span class="c"><span class="pl">2nd</span></span><span class="who">Ana<small>posted 10:02 am</small></span><span class="sc">201<small>/300</small></span></div>
+      <pre class="share">Closest To The Pin · Dec 18
+⛳ 64  ⛳ 80  ⛳ 57
+Total: 201/300</pre></li>
+    <li class="rcard you"><div class="rrow"><span class="c"><span class="pl">3rd</span></span><span class="who">Maya (you)<small>posted 9:10 am</small></span><span class="sc">186<small>/300</small></span></div>
+      <pre class="share">Closest To The Pin · Dec 18
+⛳ 59  ⛳ 66  ⛳ 61
+Total: 186/300</pre></li>
+  </ol>
+</div>
+</figure>
+
+<!-- ============ 5. Option C: post sheet from "+ Add", light ============ -->
+<figure>
+<figcaption><b>5. Option C: a line in the Post sheet, light</b>Only when you tap "+ Add" on a game you haven't posted (here PaintSwirl), so Brag Board knows which game. It goes away as soon as a result is pasted. After playing, come back and tap Paste.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#"><span class="name">Lunch Crew</span><span class="count">5 people</span></a>
+  <div class="dim" aria-hidden="true"></div>
+  <div class="sheet" role="dialog" aria-labelledby="c-title">
+    <div class="sheet-head">
+      <h2 id="c-title">Post a score</h2>
+      <a class="icon-btn" href="#" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a>
+    </div>
+    <p class="notyet">Not played yet?
+      <a href="https://paintswirl.com" target="_blank" rel="noopener noreferrer"><span>Play PaintSwirl</span><span class="sr">, opens outside Brag Board</span><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a>
+    </p>
+    <label class="field">Your shared result</label>
+    <div class="ta">Tap Share or Copy in the game, then paste here</div>
+    <div class="row"><a class="secondary" href="#">Paste</a></div>
+    <div class="row"><a class="secondary" href="#">+ Screenshot (optional)</a></div>
+    <a class="post" href="#" aria-disabled="true">Post</a>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 6. Icon choices ============ -->
+<figure>
+<figcaption><b>6. Which arrow?</b>Both mean "opens outside Brag Board". Shown on the B1 button, light and dark.</figcaption>
+<div class="icons light">
+  <h3>Arrow icon</h3>
+  <p>1 is a plain arrow, lighter and more modern. 2 is the classic "box with an arrow" used for links that leave a site.</p>
+  <div class="opt"><b>1</b>
+    <a class="play" href="#">Play Wordle<svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a>
+    <span class="open" style="margin:0;height:44px;border:0"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></span>
+  </div>
+  <div class="opt"><b>2</b>
+    <a class="play" href="#">Play Wordle<svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true"><path d="M8 3.5H3.5v11h11V10M10.5 3.5h4v4M14.5 3.5L8.5 9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></a>
+    <span class="open" style="margin:0;height:44px;border:0"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="M8 3.5H3.5v11h11V10M10.5 3.5h4v4M14.5 3.5L8.5 9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></span>
+  </div>
+</div>
+<div class="icons dark" style="margin-top:12px">
+  <div class="opt" style="border-top:0"><b>1</b>
+    <a class="play" href="#">Play Wordle<svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg></a>
+  </div>
+  <div class="opt"><b>2</b>
+    <a class="play" href="#">Play Wordle<svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true"><path d="M8 3.5H3.5v11h11V10M10.5 3.5h4v4M14.5 3.5L8.5 9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></a>
+  </div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

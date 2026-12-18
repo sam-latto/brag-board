@@ -10,7 +10,7 @@ Tapping a game row in the group grid opens that game's results for the group and
 - **Game chips**: a sideways strip of the group's games to jump to another game without going back.
 - **Day bar**: same as the grid, so you can step through earlier days for this game.
 - **Ranked list of cards**, best first. Each card has:
-  - place pill (`1st`, `=2nd`, `4th`), name, posting time, and score;
+  - place pill (`1st`, `T2nd`, `4th`), name, posting time, and score;
   - notes like "hard mode" or "did not solve" written out in words;
   - the **full shared result exactly as pasted** (Wordle grid, Krillion emoji line, PaintSwirl colour scores, Closest2thePin NFL/NBA/MLB lines, Farflung rarity line, Contexto counts);
   - a **screenshot thumbnail** if they attached one. Tapping opens it full screen with a Close button (in the mockup, tap Jonas's or Priya's "Photo").
