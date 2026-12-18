@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { PostScoreSheet } from './components/PostScoreSheet';
-import { myGroups } from './data/selectors';
+import { allGames, myGroups } from './data/selectors';
 import { useAppState } from './data/store';
+import { readCopiedResult } from './lib/copiedResult';
 import { localDay } from './lib/dates';
 import { CreateGroup } from './screens/CreateGroup';
 import { DisplayName } from './screens/DisplayName';
@@ -46,6 +47,20 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
   const openGroup = (id: string) => {
     setGroupId(id);
     toGrid();
+  };
+
+  // On every phone, a result copied in the game fills the sheet straight away. It's the main
+  // way to post on iPhone, which can't share into the app. While the clipboard is being read
+  // (iPhone waits for its Paste button), more taps are ignored so prompts don't stack up.
+  const readingClipboard = useRef(false);
+  const startPost = async () => {
+    if (readingClipboard.current) return;
+    readingClipboard.current = true;
+    try {
+      setPostText(await readCopiedResult(allGames(state)));
+    } finally {
+      readingClipboard.current = false;
+    }
   };
 
   // No profile yet (saving the name at sign-up failed): ask again before anything else.
@@ -135,7 +150,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           onOpenProfile={() => setView({ screen: 'profile' })}
           onInvite={() => setView({ screen: 'invite', groupId: group.id })}
           onCreateOrJoin={() => setView({ screen: 'choose' })}
-          onPost={() => setPostText('')}
+          onPost={startPost}
         />
       )}
       {postText !== null && <PostScoreSheet initialText={postText} onClose={() => setPostText(null)} />}

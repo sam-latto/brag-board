@@ -31,7 +31,7 @@ These are rules the server must enforce. The UI checks them too, but a UI check 
 
 ## Auth and the share target
 
-- Shares from the Android share menu or the iPhone Shortcut only pre-fill the post sheet. Posting needs a signed-in session.
+- Shares from the Android share menu, and copied results on iPhone, only pre-fill the post sheet. Posting needs a signed-in session.
 - Anonymous sign-ins are turned on (Authentication → Sign In / Providers). New people pick a name, which creates an anonymous account; the session survives a reload. There is no sign-out, since an anonymous account can't be signed back into.
 
 ## Deployment

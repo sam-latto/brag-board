@@ -3,6 +3,7 @@ import { checkNewPost } from '../data/posting';
 import { allGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
 import { MAX_SHARE_LENGTH, parseShare } from '../games/parseShare';
+import { canReadClipboard, readClipboardText } from '../lib/copiedResult';
 import { localDay } from '../lib/dates';
 import { useBlobWithUrl } from '../lib/useBlobWithUrl';
 import { ScoreText } from './Score';
@@ -42,11 +43,9 @@ export function PostScoreSheet({ initialText, onClose }: Props) {
   const canPost = outcome.ok && check?.ok === true && !saving;
 
   async function pasteFromClipboard() {
-    try {
-      setText(await navigator.clipboard.readText());
-    } catch {
-      // The person declined or the browser blocked it; they can still paste by hand.
-    }
+    // '' if the person declined or the browser blocked it; they can still paste by hand.
+    const pasted = await readClipboardText();
+    if (pasted) setText(pasted.slice(0, MAX_SHARE_LENGTH));
   }
 
   async function post() {
@@ -80,7 +79,7 @@ export function PostScoreSheet({ initialText, onClose }: Props) {
           setSaveError(null);
         }}
       />
-      {'clipboard' in navigator && 'readText' in navigator.clipboard && (
+      {canReadClipboard() && (
         <div className="sheet-actions">
           <button type="button" className="secondary" onClick={pasteFromClipboard}>
             Paste

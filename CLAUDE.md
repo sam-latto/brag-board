@@ -6,7 +6,7 @@ A shared leaderboard for friend groups' daily phone games. People sign up, join 
 
 - React + TypeScript web app, phone-first, saved to the home screen (PWA)
 - Supabase for auth and the database
-- Posting scores: Web Share Target on Android, an Apple Shortcut or copy-paste on iPhone
+- Posting scores: Web Share Target on Android. On iPhone, Copy in the game, then "+ Post a score" reads the copied result (only if it's a recognized result). No Apple Shortcut: it would open Safari, whose account is separate from the home-screen app's. A native app is the fix if needed later.
 - A native app (via Expo) is a possible later step, not the plan now
 
 ## Key product rules

@@ -14,6 +14,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-17: Typed invite codes are 12 characters in three groups of 4, e.g. `7KQ2-M9XD-4HPT`.** They use a 32-character alphabet without I, L, O or U, and ignore capitals, spaces and dashes. That's 60 random bits, and guessing is locked out after 10 wrong tries an hour. This replaces the 28-character proposal. Sharing the invite link stays the main way to invite.
 - **2026-12-17: The profile opens as its own page from the avatar.** Reference: `mockups/profile.html` (frame 1).
 - **2026-12-17: No email or password for now: sign up by picking a name.** It makes an anonymous account saved on that phone, and friends join groups through the invite link. Losing the phone or deleting the app means starting a new account. This replaces the emailed 6-digit code. A "Save my account" option may come later.
+- **2026-12-17: On iPhone, scores are posted by copy and paste, not an Apple Shortcut.** Tapping "+ Post a score" reads a copied game result (iPhone asks to allow the paste) and fills the sheet. A Shortcut would open Safari, which on iPhone has a separate account from the home-screen app, and every new person would have to install it. If many people use the app, a native iPhone app is the way to appear in the share menu.
 
 ## Waiting on the user
 

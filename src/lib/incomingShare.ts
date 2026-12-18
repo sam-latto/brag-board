@@ -2,8 +2,7 @@ import { MAX_SHARE_LENGTH } from '../games/parseShare';
 
 /**
  * Reads a result sent to the app from another app's share menu (Android's share
- * target) or from the iPhone Shortcut, which both open the app with
- * ?title=…&text=…&url=… in the address.
+ * target), which opens the app with ?title=…&text=…&url=… in the address.
  *
  * The text is untrusted: it only pre-fills the post sheet, and nothing is posted
  * until the signed-in person checks it and taps Post.

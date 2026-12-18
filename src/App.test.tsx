@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { parseShare } from './games/parseShare';
 import { sampleState, wordleNumber } from './data/sampleData';
@@ -40,8 +40,10 @@ function renderApp(
   );
 }
 
-function openPostSheet() {
-  fireEvent.click(screen.getByRole('button', { name: '+ Post a score' }));
+async function openPostSheet() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: '+ Post a score' }));
+  });
   return screen.getByRole('dialog', { name: 'Post a score' });
 }
 
@@ -99,10 +101,67 @@ describe('group grid', () => {
   });
 });
 
-describe('post score sheet', () => {
-  it('reads the pasted text and shows what it found', () => {
+describe('posting a copied result (iPhone has no share into the app)', () => {
+  function copied(text: string | Error) {
+    const readText = vi.fn();
+    if (text instanceof Error) readText.mockRejectedValue(text);
+    else readText.mockResolvedValue(text);
+    Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
+    return readText;
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'clipboard');
+  });
+
+  it('fills the sheet with a copied game result when + Post a score is tapped', async () => {
+    const readText = copied('PaintSwirl #21 — 250/300\n🟩 90   🟥 80   🟨 80');
     renderApp();
-    const dialog = openPostSheet();
+    const dialog = await openPostSheet();
+    expect(readText).toHaveBeenCalledTimes(1);
+    expect(within(dialog).getByRole('textbox')).toHaveValue('PaintSwirl #21 — 250/300\n🟩 90   🟥 80   🟨 80');
+    expect(within(dialog).getByRole('button', { name: 'Post' })).toBeEnabled();
+  });
+
+  it('never shows other copied text, like a password or a message', async () => {
+    copied('my secret password 123');
+    renderApp();
+    const dialog = await openPostSheet();
+    expect(within(dialog).getByRole('textbox')).toHaveValue('');
+    expect(screen.queryByText(/secret password/)).not.toBeInTheDocument();
+  });
+
+  it('a second tap while iPhone waits for Paste doesn’t ask again', async () => {
+    let answer: (text: string) => void = () => undefined;
+    const readText = vi.fn(() => new Promise<string>((resolve) => (answer = resolve)));
+    Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
+    renderApp();
+    const post = screen.getByRole('button', { name: '+ Post a score' });
+    fireEvent.click(post);
+    fireEvent.click(post);
+    expect(readText).toHaveBeenCalledTimes(1);
+    await act(async () => answer(''));
+    expect(screen.getByRole('dialog', { name: 'Post a score' })).toBeInTheDocument();
+  });
+
+  it('opens an empty sheet when the person says no to pasting', async () => {
+    copied(new Error('NotAllowedError'));
+    renderApp();
+    const dialog = await openPostSheet();
+    expect(within(dialog).getByRole('textbox')).toHaveValue('');
+  });
+
+  it('ignores copied text that is too long to be a result', async () => {
+    copied(`${wordleToday} 3/6\n${'x'.repeat(3000)}`);
+    renderApp();
+    const dialog = await openPostSheet();
+    expect(within(dialog).getByRole('textbox')).toHaveValue('');
+  });
+});
+
+describe('post score sheet', () => {
+  it('reads the pasted text and shows what it found', async () => {
+    renderApp();
+    const dialog = await openPostSheet();
     expect(within(dialog).getByRole('button', { name: 'Post' })).toBeDisabled();
     typeShare(dialog, 'PaintSwirl #21 — 250/300\n🟩 90   🟥 80   🟨 80');
     expect(within(dialog).getByText('PaintSwirl')).toBeInTheDocument();
@@ -110,17 +169,17 @@ describe('post score sheet', () => {
     expect(within(dialog).getByRole('button', { name: 'Post' })).toBeEnabled();
   });
 
-  it('says when it does not recognize the game', () => {
+  it('says when it does not recognize the game', async () => {
     renderApp();
-    const dialog = openPostSheet();
+    const dialog = await openPostSheet();
     typeShare(dialog, 'hello there');
     expect(within(dialog).getByRole('alert')).toHaveTextContent('doesn’t recognize that game');
     expect(within(dialog).getByRole('button', { name: 'Post' })).toBeDisabled();
   });
 
-  it('blocks posting the same puzzle twice', () => {
+  it('blocks posting the same puzzle twice', async () => {
     renderApp();
-    const dialog = openPostSheet();
+    const dialog = await openPostSheet();
     typeShare(dialog, `${wordleToday} 2/6`); // Maya already posted today's Wordle
     expect(within(dialog).getByRole('alert')).toHaveTextContent('You already posted Wordle for today.');
     expect(within(dialog).getByRole('button', { name: 'Post' })).toBeDisabled();
@@ -131,7 +190,7 @@ describe('post score sheet', () => {
     const before = within(rowFor('PaintSwirl')).getAllByRole('cell')[0]!;
     expect(within(before).getByRole('button', { name: 'Add your PaintSwirl score' })).toBeInTheDocument();
 
-    const dialog = openPostSheet();
+    const dialog = await openPostSheet();
     typeShare(dialog, 'PaintSwirl #21 — 250/300');
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Post' }));
@@ -145,7 +204,7 @@ describe('post score sheet', () => {
 
   it('a post shows in both of my groups', async () => {
     renderApp(sampleWithout('nyt-mini', TODAY));
-    const dialog = openPostSheet();
+    const dialog = await openPostSheet();
     typeShare(dialog, miniFor(TODAY, '0:10'));
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Post' }));
@@ -155,9 +214,9 @@ describe('post score sheet', () => {
     expect(within(rowFor('NYT Mini')).getAllByRole('cell')[0]).toHaveTextContent('0:10');
   });
 
-  it('refuses an old puzzle instead of counting it as today’s', () => {
+  it('refuses an old puzzle instead of counting it as today’s', async () => {
     renderApp(sampleWithout('nyt-mini', TODAY));
-    const dialog = openPostSheet();
+    const dialog = await openPostSheet();
     typeShare(dialog, miniFor('2020-01-01', '0:10'));
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Only today’s and yesterday’s puzzles can be posted.');
     expect(within(dialog).getByRole('button', { name: 'Post' })).toBeDisabled();
@@ -165,7 +224,7 @@ describe('post score sheet', () => {
 
   it('files yesterday’s puzzle under yesterday, not today', async () => {
     renderApp(sampleWithout('wordle', YESTERDAY));
-    const dialog = openPostSheet();
+    const dialog = await openPostSheet();
     typeShare(dialog, `${wordleYesterday} 1/6`);
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Post' }));
@@ -189,9 +248,9 @@ describe('post score sheet', () => {
     expect(mine).not.toHaveTextContent('480');
   });
 
-  it('limits the length of the text box', () => {
+  it('limits the length of the text box', async () => {
     renderApp();
-    const dialog = openPostSheet();
+    const dialog = await openPostSheet();
     expect(within(dialog).getByLabelText('Your shared result')).toHaveAttribute('maxLength', '2000');
   });
 });
