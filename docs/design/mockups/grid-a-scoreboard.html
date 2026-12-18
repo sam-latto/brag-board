@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Direction A: Scoreboard - group grid</title>
+<style>
+  /* Direction A: Scoreboard. Dark-first, stadium scoreboard feel, bold tabular numbers, lime accent. */
+  .app {
+    --bg: #0e131f; --surface: #172033; --surface-2: #1e2940; --line: #2a3651;
+    --text: #eef2fb; --muted: #a3aec6; --accent: #c6f432; --on-accent: #10160a;
+    --mine: #1f2c18; --mine-line: #c6f432;
+    --gold: #ffd75e; --silver: #d5dbe6; --bronze: #f0a66b;
+    --fail: #ff8a8a;
+  }
+  #theme:checked ~ .app {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f7; --line: #d9dfea;
+    --text: #111827; --muted: #4b5568; --accent: #3f6212; --on-accent: #ffffff;
+    --mine: #f1f8e4; --mine-line: #3f6212;
+    --gold: #8a5a00; --silver: #4b5563; --bronze: #9a4a12;
+    --fail: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6b7280; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mock-bar { max-width: 390px; margin: 0 auto; padding: 8px 12px; color: #fff; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); position: relative; display: flex; flex-direction: column; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  header { padding: 14px 16px 8px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .me { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--text); font-weight: 700; display: grid; place-items: center; }
+
+  details.switcher { margin-top: 6px; position: relative; }
+  details.switcher summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 26px; font-weight: 900; letter-spacing: -.01em; }
+  details.switcher summary::-webkit-details-marker { display: none; }
+  .chev { font-size: 14px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+  .count { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .menu { position: absolute; z-index: 5; top: 48px; left: 0; right: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; margin: 0; list-style: none; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+  .menu a { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--text); text-decoration: none; font-weight: 600; }
+  .menu a[aria-current] { background: var(--surface-2); }
+  .menu .sub { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .menu .new { color: var(--accent); border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; margin-top: 4px; }
+
+  .datebar { display: flex; align-items: center; justify-content: space-between; margin: 6px 16px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .datebar a, .datebar span.btn { width: 48px; height: 44px; display: grid; place-items: center; color: var(--text); text-decoration: none; font-size: 20px; }
+  .datebar span.btn[aria-disabled] { color: var(--line); }
+  .datebar .day { text-align: center; line-height: 1.15; }
+  .datebar .day b { display: block; font-size: 15px; text-transform: uppercase; letter-spacing: .08em; }
+  .datebar .day small { color: var(--muted); font-size: 12px; }
+
+  .grid-wrap { overflow-x: auto; margin: 0 0 0 0; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  th, td { padding: 0; }
+  thead th { font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 4px 8px; text-align: center; min-width: 78px; vertical-align: bottom; }
+  thead th .av { width: 32px; height: 32px; border-radius: 50%; margin: 0 auto 4px; display: grid; place-items: center; background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 800; border: 1px solid var(--line); }
+  thead th.you { color: var(--text); }
+  thead th.you .av { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  thead th.corner { position: sticky; left: 0; background: var(--bg); z-index: 2; text-align: left; padding-left: 16px; }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; padding: 8px 8px 8px 16px; min-width: 116px; border-top: 1px solid var(--line); }
+  tbody th .g { display: block; font-size: 14px; font-weight: 800; color: var(--text); }
+  tbody th .rule { display: block; font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 2px; }
+  tbody td { text-align: center; border-top: 1px solid var(--line); height: 64px; min-width: 78px; vertical-align: middle; }
+  tbody td.you { background: var(--mine); box-shadow: inset 2px 0 0 var(--mine-line), inset -2px 0 0 var(--mine-line); }
+  tbody tr:last-child td.you { box-shadow: inset 2px 0 0 var(--mine-line), inset -2px 0 0 var(--mine-line), inset 0 -2px 0 var(--mine-line); }
+  .sc { display: block; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .sc small { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+  .sc.word { font-size: 13px; font-weight: 800; color: var(--fail); }
+  .sc.fail { color: var(--fail); }
+  .pl { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .pl.p1 { color: var(--gold); border-color: currentColor; }
+  .pl.p2 { color: var(--silver); border-color: currentColor; }
+  .pl.p3 { color: var(--bronze); border-color: currentColor; }
+  td.empty .dash { display: block; font-size: 20px; color: var(--line); font-weight: 700; }
+  td.empty .wait { font-size: 11px; color: var(--muted); }
+  a.add { display: inline-grid; place-items: center; min-width: 60px; min-height: 44px; border-radius: 10px; border: 2px dashed var(--accent); color: var(--accent); font-weight: 800; font-size: 13px; text-decoration: none; }
+
+  .note { font-size: 12px; color: var(--muted); padding: 8px 16px 0; }
+  .postbar { position: sticky; bottom: 0; z-index: 10; margin-top: auto; padding: 12px 16px 20px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+  .post { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border-radius: 16px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 900; text-decoration: none; letter-spacing: .02em; }
+  .post-hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><span>Mockup · Direction A: Scoreboard (dark-first)</span><label for="theme">Toggle light / dark</label></div>
+
+<div class="app">
+  <header>
+    <div class="top">
+      <span class="brand">Brag Board</span>
+      <a class="me" href="#" aria-label="Your profile, Maya">M</a>
+    </div>
+    <details class="switcher">
+      <summary aria-label="Current group: Lunch Crew. Switch group">Lunch Crew <span class="chev" aria-hidden="true">▾</span> <span class="count">5 people</span></summary>
+      <ul class="menu">
+        <li><a href="#" aria-current="true">Lunch Crew <span class="sub">5 · current</span></a></li>
+        <li><a href="#">Family <span class="sub">4 people</span></a></li>
+        <li><a href="#">Book Club <span class="sub">6 people</span></a></li>
+        <li><a href="#" class="new">+ Create or join a group</a></li>
+      </ul>
+    </details>
+  </header>
+
+  <nav class="datebar" aria-label="Choose day">
+    <a href="#" aria-label="Previous day, Wednesday December 16">‹</a>
+    <div class="day"><b>Today</b><small>Thu, Dec 17</small></div>
+    <span class="btn" aria-disabled="true" aria-label="Next day (not available)">›</span>
+  </nav>
+
+  <div class="grid-wrap" tabindex="0" aria-label="Scores for today, scroll sideways for more people">
+    <table>
+      <caption class="sr">Lunch Crew scores for Thursday December 17. Each cell shows score and place in the group.</caption>
+      <thead>
+        <tr>
+          <th class="corner" scope="col">Game</th>
+          <th class="you" scope="col"><span class="av" aria-hidden="true">M</span>Maya (you)</th>
+          <th scope="col"><span class="av" aria-hidden="true">J</span>Jonas</th>
+          <th scope="col"><span class="av" aria-hidden="true">P</span>Priya</th>
+          <th scope="col"><span class="av" aria-hidden="true">L</span>Leo</th>
+          <th scope="col"><span class="av" aria-hidden="true">A</span>Ana</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></th>
+          <td class="you"><span class="sc">4<small>/6</small></span><span class="pl p2"><span aria-hidden="true">🥈</span> =2nd<span class="sr"> (tied)</span></span></td>
+          <td><span class="sc">3<small>/6</small></span><span class="pl p1"><span aria-hidden="true">🥇</span> 1st</span></td>
+          <td><span class="sc fail">X<small>/6</small></span><span class="pl">4th · fail</span></td>
+          <td><span class="sc">4<small>/6*</small></span><span class="pl p2"><span aria-hidden="true">🥈</span> =2nd<span class="sr"> (tied)</span></span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></th>
+          <td class="you"><span class="sc">0:34</span><span class="pl p2"><span aria-hidden="true">🥈</span> 2nd</span></td>
+          <td><span class="sc">1:12</span><span class="pl">4th</span></td>
+          <td><span class="sc">0:51</span><span class="pl p3"><span aria-hidden="true">🥉</span> 3rd</span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></td>
+          <td><span class="sc">0:29</span><span class="pl p1"><span aria-hidden="true">🥇</span> 1st</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">Krillion</span><span class="rule">Highest score</span></th>
+          <td class="you"><span class="sc">295</span><span class="pl p2"><span aria-hidden="true">🥈</span> =2nd<span class="sr"> (tied)</span></span></td>
+          <td><span class="sc">310</span><span class="pl p1"><span aria-hidden="true">🥇</span> 1st</span></td>
+          <td><span class="sc">295</span><span class="pl p2"><span aria-hidden="true">🥈</span> =2nd<span class="sr"> (tied)</span></span></td>
+          <td><span class="sc">240</span><span class="pl">4th</span></td>
+          <td><span class="sc">180</span><span class="pl">5th</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">Closest2thePin</span><span class="rule">Highest, of 300</span></th>
+          <td class="you"><span class="sc">186<small>/300</small></span><span class="pl p3"><span aria-hidden="true">🥉</span> 3rd</span></td>
+          <td><span class="sc">212<small>/300</small></span><span class="pl p1"><span aria-hidden="true">🥇</span> 1st</span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></td>
+          <td><span class="sc">154<small>/300</small></span><span class="pl">4th</span></td>
+          <td><span class="sc">201<small>/300</small></span><span class="pl p2"><span aria-hidden="true">🥈</span> 2nd</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">PaintSwirl</span><span class="rule">Highest, of 300</span></th>
+          <td class="you"><a class="add" href="#" aria-label="Add your PaintSwirl score">+ Add</a></td>
+          <td><span class="sc">143<small>/300</small></span><span class="pl">4th</span></td>
+          <td><span class="sc">221<small>/300</small></span><span class="pl p1"><span aria-hidden="true">🥇</span> 1st</span></td>
+          <td><span class="sc">198<small>/300</small></span><span class="pl p2"><span aria-hidden="true">🥈</span> 2nd</span></td>
+          <td><span class="sc">167<small>/300</small></span><span class="pl p3"><span aria-hidden="true">🥉</span> 3rd</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></th>
+          <td class="you"><span class="sc">365<small> km</small></span><span class="pl p3"><span aria-hidden="true">🥉</span> 3rd</span></td>
+          <td><span class="sc">412<small> km</small></span><span class="pl p2"><span aria-hidden="true">🥈</span> 2nd</span></td>
+          <td><span class="sc">290<small> km</small></span><span class="pl">4th</span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></td>
+          <td><span class="sc">438<small> km</small></span><span class="pl p1"><span aria-hidden="true">🥇</span> 1st</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></th>
+          <td class="you"><span class="sc">24</span><span class="pl p2"><span aria-hidden="true">🥈</span> 2nd</span></td>
+          <td><span class="sc word">Gave up</span><span class="pl">4th</span></td>
+          <td><span class="sc">41</span><span class="pl p3"><span aria-hidden="true">🥉</span> 3rd</span></td>
+          <td><span class="sc">17</span><span class="pl p1"><span aria-hidden="true">🥇</span> 1st</span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Swipe sideways for more people. Tap a row for that game's full board. * = Wordle hard mode.</p>
+
+  <div class="postbar">
+    <a class="post" href="#">+ Post a score</a>
+    <p class="post-hint">Paste a result or share it straight from the game</p>
+  </div>
+</div>
+</body>
+</html>

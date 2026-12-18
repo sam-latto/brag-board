@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Direction B: Newsprint - group grid</title>
+<style>
+  /* Direction B: Newsprint. Light-first, the puzzle page of a newspaper. Cream paper, ink, serif headings, hairline rules, one red accent. */
+  .app {
+    --bg: #f7f3ea; --surface: #fffdf8; --line: #d6ccb8; --rule: #1d1b17;
+    --text: #1d1b17; --muted: #5c5547; --accent: #a8231b; --on-accent: #ffffff;
+    --mine: #efe6d3;
+  }
+  #theme:checked ~ .app {
+    --bg: #191714; --surface: #221f1b; --line: #3d3830; --rule: #ece6d8;
+    --text: #ece6d8; --muted: #b3aa98; --accent: #f28b82; --on-accent: #1a0d0b;
+    --mine: #2a2620;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #8a8478; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .serif { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  .mock-bar { max-width: 390px; margin: 0 auto; padding: 8px 12px; color: #fff; font-size: 13px; display: flex; justify-content: space-between; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  header { padding: 12px 16px 0; }
+  .masthead { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px double var(--rule); padding-bottom: 6px; }
+  .brand { font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: 700; font-style: italic; letter-spacing: -.01em; }
+  .me { min-width: 44px; min-height: 44px; display: grid; place-items: center; color: var(--text); font-size: 14px; text-decoration: underline; }
+
+  details.switcher { position: relative; border-bottom: 1px solid var(--rule); }
+  details.switcher summary { list-style: none; cursor: pointer; min-height: 52px; display: flex; align-items: baseline; gap: 10px; padding-top: 10px; }
+  details.switcher summary::-webkit-details-marker { display: none; }
+  .gname { font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 700; }
+  .switch { font-size: 13px; color: var(--accent); font-weight: 600; margin-left: auto; }
+  .menu { position: absolute; z-index: 5; top: 54px; left: 0; right: 0; background: var(--surface); border: 1px solid var(--rule); margin: 0; padding: 0; list-style: none; }
+  .menu li + li { border-top: 1px solid var(--line); }
+  .menu a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 14px; color: var(--text); text-decoration: none; font-family: Georgia, serif; font-size: 17px; }
+  .menu a[aria-current] { font-weight: 700; }
+  .menu .sub { font-family: system-ui, sans-serif; font-size: 12px; color: var(--muted); }
+  .menu .new { color: var(--accent); font-family: system-ui, sans-serif; font-size: 15px; font-weight: 600; }
+
+  .datebar { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; border-bottom: 1px solid var(--line); }
+  .datebar a, .datebar span.btn { min-width: 44px; min-height: 44px; display: grid; place-items: center; color: var(--text); text-decoration: none; font-size: 14px; }
+  .datebar span.btn[aria-disabled] { color: var(--line); }
+  .datebar .day { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; }
+  .datebar .day b { color: var(--accent); }
+
+  .grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; min-width: 100%; }
+  thead th { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; color: var(--muted); padding: 12px 6px 8px; min-width: 76px; text-align: center; border-bottom: 1px solid var(--rule); }
+  thead th.you { color: var(--text); }
+  thead th.you span { display: block; font-size: 10px; letter-spacing: .06em; color: var(--accent); }
+  thead th.corner { position: sticky; left: 0; background: var(--bg); z-index: 2; text-align: left; padding-left: 16px; }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; padding: 10px 8px 10px 16px; min-width: 120px; border-bottom: 1px solid var(--line); box-shadow: inset -1px 0 0 var(--line); }
+  tbody th .g { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: 700; color: var(--text); }
+  tbody th .rule { display: block; font-size: 11px; color: var(--muted); font-style: italic; font-weight: 400; margin-top: 2px; font-family: Georgia, serif; }
+  tbody td { text-align: center; border-bottom: 1px solid var(--line); height: 64px; min-width: 76px; }
+  tbody td.you { background: var(--mine); }
+  .sc { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+  .sc small { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .sc.word { font-size: 13px; font-style: italic; }
+  .sc.fail { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
+  .pl { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+  .pl.p1 { color: var(--accent); font-weight: 800; }
+  .pl.p1::before { content: "★ "; }
+  .pl.p2, .pl.p3 { color: var(--text); font-weight: 700; }
+  td.empty .dash { display: block; color: var(--muted); font-family: Georgia, serif; font-size: 18px; }
+  td.empty .wait { font-size: 11px; color: var(--muted); font-style: italic; font-family: Georgia, serif; }
+  a.add { display: inline-grid; place-items: center; min-width: 60px; min-height: 44px; border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 13px; text-decoration: none; }
+
+  .note { font-size: 12px; color: var(--muted); padding: 10px 16px 0; font-family: Georgia, serif; font-style: italic; }
+  .postbar { position: sticky; bottom: 0; z-index: 10; margin-top: auto; padding: 12px 16px 20px; background: var(--bg); border-top: 3px double var(--rule); }
+  .post { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; background: var(--text); color: var(--bg); font-family: Georgia, serif; font-size: 18px; font-weight: 700; text-decoration: none; }
+  .post-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><span>Mockup · Direction B: Newsprint (light-first)</span><label for="theme">Toggle light / dark</label></div>
+
+<div class="app">
+  <header>
+    <div class="masthead">
+      <span class="brand">The Brag Board</span>
+      <a class="me" href="#" aria-label="Your profile, Maya">Maya</a>
+    </div>
+    <details class="switcher">
+      <summary aria-label="Current group: Lunch Crew. Switch group"><span class="gname">Lunch Crew</span> <span class="switch">Switch group ▾</span></summary>
+      <ul class="menu">
+        <li><a href="#" aria-current="true">Lunch Crew <span class="sub">5 people · current</span></a></li>
+        <li><a href="#">Family <span class="sub">4 people</span></a></li>
+        <li><a href="#">Book Club <span class="sub">6 people</span></a></li>
+        <li><a href="#" class="new">+ Create or join a group</a></li>
+      </ul>
+    </details>
+  </header>
+
+  <nav class="datebar" aria-label="Choose day">
+    <a href="#" aria-label="Previous day, Wednesday December 16">‹ Wed</a>
+    <span class="day"><b>Today</b> · Thursday, Dec 17</span>
+    <span class="btn" aria-disabled="true" aria-label="Next day (not available)">Fri ›</span>
+  </nav>
+
+  <div class="grid-wrap" tabindex="0" aria-label="Scores for today, scroll sideways for more people">
+    <table>
+      <caption class="sr">Lunch Crew scores for Thursday December 17. Each cell shows score and place in the group.</caption>
+      <thead>
+        <tr>
+          <th class="corner" scope="col">Puzzle</th>
+          <th class="you" scope="col">Maya<span>you</span></th>
+          <th scope="col">Jonas</th>
+          <th scope="col">Priya</th>
+          <th scope="col">Leo</th>
+          <th scope="col">Ana</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><span class="g">Wordle</span><span class="rule">fewest guesses</span></th>
+          <td class="you"><span class="sc">4<small>/6</small></span><span class="pl p2">=2nd<span class="sr"> (tied)</span></span></td>
+          <td><span class="sc">3<small>/6</small></span><span class="pl p1">1st</span></td>
+          <td><span class="sc fail">X<small>/6</small></span><span class="pl">4th · failed</span></td>
+          <td><span class="sc">4<small>/6*</small></span><span class="pl p2">=2nd<span class="sr"> (tied)</span></span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">·</span><span class="wait">awaiting</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">The Mini</span><span class="rule">fastest time</span></th>
+          <td class="you"><span class="sc">0:34</span><span class="pl p2">2nd</span></td>
+          <td><span class="sc">1:12</span><span class="pl">4th</span></td>
+          <td><span class="sc">0:51</span><span class="pl p3">3rd</span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">·</span><span class="wait">awaiting</span></td>
+          <td><span class="sc">0:29</span><span class="pl p1">1st</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">Krillion</span><span class="rule">highest score</span></th>
+          <td class="you"><span class="sc">295</span><span class="pl p2">=2nd<span class="sr"> (tied)</span></span></td>
+          <td><span class="sc">310</span><span class="pl p1">1st</span></td>
+          <td><span class="sc">295</span><span class="pl p2">=2nd<span class="sr"> (tied)</span></span></td>
+          <td><span class="sc">240</span><span class="pl">4th</span></td>
+          <td><span class="sc">180</span><span class="pl">5th</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">Closest2thePin</span><span class="rule">highest, out of 300</span></th>
+          <td class="you"><span class="sc">186<small>/300</small></span><span class="pl p3">3rd</span></td>
+          <td><span class="sc">212<small>/300</small></span><span class="pl p1">1st</span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">·</span><span class="wait">awaiting</span></td>
+          <td><span class="sc">154<small>/300</small></span><span class="pl">4th</span></td>
+          <td><span class="sc">201<small>/300</small></span><span class="pl p2">2nd</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">PaintSwirl</span><span class="rule">highest, out of 300</span></th>
+          <td class="you"><a class="add" href="#" aria-label="Add your PaintSwirl score">+ Add</a></td>
+          <td><span class="sc">143<small>/300</small></span><span class="pl">4th</span></td>
+          <td><span class="sc">221<small>/300</small></span><span class="pl p1">1st</span></td>
+          <td><span class="sc">198<small>/300</small></span><span class="pl p2">2nd</span></td>
+          <td><span class="sc">167<small>/300</small></span><span class="pl p3">3rd</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">Farflung</span><span class="rule">highest, out of 500 km</span></th>
+          <td class="you"><span class="sc">365<small> km</small></span><span class="pl p3">3rd</span></td>
+          <td><span class="sc">412<small> km</small></span><span class="pl p2">2nd</span></td>
+          <td><span class="sc">290<small> km</small></span><span class="pl">4th</span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">·</span><span class="wait">awaiting</span></td>
+          <td><span class="sc">438<small> km</small></span><span class="pl p1">1st</span></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="g">Contexto</span><span class="rule">fewest guesses</span></th>
+          <td class="you"><span class="sc">24</span><span class="pl p2">2nd</span></td>
+          <td><span class="sc word">gave up</span><span class="pl">4th</span></td>
+          <td><span class="sc">41</span><span class="pl p3">3rd</span></td>
+          <td><span class="sc">17</span><span class="pl p1">1st</span></td>
+          <td class="empty"><span class="dash" aria-hidden="true">·</span><span class="wait">awaiting</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Swipe sideways for more players. Tap a puzzle for its full standings. * hard mode.</p>
+
+  <div class="postbar">
+    <a class="post" href="#">Post today's score</a>
+    <p class="post-hint">Paste a result or share it straight from the game</p>
+  </div>
+</div>
+</body>
+</html>

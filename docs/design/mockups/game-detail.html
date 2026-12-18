@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Direction A: Scoreboard - game detail (Wordle)</title>
+<style>
+  /* Game detail in Direction A (Scoreboard). Same tokens as grid-a-scoreboard.html. */
+  .app {
+    --bg: #0e131f; --surface: #172033; --surface-2: #1e2940; --line: #2a3651;
+    --text: #eef2fb; --muted: #a3aec6; --accent: #c6f432; --on-accent: #10160a;
+    --mine: #1f2c18; --mine-line: #c6f432;
+    --gold: #ffd75e; --silver: #d5dbe6; --bronze: #f0a66b; --fail: #ff8a8a;
+  }
+  #theme:checked ~ .app {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f7; --line: #d9dfea;
+    --text: #111827; --muted: #4b5568; --accent: #3f6212; --on-accent: #ffffff;
+    --mine: #f1f8e4; --mine-line: #3f6212;
+    --gold: #8a5a00; --silver: #4b5563; --bronze: #9a4a12; --fail: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6b7280; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mock-bar { max-width: 390px; margin: 0 auto; padding: 8px 12px; color: #fff; font-size: 13px; display: flex; justify-content: space-between; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); position: relative; padding-bottom: 24px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  header { padding: 8px 8px 0; display: flex; align-items: center; gap: 4px; }
+  .back { min-height: 44px; display: flex; align-items: center; padding: 0 8px; color: var(--accent); text-decoration: none; font-weight: 700; font-size: 15px; }
+  h1 { margin: 2px 16px 0; font-size: 28px; font-weight: 900; letter-spacing: -.01em; }
+  .sub { margin: 2px 16px 10px; color: var(--muted); font-size: 13px; }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 16px 10px; }
+  .chips a { flex: none; min-height: 40px; display: grid; place-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700; }
+  .chips a[aria-current] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+  .datebar { display: flex; align-items: center; justify-content: space-between; margin: 0 16px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .datebar a, .datebar span.btn { width: 48px; height: 44px; display: grid; place-items: center; color: var(--text); text-decoration: none; font-size: 20px; }
+  .datebar span.btn[aria-disabled] { color: var(--line); }
+  .datebar .day { text-align: center; font-size: 13px; color: var(--muted); }
+  .datebar .day b { color: var(--text); text-transform: uppercase; letter-spacing: .08em; }
+
+  ol.board { list-style: none; margin: 0; padding: 0 12px; display: grid; gap: 10px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+  .card.you { background: var(--mine); border: 2px solid var(--mine-line); }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .pl { flex: none; min-width: 52px; text-align: center; font-size: 12px; font-weight: 800; padding: 3px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .pl.p1 { color: var(--gold); border-color: currentColor; }
+  .pl.p2 { color: var(--silver); border-color: currentColor; }
+  .pl.p3 { color: var(--bronze); border-color: currentColor; }
+  .who { flex: 1; font-weight: 800; font-size: 16px; }
+  .who small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .sc { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .sc small { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .sc.fail { color: var(--fail); }
+
+  .body { display: flex; gap: 12px; margin-top: 10px; align-items: flex-start; }
+  /* Shared result: always rendered as plain text (textContent), whitespace kept. */
+  pre.share { flex: 1; margin: 0; padding: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 13px; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+  a.thumb { flex: none; width: 76px; height: 120px; border-radius: 10px; border: 1px solid var(--line); background: linear-gradient(160deg, #2b3a58, #121a2b); color: #eef2fb; display: grid; place-items: end center; padding-bottom: 6px; text-decoration: none; font-size: 11px; font-weight: 700; position: relative; overflow: hidden; }
+  a.thumb::before { content: ""; position: absolute; inset: 18px 14px 34px; background: repeating-linear-gradient(#3a4a6b 0 10px, transparent 10px 14px); border-radius: 3px; }
+  .attach { flex: none; width: 76px; min-height: 120px; border-radius: 10px; border: 2px dashed var(--accent); color: var(--accent); display: grid; place-items: center; text-align: center; font-size: 12px; font-weight: 800; text-decoration: none; padding: 6px; }
+
+  .waiting { margin: 16px 16px 0; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .waiting b { color: var(--text); }
+
+  /* CSS-only full-screen photo viewer (mockup stand-in for the real one) */
+  .viewer { display: none; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.92); color: #fff; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .viewer:target { display: flex; }
+  .viewer .shot { width: 260px; height: 520px; border-radius: 18px; background: linear-gradient(160deg, #2b3a58, #121a2b); display: grid; place-items: center; font-weight: 700; color: #cfd8ea; }
+  .viewer a { color: #fff; min-height: 44px; display: grid; place-items: center; padding: 0 16px; border: 1px solid #fff; border-radius: 999px; text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><span>Mockup · Game detail (Direction A)</span><label for="theme">Toggle light / dark</label></div>
+
+<div class="app">
+  <header><a class="back" href="grid-a-scoreboard.html">‹ Lunch Crew</a></header>
+  <h1>Wordle</h1>
+  <p class="sub">Fewest guesses wins · 4 of 5 posted</p>
+
+  <nav class="chips" aria-label="Other games today">
+    <a href="#" aria-current="page">Wordle</a><a href="#">NYT Mini</a><a href="#">Krillion</a><a href="#">Closest2thePin</a><a href="#">PaintSwirl</a><a href="#">Farflung</a><a href="#">Contexto</a>
+  </nav>
+
+  <nav class="datebar" aria-label="Choose day">
+    <a href="#" aria-label="Previous day, Wednesday December 16">‹</a>
+    <span class="day"><b>Today</b> · Thu, Dec 17</span>
+    <span class="btn" aria-disabled="true" aria-label="Next day (not available)">›</span>
+  </nav>
+
+  <ol class="board" aria-label="Wordle results, best first">
+    <li class="card">
+      <div class="row">
+        <span class="pl p1"><span aria-hidden="true">🥇</span> 1st</span>
+        <span class="who">Jonas<small>posted 7:42 am</small></span>
+        <span class="sc">3<small>/6</small></span>
+      </div>
+      <div class="body">
+<pre class="share">Wordle 2,007 3/6
+
+⬜🟨⬜⬜⬜
+⬜🟩🟩⬜🟨
+🟩🟩🟩🟩🟩</pre>
+        <a class="thumb" href="#photo-jonas" aria-label="Open Jonas's screenshot">Photo</a>
+      </div>
+    </li>
+
+    <li class="card you">
+      <div class="row">
+        <span class="pl p2"><span aria-hidden="true">🥈</span> =2nd<span class="sr"> (tied)</span></span>
+        <span class="who">Maya (you)<small>posted 8:15 am</small></span>
+        <span class="sc">4<small>/6</small></span>
+      </div>
+      <div class="body">
+<pre class="share">Wordle 2,007 4/6
+
+⬜⬜🟨⬜⬜
+🟨🟩⬜⬜⬜
+⬜🟩🟩🟩⬜
+🟩🟩🟩🟩🟩</pre>
+        <a class="attach" href="#">+ Add a screen&shy;shot</a>
+      </div>
+    </li>
+
+    <li class="card">
+      <div class="row">
+        <span class="pl p2"><span aria-hidden="true">🥈</span> =2nd<span class="sr"> (tied)</span></span>
+        <span class="who">Leo<small>posted 9:03 am · hard mode</small></span>
+        <span class="sc">4<small>/6*</small></span>
+      </div>
+      <div class="body">
+<pre class="share">Wordle 2,007 4/6*
+
+⬜🟩⬜⬜⬜
+⬜🟩🟩⬜⬜
+⬜🟩🟩🟩⬜
+🟩🟩🟩🟩🟩</pre>
+      </div>
+    </li>
+
+    <li class="card">
+      <div class="row">
+        <span class="pl">4th</span>
+        <span class="who">Priya<small>posted 11:20 am · did not solve</small></span>
+        <span class="sc fail">X<small>/6</small></span>
+      </div>
+      <div class="body">
+<pre class="share">Wordle 2,007 X/6
+
+⬜⬜⬜🟨⬜
+🟨⬜⬜⬜⬜
+⬜🟩⬜🟩⬜
+⬜🟩🟩🟩⬜
+⬜🟩🟩🟩⬜
+⬜🟩🟩🟩⬜</pre>
+        <a class="thumb" href="#photo-priya" aria-label="Open Priya's screenshot">Photo</a>
+      </div>
+    </li>
+  </ol>
+
+  <p class="waiting"><b>Not posted yet:</b> Ana</p>
+
+  <div class="viewer" id="photo-jonas" role="dialog" aria-label="Jonas's screenshot">
+    <div class="shot">Jonas's screenshot</div>
+    <a href="#">Close</a>
+  </div>
+  <div class="viewer" id="photo-priya" role="dialog" aria-label="Priya's screenshot">
+    <div class="shot">Priya's screenshot</div>
+    <a href="#">Close</a>
+  </div>
+</div>
+</body>
+</html>

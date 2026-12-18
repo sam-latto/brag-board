@@ -25,6 +25,7 @@ Check these every time, and say which ones you could and couldn't verify:
 - **Invite codes:** long and random enough not to be guessed, never sequential or derived from the group ID; joining checks the code on the server.
 - **Keys:** only the Supabase anon key appears in client code. The service-role key and other secrets never appear in the repo, the client bundle or logs. `.env` files are git-ignored; scan the code and git history for leaked keys.
 - **Pasted text and XSS:** shared results, names and group names are always rendered as text (no `dangerouslySetInnerHTML`, `innerHTML` or `eval`). Inputs have length limits.
+- **Screenshot uploads:** Supabase Storage policies only let group members view a group's screenshots and only the owner upload or delete theirs; there are no public buckets with guessable paths; uploads are limited by type (images only, checked by content, not just extension) and size; and photo metadata (EXIF, including location) is stripped before upload.
 - **Custom game rules:** rules made by paste-and-tap are stored as data, not as code or raw user-written regex that could be slow or unsafe (ReDoS). Nothing a user enters is ever executed.
 - **Share target and Shortcut:** the incoming share URL or POST is treated as untrusted input, only posts for the signed-in user, and can't post without a session.
 - **Auth basics:** pages that need a sign-in redirect when signed out, sessions survive a reload, and sign-out clears them.
