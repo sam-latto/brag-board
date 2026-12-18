@@ -15,6 +15,7 @@ A shared leaderboard for friend groups' daily phone games. People sign up, join 
 
 - Main screen: a grid with group members as columns and games as rows. Each cell shows that person's score and place for the day.
 - Built-in games and how they score: Wordle and Contexto (fewer guesses wins), NYT Mini (faster time wins), Krillion, Closest2thePin, PaintSwirl and Farflung (higher score wins). A failed Wordle or a Contexto give-up ranks below everyone who finished.
+- A score is posted once and shows in every group the person is in that plays that game (posts have no group). One score per game per day.
 - Tapping a game opens its detail view for the day: each member's full shared result as pasted (emoji board, breakdowns) plus a screenshot if they attached one. Attaching a screenshot when posting is optional.
 - Creating a group lists saved games to pick from, with a search by name. Games added by any group go into a shared library.
 - New games are added by pasting a sample result, tapping the number that's the score, and choosing whether higher or lower is better.

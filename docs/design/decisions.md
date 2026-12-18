@@ -21,6 +21,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - iPhone in Chrome, Edge, Firefox or an in-app browser: always "Open it in Safari" (not Chrome's own steps).
   - Android: the same step, with an **Install Brag Board** button and a gentle "Not now" (frame 4).
   - Later: let someone move a Safari account into the home-screen app without losing it.
+- **2026-12-18: A score is posted once and shows in every group you're in that plays that game.** Posts belong to the person, not to a group, so there's no picking which groups get it. Everyone who shares any group with you can see the result and its screenshot. There's one score per game per day, so you can't show different groups different results. A group you join later sees your last 14 days for its games.
 
 ## Waiting on the user
 
