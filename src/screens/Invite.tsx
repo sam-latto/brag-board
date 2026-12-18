@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Chevron } from '../components/Icons';
 import type { Group } from '../data/types';
 import { inviteLink } from '../lib/inviteCode';
 
@@ -40,7 +41,8 @@ export function Invite({ group, justCreated = false, onDone }: Props) {
     <main className="app screen">
       <div className="screen-top">
         <button type="button" className="back" onClick={onDone}>
-          ‹ {justCreated ? 'Skip for now' : group.name}
+          <Chevron dir="left" />
+          {justCreated ? 'Skip for now' : group.name}
         </button>
       </div>
       <h1 className="screen-title">{justCreated ? `${group.name} is ready!` : `Invite to ${group.name}`}</h1>

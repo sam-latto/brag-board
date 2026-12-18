@@ -77,7 +77,7 @@ describe('group grid', () => {
     const cards = within(board).getAllByRole('listitem');
     expect(cards[0]).toHaveTextContent('Jonas');
     expect(cards[0]?.querySelector('pre.share')?.textContent).toMatch(new RegExp(`^${wordleToday} 3/6`));
-    fireEvent.click(screen.getByRole('button', { name: '‹ Lunch Crew' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lunch Crew' }));
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 

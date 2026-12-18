@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Chevron } from '../components/Icons';
 import { useStoreActions, type GroupPreview } from '../data/store';
 import { WRONG_INVITE_CODE } from '../data/validation';
 
@@ -45,7 +46,8 @@ export function JoinGroup({ initialCode = '', myGroupIds, onJoined, onCancel }: 
     <main className="app screen">
       <div className="screen-top">
         <button type="button" className="back" onClick={onCancel}>
-          ‹ Cancel
+          <Chevron dir="left" />
+          Cancel
         </button>
       </div>
       <h1 className="screen-title">Join a group</h1>

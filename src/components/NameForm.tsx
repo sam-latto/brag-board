@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Chevron } from './Icons';
 import type { SaveResult } from '../data/store';
 import { MAX_DISPLAY_NAME } from '../data/validation';
 
@@ -48,7 +49,8 @@ export function NameForm({
       <div className="screen-top">
         {onCancel ? (
           <button type="button" className="back" onClick={onCancel}>
-            ‹ Back
+            <Chevron dir="left" />
+            Back
           </button>
         ) : (
           <span className="brand">Brag Board</span>

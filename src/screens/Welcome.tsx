@@ -1,3 +1,4 @@
+import { Chevron } from '../components/Icons';
 interface Props {
   /** Shown when the person has no groups yet. */
   isFirstGroup: boolean;
@@ -13,7 +14,8 @@ export function Welcome({ isFirstGroup, onCreate, onJoin, onBack }: Props) {
       <div className="screen-top">
         {onBack ? (
           <button type="button" className="back" onClick={onBack}>
-            ‹ Back
+            <Chevron dir="left" />
+            Back
           </button>
         ) : (
           <span className="brand">Brag Board</span>

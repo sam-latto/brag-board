@@ -1,11 +1,13 @@
-import { Avatar, initial } from '../components/Avatar';
 import { DayBar } from '../components/DayBar';
 import { GroupSwitcher } from '../components/GroupSwitcher';
-import { PlaceBadge, ScoreText } from '../components/Score';
+import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
 import { gameBoard, groupGames, groupMembers, myGroups } from '../data/selectors';
 import { useAppState } from '../data/store';
 import type { Group } from '../data/types';
 import { shortDate } from '../lib/dates';
+
+/** The first letter of a member's name, shown on the profile button. */
+const initial = (name: string) => name.slice(0, 1).toUpperCase();
 
 interface Props {
   group: Group;
@@ -72,7 +74,6 @@ export function GroupGrid({
                 const isMe = m.id === state.currentMemberId;
                 return (
                   <th key={m.id} scope="col" className={isMe ? 'you' : undefined}>
-                    <Avatar name={m.name} />
                     {m.name}
                     {isMe && ' (you)'}
                   </th>
@@ -96,10 +97,10 @@ export function GroupGrid({
                   return (
                     <td key={member.id} className={isMe ? 'you' : undefined}>
                       {post && placement ? (
-                        <>
+                        <span className={isWinner(placement) ? 'cell win' : 'cell'}>
                           <ScoreText result={post.result} />
                           <PlaceBadge placement={placement} />
-                        </>
+                        </span>
                       ) : isMe && day === today ? (
                         <button
                           type="button"
@@ -113,12 +114,12 @@ export function GroupGrid({
                           + Add
                         </button>
                       ) : (
-                        <>
+                        <span className="cell">
                           <span className="dash" aria-hidden="true">
                             —
                           </span>
                           <span className="wait">{day === today ? 'not yet' : 'didn’t play'}</span>
-                        </>
+                        </span>
                       )}
                     </td>
                   );

@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { Chevron } from './Icons';
 import type { Group } from '../data/types';
 
 interface Props {
@@ -19,10 +20,7 @@ export function GroupSwitcher({ groups, current, onSelect, onInvite, onCreateOrJ
   return (
     <details className="switcher" ref={details}>
       <summary aria-label={`Current group: ${current.name}. Switch group`}>
-        {current.name}{' '}
-        <span className="chev" aria-hidden="true">
-          ▾
-        </span>{' '}
+        {current.name} <Chevron dir="down" size={18} />
         <span className="count">{current.memberIds.length} people</span>
       </summary>
       <ul className="menu">
@@ -38,7 +36,7 @@ export function GroupSwitcher({ groups, current, onSelect, onInvite, onCreateOrJ
             >
               {group.name}
               <span className="sub">
-                {group.memberIds.length} people{group.id === current.id && ' · current'}
+                {group.memberIds.length} people{group.id === current.id && ', current'}
               </span>
             </button>
           </li>

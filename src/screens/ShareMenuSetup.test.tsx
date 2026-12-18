@@ -161,7 +161,7 @@ describe('the setup page', () => {
 
   it('goes back to the profile', async () => {
     await openSetup();
-    await click('‹ Profile');
+    await click('Profile');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Profile');
   });
 });

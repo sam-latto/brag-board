@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Chevron } from '../components/Icons';
 import { DayBar } from '../components/DayBar';
 import { PhotoViewer } from '../components/PhotoViewer';
-import { PlaceBadge, ScoreText } from '../components/Score';
+import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
 import { ScreenshotInput } from '../components/ScreenshotInput';
 import { gameBoard, groupGames, type BoardEntry } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
@@ -46,12 +47,19 @@ export function GameDetail({ group, gameId, day, today, onDayChange, onGameChang
     <>
       <header className="detail-header">
         <button type="button" className="back" onClick={onBack}>
-          ‹ {group.name}
+          <Chevron dir="left" />
+          {group.name}
         </button>
       </header>
       <h1 className="detail-title">{game.name}</h1>
       <p className="detail-sub">
-        {game.ruleLabel} wins · {posted.length} of {board.length} posted
+        <span>{game.ruleLabel} wins</span>
+        <span>
+          <b>
+            {posted.length} of {board.length}
+          </b>{' '}
+          posted
+        </span>
       </p>
 
       <nav className="chips" aria-label="Other games">
@@ -75,15 +83,13 @@ export function GameDetail({ group, gameId, day, today, onDayChange, onGameChang
           const name = isMe ? `${member.name} (you)` : member.name;
           const { screenshotUrl } = post;
           return (
-            <li key={member.id} className={isMe ? 'card you' : 'card'}>
+            <li key={member.id} className={`card${isMe ? ' you' : ''}${isWinner(placement) ? ' win' : ''}`}>
               <div className="card-row">
                 <PlaceBadge placement={placement} />
                 <span className="who">
                   {name}
-                  <small>
-                    posted {timeOfDay(post.postedAt)}
-                    {post.result.note && ` · ${post.result.note}`}
-                  </small>
+                  <small>posted {timeOfDay(post.postedAt)}</small>
+                  {post.result.note && <small>{post.result.note}</small>}
                 </span>
                 <ScoreText result={post.result} />
               </div>

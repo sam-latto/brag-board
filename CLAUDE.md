@@ -54,7 +54,7 @@ For each feature:
 - `supabase/migrations`: the database schema and security rules, tested with PGlite in `supabase/tests`. Copy `.env.example` to `.env.local` for the Supabase keys.
 - `src/server`: the `/api/share` endpoint for the iPhone Shortcut. It's bundled into `api/share.js` (committed; Vercel runs it as is) and calls database functions with the anon key only.
 - `vercel.json`: hosting settings and security headers.
-- `src/screens` and `src/components`: the UI, in the Scoreboard style from `docs/design/`.
+- `src/screens` and `src/components`: the UI, in the Tally style (Slate blue) from `docs/design/restyle.md`.
 
 ## Conventions
 

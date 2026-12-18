@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Chevron } from '../components/Icons';
 import { BUILTIN_GAMES } from '../games/builtins';
 import { allGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
@@ -49,7 +50,8 @@ export function CreateGroup({ onCreated, onCancel }: Props) {
       <main className="app screen">
         <div className="screen-top">
           <button type="button" className="back" onClick={onCancel}>
-            ‹ Cancel
+            <Chevron dir="left" />
+            Cancel
           </button>
           <span className="step-label">Step 1 of 2</span>
         </div>
@@ -95,7 +97,8 @@ export function CreateGroup({ onCreated, onCancel }: Props) {
     <main className="app screen">
       <div className="screen-top">
         <button type="button" className="back" onClick={() => setStep('name')}>
-          ‹ Back
+          <Chevron dir="left" />
+          Back
         </button>
         <span className="step-label">Step 2 of 2</span>
       </div>

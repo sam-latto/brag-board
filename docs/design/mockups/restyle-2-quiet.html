@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Restyle 2: Quiet</title>
+<style>
+  /* Restyle 2: Quiet. Feels like an app that came with the phone: system font (SF Pro on iPhone,
+     Roboto on Android), grey grouped background, plain separators, one blue tint.
+     Memorable element: your column is a raised white strip running down the grid. */
+  .light {
+    --bg: #f2f2f7; --surface: #ffffff; --surface-2: #e9e9ee; --line: #d1d1d6;
+    --text: #111114; --muted: #5f5f66; --accent: #0a63d6; --on-accent: #ffffff;
+    --mine: #ffffff; --mine-line: #0a63d6;
+    --gold: #a87b00; --silver: #86868b; --bronze: #a5612a; --fail: #c4251c;
+    color-scheme: light;
+  }
+  .dark {
+    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --line: #38383a;
+    --text: #f5f5f7; --muted: #a1a1a6; --accent: #4ca2ff; --on-accent: #00172e;
+    --mine: #1c1c1e; --mine-line: #4ca2ff;
+    --gold: #e6b422; --silver: #aeaeb2; --bronze: #d08850; --fail: #ff6961;
+    color-scheme: dark;
+  }
+
+  /* Presentation page (not part of the design) */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: #5d6169; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .intro { max-width: 1640px; margin: 0 auto 20px; color: #fff; }
+  .intro h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro p { margin: 0; max-width: 760px; font-size: 14px; line-height: 1.5; color: #e7e9ed; }
+  .frames { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-size: 13px; margin: 0 0 8px; }
+  figcaption b { font-size: 15px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .app { width: 375px; height: 812px; overflow: hidden auto; position: relative; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px; line-height: 1.3; border-radius: 28px; scrollbar-width: none; }
+  .app a { color: inherit; text-decoration: none; }
+
+  /* Header: small top bar, then an iOS-style large title */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 0 16px; }
+  .brand { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .me { width: 44px; height: 44px; display: grid; place-items: center; }
+  .me span { width: 34px; height: 34px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 15px; font-weight: 600; }
+  .switcher { display: block; margin: 0 16px; min-height: 44px; }
+  .switcher .name { display: inline-flex; align-items: center; gap: 8px; font-size: 34px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.15; }
+  .switcher .name svg { color: var(--accent); }
+  .switcher .count { display: block; font-size: 15px; color: var(--muted); }
+
+  /* Day bar: like a calendar header, no box */
+  .daybar { display: flex; align-items: center; justify-content: space-between; margin: 8px 8px 4px; }
+  .step { width: 44px; height: 44px; display: grid; place-items: center; color: var(--accent); }
+  .step[aria-disabled] { color: var(--line); }
+  .daybar .day { text-align: center; }
+  .daybar .day b { display: block; font-size: 17px; font-weight: 600; }
+  .daybar .day span { font-size: 13px; color: var(--muted); }
+
+  /* Grid: sits on the grey background; your column is a raised white strip */
+  .grid-wrap { overflow-x: auto; scrollbar-width: none; }
+  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  th, td { padding: 0; }
+  thead th { padding: 10px 4px 8px; min-width: 80px; font-size: 13px; font-weight: 500; text-align: center; vertical-align: bottom; color: var(--muted); white-space: nowrap; }
+  thead th .av { width: 30px; height: 30px; border-radius: 50%; margin: 0 auto 4px; display: grid; place-items: center; background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600; }
+  thead th.you { background: var(--mine); color: var(--text); font-weight: 600; border-radius: 12px 12px 0 0; }
+  thead th.you .av { background: var(--accent); color: var(--on-accent); }
+  thead th.corner { position: sticky; left: 0; z-index: 2; background: var(--bg); text-align: left; padding-left: 16px; }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; min-width: 124px; padding: 8px 8px 8px 16px; border-top: 1px solid var(--line); }
+  tbody th .g { display: block; font-size: 16px; font-weight: 600; }
+  tbody th .rule { display: block; font-size: 13px; color: var(--muted); }
+  tbody td { height: 66px; min-width: 80px; text-align: center; vertical-align: middle; border-top: 1px solid var(--line); }
+  tbody td.you { background: var(--mine); }
+  tbody tr:last-child td.you { border-radius: 0 0 12px 12px; }
+  .c { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+  .sc { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.15; }
+  .sc small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .sc.word { font-size: 15px; }
+  .sc.fail { color: var(--fail); }
+  /* Places: written out, with a small medal-coloured dot for the top three */
+  .pl { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .p1 .pl, .p2 .pl, .p3 .pl { color: var(--text); }
+  .p1 .pl { font-weight: 600; }
+  .p1 .pl::before, .p2 .pl::before, .p3 .pl::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+  .p1 .pl::before { background: var(--gold); }
+  .p2 .pl::before { background: var(--silver); }
+  .p3 .pl::before { background: var(--bronze); }
+  .fw { color: var(--fail); margin-left: 4px; }
+  .dash { color: var(--muted); font-size: 15px; line-height: 1; }
+  .wait { font-size: 13px; color: var(--muted); }
+  .add { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; padding: 0 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent) !important; font-size: 15px; font-weight: 600; }
+
+  .note { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
+  .postbar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 10px 16px 22px; background: var(--bg); border-top: 1px solid var(--line); }
+  .post { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; border-radius: 12px; background: var(--accent); color: var(--on-accent) !important; font-size: 17px; font-weight: 600; }
+  .post-hint { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+
+  /* Game detail */
+  .back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 4px 0 0 4px; padding: 0 8px 0 4px; color: var(--accent) !important; font-size: 17px; }
+  .title { margin: 0 16px; font-size: 34px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.15; }
+  .sub { display: flex; justify-content: space-between; margin: 2px 16px 0; font-size: 15px; color: var(--muted); }
+  .scope { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 10px 12px 0; }
+  .scope a { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; color: var(--muted); }
+  .scope a[aria-current] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+  ol.board { list-style: none; margin: 0; padding: 0 16px; display: grid; gap: 12px; }
+  .rcard { background: var(--surface); border-radius: 12px; padding: 12px 16px; }
+  .rcard.you { box-shadow: inset 0 0 0 2px var(--mine-line); }
+  .rrow { display: flex; align-items: center; gap: 12px; }
+  .rrow .pl { flex: none; min-width: 52px; font-size: 15px; }
+  .who { flex: 1; font-size: 17px; font-weight: 600; }
+  .who small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .rrow .sc { font-size: 22px; }
+  .rbody { display: flex; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); align-items: flex-start; }
+  pre.share { flex: 1; min-width: 0; margin: 0; font: 15px/1.25 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+  .thumb { flex: none; width: 62px; height: 104px; border-radius: 8px; background: var(--surface-2); position: relative; overflow: hidden; }
+  .thumb::before { content: ""; position: absolute; inset: 16px 10px; background: repeating-linear-gradient(var(--line) 0 8px, transparent 8px 12px); }
+  .attach { flex: none; width: 62px; min-height: 104px; display: grid; place-items: center; text-align: center; padding: 6px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--accent) !important; font-size: 13px; font-weight: 600; }
+  .waiting { margin: 12px 32px 24px; font-size: 13px; color: var(--muted); }
+  .waiting b { color: var(--text); font-weight: 600; }
+
+  /* Post sheet: a native-looking card sheet with a grabber */
+  .dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.4); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg); border-radius: 14px 14px 0 0; padding: 6px 16px 24px; }
+  .grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 4px; }
+  .sheet-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+  .sheet h2 { margin: 0; text-align: center; font-size: 17px; font-weight: 600; }
+  .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; }
+  .icon-btn span { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2); color: var(--muted); display: grid; place-items: center; }
+  .field { display: block; margin: 12px 16px 6px; font-size: 13px; color: var(--muted); }
+  .ta { width: 100%; min-height: 96px; padding: 12px 16px; border-radius: 10px; background: var(--surface); color: var(--text); font: 15px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; white-space: pre-wrap; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .tinted { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent) !important; font-size: 15px; font-weight: 600; }
+  .preview { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; padding: 12px 16px; border-radius: 10px; background: var(--surface); }
+  .preview .g { font-size: 17px; font-weight: 600; }
+  .preview small { display: block; font-size: 13px; color: var(--muted); }
+  .sheet .post { margin-top: 12px; }
+  .share-hint { margin: 10px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+  .hint-actions { display: flex; justify-content: center; gap: 8px; }
+  .textbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--accent) !important; font-size: 15px; }
+  .textbtn.strong { font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Restyle 2: Quiet (feels like a built-in phone app)</h1>
+  <p>Uses the phone's own font and the calm grey-and-white look of Settings or Health. No boxes, no outlines: plain separators and one blue. Your column is a raised white strip running down the grid, so you find yourself at a glance. The top three places get a small gold, silver or bronze dot next to the written place. No web font.</p>
+</div>
+
+<div class="frames">
+
+<!-- ============ 1. Grid, light ============ -->
+<figure>
+<figcaption><b>Grid, light</b></figcaption>
+<div class="app light">
+  <div class="top">
+    <span class="brand">Brag Board</span>
+    <a class="me" href="#" aria-label="Your profile, Maya"><span>M</span></a>
+  </div>
+  <a class="switcher" href="#" aria-label="Current group: Lunch Crew. Switch group">
+    <span class="name">Lunch Crew <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="count">5 people</span>
+  </a>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day, Thursday December 17"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </nav>
+  <div class="grid-wrap" tabindex="0" aria-label="Scores, scroll sideways for more people">
+    <table>
+      <caption class="sr">Lunch Crew scores for Friday December 18. Each cell shows score and place in the group.</caption>
+      <thead><tr>
+        <th class="corner" scope="col">Game</th>
+        <th class="you" scope="col"><span class="av" aria-hidden="true">M</span>Maya (you)</th>
+        <th scope="col"><span class="av" aria-hidden="true">J</span>Jonas</th>
+        <th scope="col"><span class="av" aria-hidden="true">P</span>Priya</th>
+        <th scope="col"><span class="av" aria-hidden="true">L</span>Leo</th>
+        <th scope="col"><span class="av" aria-hidden="true">A</span>Ana</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></th>
+          <td class="you p2"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">=2nd<span class="sr"> (tied)</span></span></span></td>
+          <td class="p1"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td>
+          <td class="pn"><span class="c"><span class="sc fail">X<small>/6</small></span><span class="pl">4th<span class="fw">fail</span></span></span></td>
+          <td class="p2"><span class="c"><span class="sc">4<small>/6*</small></span><span class="pl">=2nd<span class="sr"> (tied)</span></span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+        <tr><th scope="row"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></th>
+          <td class="you p2"><span class="c"><span class="sc">0:34</span><span class="pl">2nd</span></span></td>
+          <td class="pn"><span class="c"><span class="sc">1:12</span><span class="pl">4th</span></span></td>
+          <td class="p3"><span class="c"><span class="sc">0:51</span><span class="pl">3rd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">0:29</span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><span class="g">Krillion</span><span class="rule">Highest score</span></th>
+          <td class="you p2"><span class="c"><span class="sc">295</span><span class="pl">=2nd<span class="sr"> (tied)</span></span></span></td>
+          <td class="p1"><span class="c"><span class="sc">310</span><span class="pl">1st</span></span></td>
+          <td class="p2"><span class="c"><span class="sc">295</span><span class="pl">=2nd<span class="sr"> (tied)</span></span></span></td>
+          <td class="pn"><span class="c"><span class="sc">240</span><span class="pl">4th</span></span></td>
+          <td class="pn"><span class="c"><span class="sc">180</span><span class="pl">5th</span></span></td></tr>
+        <tr><th scope="row"><span class="g">Closest2thePin</span><span class="rule">Highest, of 300</span></th>
+          <td class="you p3"><span class="c"><span class="sc">186<small>/300</small></span><span class="pl">3rd</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">212<small>/300</small></span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="pn"><span class="c"><span class="sc">154<small>/300</small></span><span class="pl">4th</span></span></td>
+          <td class="p2"><span class="c"><span class="sc">201<small>/300</small></span><span class="pl">2nd</span></span></td></tr>
+        <tr><th scope="row"><span class="g">PaintSwirl</span><span class="rule">Highest, of 300</span></th>
+          <td class="you"><a class="add" href="#" aria-label="Add your PaintSwirl score">+ Add</a></td>
+          <td class="pn"><span class="c"><span class="sc">143<small>/300</small></span><span class="pl">4th</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">221<small>/300</small></span><span class="pl">1st</span></span></td>
+          <td class="p2"><span class="c"><span class="sc">198<small>/300</small></span><span class="pl">2nd</span></span></td>
+          <td class="p3"><span class="c"><span class="sc">167<small>/300</small></span><span class="pl">3rd</span></span></td></tr>
+        <tr><th scope="row"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></th>
+          <td class="you p3"><span class="c"><span class="sc">365<small> km</small></span><span class="pl">3rd</span></span></td>
+          <td class="p2"><span class="c"><span class="sc">412<small> km</small></span><span class="pl">2nd</span></span></td>
+          <td class="pn"><span class="c"><span class="sc">290<small> km</small></span><span class="pl">4th</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">438<small> km</small></span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></th>
+          <td class="you p2"><span class="c"><span class="sc">24</span><span class="pl">2nd</span></span></td>
+          <td class="pn"><span class="c"><span class="sc word">Gave up</span><span class="pl">4th</span></span></td>
+          <td class="p3"><span class="c"><span class="sc">41</span><span class="pl">3rd</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">17</span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Swipe sideways for more people. Tap a game for its full board. * = Wordle hard mode.</p>
+  <div class="postbar">
+    <a class="post" href="#">+ Post a score</a>
+    <p class="post-hint">Paste a result or share it straight from the game</p>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 2. Grid, dark ============ -->
+<figure>
+<figcaption><b>Grid, dark</b></figcaption>
+<div class="app dark">
+  <div class="top">
+    <span class="brand">Brag Board</span>
+    <a class="me" href="#" aria-label="Your profile, Maya"><span>M</span></a>
+  </div>
+  <a class="switcher" href="#" aria-label="Current group: Lunch Crew. Switch group">
+    <span class="name">Lunch Crew <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <span class="count">5 people</span>
+  </a>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day, Thursday December 17"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </nav>
+  <div class="grid-wrap" tabindex="0" aria-label="Scores, scroll sideways for more people">
+    <table>
+      <caption class="sr">Lunch Crew scores for Friday December 18. Each cell shows score and place in the group.</caption>
+      <thead><tr>
+        <th class="corner" scope="col">Game</th>
+        <th class="you" scope="col"><span class="av" aria-hidden="true">M</span>Maya (you)</th>
+        <th scope="col"><span class="av" aria-hidden="true">J</span>Jonas</th>
+        <th scope="col"><span class="av" aria-hidden="true">P</span>Priya</th>
+        <th scope="col"><span class="av" aria-hidden="true">L</span>Leo</th>
+        <th scope="col"><span class="av" aria-hidden="true">A</span>Ana</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="row"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></th>
+          <td class="you p2"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">=2nd<span class="sr"> (tied)</span></span></span></td>
+          <td class="p1"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td>
+          <td class="pn"><span class="c"><span class="sc fail">X<small>/6</small></span><span class="pl">4th<span class="fw">fail</span></span></span></td>
+          <td class="p2"><span class="c"><span class="sc">4<small>/6*</small></span><span class="pl">=2nd<span class="sr"> (tied)</span></span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+        <tr><th scope="row"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></th>
+          <td class="you p2"><span class="c"><span class="sc">0:34</span><span class="pl">2nd</span></span></td>
+          <td class="pn"><span class="c"><span class="sc">1:12</span><span class="pl">4th</span></span></td>
+          <td class="p3"><span class="c"><span class="sc">0:51</span><span class="pl">3rd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">0:29</span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><span class="g">Krillion</span><span class="rule">Highest score</span></th>
+          <td class="you p2"><span class="c"><span class="sc">295</span><span class="pl">=2nd<span class="sr"> (tied)</span></span></span></td>
+          <td class="p1"><span class="c"><span class="sc">310</span><span class="pl">1st</span></span></td>
+          <td class="p2"><span class="c"><span class="sc">295</span><span class="pl">=2nd<span class="sr"> (tied)</span></span></span></td>
+          <td class="pn"><span class="c"><span class="sc">240</span><span class="pl">4th</span></span></td>
+          <td class="pn"><span class="c"><span class="sc">180</span><span class="pl">5th</span></span></td></tr>
+        <tr><th scope="row"><span class="g">Closest2thePin</span><span class="rule">Highest, of 300</span></th>
+          <td class="you p3"><span class="c"><span class="sc">186<small>/300</small></span><span class="pl">3rd</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">212<small>/300</small></span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="pn"><span class="c"><span class="sc">154<small>/300</small></span><span class="pl">4th</span></span></td>
+          <td class="p2"><span class="c"><span class="sc">201<small>/300</small></span><span class="pl">2nd</span></span></td></tr>
+        <tr><th scope="row"><span class="g">PaintSwirl</span><span class="rule">Highest, of 300</span></th>
+          <td class="you"><a class="add" href="#" aria-label="Add your PaintSwirl score">+ Add</a></td>
+          <td class="pn"><span class="c"><span class="sc">143<small>/300</small></span><span class="pl">4th</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">221<small>/300</small></span><span class="pl">1st</span></span></td>
+          <td class="p2"><span class="c"><span class="sc">198<small>/300</small></span><span class="pl">2nd</span></span></td>
+          <td class="p3"><span class="c"><span class="sc">167<small>/300</small></span><span class="pl">3rd</span></span></td></tr>
+        <tr><th scope="row"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></th>
+          <td class="you p3"><span class="c"><span class="sc">365<small> km</small></span><span class="pl">3rd</span></span></td>
+          <td class="p2"><span class="c"><span class="sc">412<small> km</small></span><span class="pl">2nd</span></span></td>
+          <td class="pn"><span class="c"><span class="sc">290<small> km</small></span><span class="pl">4th</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">438<small> km</small></span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></th>
+          <td class="you p2"><span class="c"><span class="sc">24</span><span class="pl">2nd</span></span></td>
+          <td class="pn"><span class="c"><span class="sc word">Gave up</span><span class="pl">4th</span></span></td>
+          <td class="p3"><span class="c"><span class="sc">41</span><span class="pl">3rd</span></span></td>
+          <td class="p1"><span class="c"><span class="sc">17</span><span class="pl">1st</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Swipe sideways for more people. Tap a game for its full board. * = Wordle hard mode.</p>
+  <div class="postbar">
+    <a class="post" href="#">+ Post a score</a>
+    <p class="post-hint">Paste a result or share it straight from the game</p>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 3. Game detail, dark ============ -->
+<figure>
+<figcaption><b>Game detail, dark</b> (Wordle, best first)</figcaption>
+<div class="app dark">
+  <a class="back" href="#"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Lunch Crew</a>
+  <h2 class="title">Wordle</h2>
+  <p class="sub"><span>Fewest guesses wins</span><span>4 of 5 posted</span></p>
+  <nav class="scope" aria-label="Other games">
+    <a href="#" aria-current="page">Wordle</a><a href="#">NYT Mini</a><a href="#">Krillion</a><a href="#">Closest2thePin</a><a href="#">PaintSwirl</a><a href="#">Farflung</a><a href="#">Contexto</a>
+  </nav>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day, Thursday December 17"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </nav>
+  <ol class="board" aria-label="Wordle results, best first">
+    <li class="rcard p1">
+      <div class="rrow"><span class="pl">1st</span><span class="who">Jonas<small>posted 7:42 am</small></span><span class="sc">3<small>/6</small></span></div>
+      <div class="rbody">
+<pre class="share">Wordle 2,008 3/6
+
+⬜🟨⬜⬜⬜
+⬜🟩🟩⬜🟨
+🟩🟩🟩🟩🟩</pre>
+        <a class="thumb" href="#" aria-label="Open Jonas’s screenshot"></a>
+      </div>
+    </li>
+    <li class="rcard you p2">
+      <div class="rrow"><span class="pl">=2nd<span class="sr"> (tied)</span></span><span class="who">Maya (you)<small>posted 8:15 am</small></span><span class="sc">4<small>/6</small></span></div>
+      <div class="rbody">
+<pre class="share">Wordle 2,008 4/6
+
+⬜⬜🟨⬜⬜
+🟨🟩⬜⬜⬜
+⬜🟩🟩🟩⬜
+🟩🟩🟩🟩🟩</pre>
+        <a class="attach" href="#">+ Add a screen&shy;shot</a>
+      </div>
+    </li>
+    <li class="rcard p2">
+      <div class="rrow"><span class="pl">=2nd<span class="sr"> (tied)</span></span><span class="who">Leo<small>posted 9:03 am</small><small>hard mode</small></span><span class="sc">4<small>/6*</small></span></div>
+      <div class="rbody">
+<pre class="share">Wordle 2,008 4/6*
+
+⬜🟩⬜⬜⬜
+⬜🟩🟩⬜⬜
+⬜🟩🟩🟩⬜
+🟩🟩🟩🟩🟩</pre>
+      </div>
+    </li>
+    <li class="rcard pn">
+      <div class="rrow"><span class="pl">4th<span class="fw">fail</span></span><span class="who">Priya<small>posted 11:20 am</small><small>did not solve</small></span><span class="sc fail">X<small>/6</small></span></div>
+      <div class="rbody">
+<pre class="share">Wordle 2,008 X/6
+
+⬜⬜⬜🟨⬜
+🟨⬜⬜⬜⬜
+⬜🟩⬜🟩⬜
+⬜🟩🟩🟩⬜
+⬜🟩🟩🟩⬜
+⬜🟩🟩🟩⬜</pre>
+        <a class="thumb" href="#" aria-label="Open Priya’s screenshot"></a>
+      </div>
+    </li>
+  </ol>
+  <p class="waiting"><b>Not posted yet:</b> Ana</p>
+</div>
+</figure>
+
+<!-- ============ 4. Post sheet, light ============ -->
+<figure>
+<figcaption><b>Post sheet, light</b> (a copied PaintSwirl result, read and ready)</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><span class="me"><span>M</span></span></div>
+  <div class="switcher"><span class="name">Lunch Crew</span><span class="count">5 people</span></div>
+  <div class="dim"></div>
+  <div class="sheet" role="dialog" aria-labelledby="t2">
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <span></span>
+      <h2 id="t2">Post a score</h2>
+      <a class="icon-btn" href="#" aria-label="Close"><span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></a>
+    </div>
+    <label class="field" for="s2">Your shared result</label>
+    <div class="ta" id="s2">PaintSwirl #21 — 189/300
+🟩 78   🟥 41   🟨 70
+https://paintswirl.com/</div>
+    <div class="row"><a class="tinted" href="#">Paste</a></div>
+    <div class="preview"><div><span class="g">PaintSwirl</span><small>Puzzle 21</small></div><span class="sc">189<small>/300</small></span></div>
+    <div class="row"><a class="tinted" href="#">+ Screenshot (optional)</a></div>
+    <a class="post" href="#">Post</a>
+    <p class="share-hint">Faster next time: post straight from the game’s Share menu.</p>
+    <div class="hint-actions"><a class="textbtn strong" href="#">Set it up</a><a class="textbtn" href="#">Not now</a></div>
+  </div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

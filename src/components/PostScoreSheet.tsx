@@ -6,6 +6,7 @@ import { MAX_SHARE_LENGTH, parseShare } from '../games/parseShare';
 import { canReadClipboard, readClipboardText } from '../lib/copiedResult';
 import { localDay } from '../lib/dates';
 import { useBlobWithUrl } from '../lib/useBlobWithUrl';
+import { CloseIcon } from './Icons';
 import { ScoreText } from './Score';
 import { ScreenshotInput } from './ScreenshotInput';
 
@@ -76,7 +77,7 @@ export function PostScoreSheet({ initialText, copiedResult, onSetUpShareMenu, on
       <div className="sheet-head">
         <h2 id="post-title">Post a score</h2>
         <button type="button" className="icon-btn" aria-label="Close" onClick={() => dialog.current?.close()}>
-          ×
+          <CloseIcon />
         </button>
       </div>
 
@@ -105,10 +106,8 @@ export function PostScoreSheet({ initialText, copiedResult, onSetUpShareMenu, on
         <div className="preview" aria-live="polite">
           <div>
             <span className="g">{game.name}</span>
-            <small>
-              Puzzle {outcome.result.puzzleId}
-              {outcome.result.note && ` · ${outcome.result.note}`}
-            </small>
+            <small>Puzzle {outcome.result.puzzleId}</small>
+            {outcome.result.note && <small>{outcome.result.note}</small>}
           </div>
           <ScoreText result={outcome.result} />
         </div>

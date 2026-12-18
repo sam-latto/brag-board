@@ -122,8 +122,8 @@ function samplePosts(day: string, offset: number): SamplePost[] {
 const PLACEHOLDER_SCREENSHOT =
   'data:image/svg+xml;charset=utf-8,' +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="390" height="780"><rect width="390" height="780" fill="#1e2940"/>' +
-      '<text x="195" y="390" fill="#a3aec6" font-family="system-ui" font-size="22" text-anchor="middle">Sample screenshot</text></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="390" height="780"><rect width="390" height="780" fill="#33475e"/>' +
+      '<text x="195" y="390" fill="#e2ebf5" font-family="system-ui" font-size="22" text-anchor="middle">Sample screenshot</text></svg>',
   );
 
 function buildPosts(today: string): Post[] {

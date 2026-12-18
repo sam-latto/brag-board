@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Chevron } from '../components/Icons';
 import { useAppState, useStoreActions, type PostingKeyInfo } from '../data/store';
 import { localDay, relativeDayName, shortDate } from '../lib/dates';
 import { makePostingKey, savedPostingKey, savePostingKey, SHORTCUT_URL } from '../lib/postingKey';
@@ -107,7 +108,8 @@ export function ShareMenuSetup({ onBack }: Props) {
     <main className="app screen">
       <div className="screen-top">
         <button type="button" className="back" onClick={onBack}>
-          ‹ Profile
+          <Chevron dir="left" />
+          Profile
         </button>
       </div>
       <h1 className="screen-title">Post from the Share menu</h1>
@@ -173,7 +175,7 @@ export function ShareMenuSetup({ onBack }: Props) {
           <>
             <h2 className="section-label">Posting key</h2>
             <p className="hint flush">
-              Made {shortDate(localDay(new Date(key.createdAt)))} · ends in <b>{key.last4}</b>
+              Made {shortDate(localDay(new Date(key.createdAt)))}, ends in <b>{key.last4}</b>
             </p>
             {resetting === 'confirm' ? (
               <section className="confirm" role="dialog" aria-labelledby="reset-title">

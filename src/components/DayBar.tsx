@@ -1,3 +1,4 @@
+import { Chevron } from './Icons';
 import { HISTORY_DAYS } from '../data/validation';
 import { addDays, relativeDayName, shortDate } from '../lib/dates';
 
@@ -20,7 +21,7 @@ export function DayBar({ day, today, onChange }: Props) {
         disabled={isEarliest}
         aria-label={isEarliest ? 'Previous day (not available)' : `Previous day, ${shortDate(previous)}`}
       >
-        ‹
+        <Chevron dir="left" size={18} />
       </button>
       <div className="day" aria-live="polite">
         <b>{relativeDayName(day, today)}</b>
@@ -32,7 +33,7 @@ export function DayBar({ day, today, onChange }: Props) {
         disabled={isToday}
         aria-label={isToday ? 'Next day (not available)' : `Next day, ${shortDate(next)}`}
       >
-        ›
+        <Chevron dir="right" size={18} />
       </button>
     </nav>
   );

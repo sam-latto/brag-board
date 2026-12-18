@@ -107,7 +107,7 @@ describe('Root in sample mode', () => {
     renderRoot('ZZZZ-ZZZZ-ZZZZ');
     await click(screen.getByRole('button', { name: 'Find group' }));
     expect(screen.getByRole('alert')).toHaveTextContent(WRONG);
-    await click(screen.getByRole('button', { name: '‹ Cancel' }));
+    await click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 });
@@ -267,13 +267,13 @@ describe('creating a group', () => {
     await startCreate();
     type(/Group name/, 'Book Nerds');
     await click(screen.getByRole('button', { name: 'Next: pick games' }));
-    await click(screen.getByRole('button', { name: '‹ Back' }));
+    await click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByLabelText(/Group name/)).toHaveValue('Book Nerds');
   });
 
   it('Cancel with no groups goes back to Welcome', async () => {
     await startCreate();
-    await click(screen.getByRole('button', { name: '‹ Cancel' }));
+    await click(screen.getByRole('button', { name: 'Cancel' }));
     expect(heading()).toHaveTextContent('Welcome!');
   });
 
@@ -299,7 +299,7 @@ describe('invite', () => {
     expect(heading()).toHaveTextContent('Invite to Lunch Crew');
     expect(screen.getByText('7KQ2-M9XD-4HPT')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
-    await click(screen.getByRole('button', { name: '‹ Lunch Crew' }));
+    await click(screen.getByRole('button', { name: 'Lunch Crew' }));
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
@@ -341,7 +341,7 @@ describe('profile', () => {
     await click(screen.getByRole('button', { name: 'Yes, leave' }));
     expect(groupList()).toHaveLength(1);
     expect(groupList()[0]).toHaveTextContent('Lunch Crew');
-    await click(screen.getByRole('button', { name: '‹ Lunch Crew' }));
+    await click(screen.getByRole('button', { name: 'Lunch Crew' }));
     expect(screen.queryByRole('button', { name: /^Family/ })).not.toBeInTheDocument();
   });
 
@@ -349,7 +349,7 @@ describe('profile', () => {
     await openProfile();
     await click(screen.getByRole('button', { name: 'Leave Lunch Crew' }));
     await click(screen.getByRole('button', { name: 'Yes, leave' }));
-    await click(screen.getByRole('button', { name: /^‹/ }));
+    await click(screen.getByRole('button', { name: 'Family' }));
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(1 + 3); // Family's games
     expect(columnHeaders().some((h) => h.includes('Jonas'))).toBe(false);
@@ -361,7 +361,7 @@ describe('profile', () => {
       await click(screen.getByRole('button', { name: `Leave ${name}` }));
       await click(screen.getByRole('button', { name: 'Yes, leave' }));
     }
-    await click(screen.getByRole('button', { name: /^‹/ }));
+    await click(screen.getByRole('button', { name: 'Back' }));
     expect(heading()).toHaveTextContent('Welcome!');
   });
 

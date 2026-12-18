@@ -1,25 +1,25 @@
 // Draws the Brag Board app icon as PNGs for iPhone and Android home screens,
 // which don't accept the SVG icon. Run with: node scripts/make-icons.mjs
-// It matches public/icon.svg: three bars on navy, the middle one lime.
+// It matches public/icon.svg: three bars on slate blue, the middle one a pale blue wash.
 import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
-const NAVY = [0x0e, 0x13, 0x1f];
-const SLATE = [0x2a, 0x36, 0x51];
-const LIME = [0xc6, 0xf4, 0x32];
+const INK = [0x34, 0x49, 0x5e];
+const BAR = [0x5b, 0x71, 0x89];
+const WASH = [0xd7, 0xe3, 0xf0];
 
 // Bars in the SVG's 512-unit space: x, y, width, height, colour.
 const BARS = [
-  [96, 272, 96, 144, SLATE],
-  [208, 160, 96, 256, LIME],
-  [320, 224, 96, 192, SLATE],
+  [96, 272, 96, 144, BAR],
+  [208, 160, 96, 256, WASH],
+  [320, 224, 96, 192, BAR],
 ];
 
 function pixel(x, y) {
   for (const [bx, by, bw, bh, colour] of BARS) {
     if (x >= bx && x < bx + bw && y >= by && y < by + bh) return colour;
   }
-  return NAVY;
+  return INK;
 }
 
 function crc32(bytes) {

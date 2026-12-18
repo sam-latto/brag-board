@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Chevron } from '../components/Icons';
 import { groupGames, myGroups } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
 
@@ -43,7 +44,8 @@ export function Profile({
     <main className="app screen">
       <div className="screen-top">
         <button type="button" className="back" onClick={onBack}>
-          ‹ {backLabel}
+          <Chevron dir="left" />
+          {backLabel}
         </button>
       </div>
       <h1 className="screen-title">Profile</h1>
@@ -67,7 +69,7 @@ export function Profile({
                 <span className="name">
                   {group.name}
                   <small>
-                    {group.memberIds.length} {group.memberIds.length === 1 ? 'person' : 'people'} ·{' '}
+                    {group.memberIds.length} {group.memberIds.length === 1 ? 'person' : 'people'},{' '}
                     {plural(groupGames(state, group).length, 'game')}
                   </small>
                 </span>
@@ -116,9 +118,9 @@ export function Profile({
                 <button type="button" className="settings-row" onClick={onShareMenu}>
                   <span className="name">
                     Post from the Share menu
-                    <small>{shareMenuSetUp ? 'Set up on this phone' : 'Not set up · Skip the copy and paste'}</small>
+                    <small>{shareMenuSetUp ? 'Set up on this phone' : 'Not set up. Skip the copy and paste.'}</small>
                   </span>
-                  <span aria-hidden="true">›</span>
+                  <Chevron dir="right" />
                 </button>
               </li>
             </ul>

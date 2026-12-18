@@ -29,6 +29,13 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - Called "Post from the Share menu" in the app.
   - Success notification: "Posted Wordle 3/6 ✓" (frame 9).
 
+- **2026-12-18: The visual direction changes from Scoreboard to Tally, in Slate blue.** This replaces the 2026-12-17 Scoreboard decision. Reference: `restyle.md` (direction 3), `mockups/restyle-3-tally.html` for layout and type, and `mockups/restyle-3-tally-soft.html` (Slate blue) for colours. Directions Scorecard and Quiet are dropped, and so are the black-and-yellow, bold-colour and the other soft colours (sage, dusty rose, warm stone).
+  - Font: Archivo, the narrow width for numbers and titles.
+  - Colours: a soft grey-blue ink for the name tab, heavy rules and "+ Add", and a pale blue wash for each game's winner and the Post button (a deep slate fill in dark mode). No black and yellow, nothing loud.
+  - Only the winner in each game gets a mark (the slanted wash). Every place is still written out.
+  - Column heads show names only, with no letter circles.
+  - Light or dark follows the phone's setting.
+
 ## Waiting on the user
 
 _None._
