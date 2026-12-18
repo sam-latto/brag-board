@@ -15,6 +15,12 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-17: The profile opens as its own page from the avatar.** Reference: `mockups/profile.html` (frame 1).
 - **2026-12-17: No email or password for now: sign up by picking a name.** It makes an anonymous account saved on that phone, and friends join groups through the invite link. Losing the phone or deleting the app means starting a new account. This replaces the emailed 6-digit code. A "Save my account" option may come later.
 - **2026-12-17: On iPhone, scores are posted by copy and paste, not an Apple Shortcut.** Tapping "+ Post a score" reads a copied game result (iPhone asks to allow the paste) and fills the sheet. A Shortcut would open Safari, which on iPhone has a separate account from the home-screen app, and every new person would have to install it. If many people use the app, a native iPhone app is the way to appear in the share menu.
+- **2026-12-17: In a phone browser, an "Add to Home Screen" step comes before picking a name.** Reference: `add-to-home-screen.md`, `mockups/add-to-home-screen.html`.
+  - From an invite link on iPhone: the step shows the invite code with **Copy invite**; the first open from the icon offers **Paste invite** (frames 2, 6, 7). Before sign-up there is no account, so the group's name can't be shown yet (the server only shows it to signed-in people); it appears on the Join screen after the name.
+  - A full step with "Continue in Safari instead"; on iPhone that asks to confirm, because the account would stay in Safari (frames 1, 5).
+  - iPhone in Chrome, Edge, Firefox or an in-app browser: always "Open it in Safari" (not Chrome's own steps).
+  - Android: the same step, with an **Install Brag Board** button and a gentle "Not now" (frame 4).
+  - Later: let someone move a Safari account into the home-screen app without losing it.
 
 ## Waiting on the user
 

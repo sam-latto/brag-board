@@ -2,9 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider } from './data/auth';
 import { clearIncomingShare, readIncomingShare } from './lib/incomingShare';
-import { clearJoinCode, readJoinCode } from './lib/inviteCode';
+import { clearJoinCode, keepJoinCode, keptJoinCode, readJoinCode } from './lib/inviteCode';
+import { listenForInstallPrompt } from './lib/installPrompt';
 import { Root } from './Root';
 import './styles.css';
+
+listenForInstallPrompt();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
@@ -13,8 +16,12 @@ if (!root) throw new Error('Missing #root element');
 // Read each once, then remove it so a reload doesn't open it again.
 const sharedText = readIncomingShare(window.location.search);
 if (sharedText) clearIncomingShare();
-const joinCode = readJoinCode(window.location.search);
-if (joinCode) clearJoinCode();
+const linkCode = readJoinCode(window.location.search);
+if (linkCode) {
+  clearJoinCode();
+  keepJoinCode(linkCode);
+}
+const joinCode = linkCode ?? keptJoinCode();
 
 createRoot(root).render(
   <StrictMode>

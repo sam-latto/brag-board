@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Scoreboard - add to home screen</title>
+<style>
+  /* Direction A: Scoreboard. Tokens copied exactly from grid-a-scoreboard.html / sign-in.html. */
+  .app {
+    --bg: #0e131f; --surface: #172033; --surface-2: #1e2940; --line: #2a3651;
+    --text: #eef2fb; --muted: #a3aec6; --accent: #c6f432; --on-accent: #10160a;
+    --mine: #1f2c18; --mine-line: #c6f432;
+    --fail: #ff8a8a;
+  }
+  #theme:checked ~ .flow .app {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f7; --line: #d9dfea;
+    --text: #111827; --muted: #4b5568; --accent: #3f6212; --on-accent: #ffffff;
+    --mine: #f1f8e4; --mine-line: #3f6212;
+    --fail: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6b7280; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mock-bar { position: sticky; top: 0; z-index: 50; background: #4b5563; padding: 8px 12px; color: #fff; font-size: 13px; }
+  .mock-bar div { max-width: 390px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .frame-label { max-width: 390px; margin: 20px auto 8px; padding: 0 12px; color: #fff; font-size: 13px; line-height: 1.4; }
+  .frame-label b { display: block; font-size: 15px; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); position: relative; display: flex; flex-direction: column; overflow: hidden; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 8px; min-height: 66px; }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .tag { font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+  h1 { margin: 8px 16px 0; font-size: 28px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; }
+  .lede { margin: 8px 16px 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .lede b { color: var(--text); }
+  .body { padding: 18px 16px 0; }
+  .primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border-radius: 16px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: 900; letter-spacing: .02em; text-decoration: none; margin-top: 16px; }
+  .secondary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; font-weight: 800; }
+  .textbtn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 2px; color: var(--accent); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; font-family: inherit; }
+  .escape { margin-top: auto; padding: 16px 16px 24px; text-align: center; }
+  .escape p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+  /* Why box */
+  .why { margin: 16px 16px 0; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .why b { color: var(--text); }
+
+  /* Steps */
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 8px; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 12px; min-height: 60px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 16px; line-height: 1.35; }
+  ol.steps li::before { content: counter(s); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); font-weight: 900; font-size: 15px; }
+  ol.steps li small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  ol.steps li.done::before { content: "✓"; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .ico { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); }
+  .ico svg { width: 22px; height: 22px; }
+  .kbd { display: inline-block; padding: 0 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); font-weight: 800; font-size: 14px; }
+
+  /* Invite card */
+  .invite { margin: 16px 16px 0; padding: 14px; border-radius: 16px; background: var(--mine); border: 2px solid var(--mine-line); }
+  .invite .lab { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .invite .grp { font-size: 20px; font-weight: 900; margin: 4px 0 2px; }
+  .invite .meta { font-size: 13px; color: var(--muted); }
+  .codebox { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .codebox code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 18px; font-weight: 800; letter-spacing: .06em; }
+  .copybtn { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 14px; font-weight: 900; }
+  .copied { margin: 8px 0 0; font-size: 14px; font-weight: 700; }
+  .copied span { color: var(--accent); }
+  .h2 { margin: 20px 16px 10px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+  /* Fake browser toolbar to point at */
+  .safari { margin-top: auto; border-top: 1px solid var(--line); background: var(--surface-2); padding: 8px 12px 18px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .safari .url { flex: 1; min-height: 40px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+  .safari .btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--text); }
+  .safari .btn.hot { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .safari .btn svg { width: 22px; height: 22px; }
+  .pointer { position: absolute; right: 18px; bottom: 74px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 900; padding: 6px 10px; border-radius: 10px; }
+  .pointer::after { content: ""; position: absolute; right: 16px; bottom: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--accent); }
+  .chromebar { border-bottom: 1px solid var(--line); background: var(--surface-2); padding: 8px 12px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .chromebar .url { flex: 1; min-height: 40px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); display: flex; align-items: center; padding: 0 14px; }
+  .chromebar .btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--text); }
+  .chromebar .btn.hot { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .chromebar .btn svg { width: 22px; height: 22px; }
+
+  /* Name step (after opening from the icon) */
+  label.field { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .input { width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
+  .input.focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .pastecard { margin: 16px 16px 0; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--line); background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .pastecard b { color: var(--text); display: block; font-size: 15px; }
+  .pastecard .secondary { width: auto; min-height: 44px; padding: 0 14px; font-size: 14px; flex-shrink: 0; }
+  .ok { margin: 16px 16px 0; padding: 12px 14px; border-radius: 14px; background: var(--mine); border: 2px solid var(--mine-line); font-size: 14px; line-height: 1.4; display: flex; gap: 10px; align-items: center; }
+  .ok .tick { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 900; flex-shrink: 0; }
+  .ok small { display: block; color: var(--muted); }
+
+  /* Sheet */
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; padding: 10px 16px 28px; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 14px; }
+  .sheet h2 { margin: 0; font-size: 22px; font-weight: 900; }
+  .sheet p { color: var(--muted); font-size: 15px; line-height: 1.45; margin: 8px 0 0; }
+  .sheet p b { color: var(--text); }
+  .dim { opacity: .35; }
+  .homeicon { width: 64px; height: 64px; border-radius: 15px; background: #0e131f; border: 1px solid var(--line); display: grid; place-items: center; color: #c6f432; font-weight: 900; font-size: 26px; }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><div><span>Mockup · Add to Home Screen (Scoreboard)</span><label for="theme">Toggle light / dark</label></div></div>
+
+<!-- Reusable inline icons are repeated per frame so each frame stands alone. -->
+<div class="flow">
+
+  <!-- 1. iPhone Safari, no invite -->
+  <p class="frame-label"><b>1. iPhone, Safari, no invite</b>Shown before the name step whenever the page is not running from the Home Screen. Four short steps with the real iPhone icons drawn. The label points at the Safari toolbar. On newer iPhones Share sits under the ⋯ button, so step 1 says so.</p>
+  <div class="app">
+    <div class="top"><span class="brand">Brag Board</span><span class="tag">Step 1 of 2</span></div>
+    <h1>Put Brag Board on your Home Screen</h1>
+    <p class="lede">It opens like an app, with no address bar. <b>Do this first:</b> on iPhone, an account made here in Safari doesn't move to the Home Screen app.</p>
+    <div class="body">
+      <ol class="steps">
+        <li><span>Tap <b>Share</b><small>Bottom of the screen. Don't see it? Tap <span class="kbd">⋯</span> first.</small></span>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg></span></li>
+        <li><span>Tap <b>Add to Home Screen</b><small>Scroll down the list if you need to.</small></span>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span></li>
+        <li><span>Tap <b>Add</b><small>Top right corner.</small></span><span></span></li>
+        <li><span>Open <b>Brag Board</b> from your Home Screen<small>You pick your name there.</small></span>
+          <span class="homeicon" style="width:36px;height:36px;font-size:15px;border-radius:9px" aria-hidden="true">B</span></li>
+      </ol>
+    </div>
+    <div class="escape" style="margin-top:16px">
+      <button class="textbtn">Continue in Safari instead</button>
+      <p>You can add it to your Home Screen later, but you'd start a new account there.</p>
+    </div>
+    <div class="pointer" aria-hidden="true">Share is down here ↓</div>
+    <div class="safari" aria-hidden="true">
+      <span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span>
+      <span class="url">bragboard.app</span>
+      <span class="btn hot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg></span>
+      <span class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>
+    </div>
+  </div>
+
+  <!-- 2. iPhone Safari, from an invite link -->
+  <p class="frame-label"><b>2. iPhone, Safari, opened from an invite link (?join=…)</b>The group name comes from the existing rate-limited preview. The Home Screen app always starts at "/", so the invite would be lost. Proposed (Decision 1, Option A): "Copy invite" first, then the same steps; the app offers to paste it on first open (frame 6). The code is shown in full as a typed fallback.</p>
+  <div class="app">
+    <div class="top"><span class="brand">Brag Board</span><span class="tag">Step 1 of 2</span></div>
+    <h1>You're invited!</h1>
+    <p class="lede">First put Brag Board on your Home Screen, then join from there. <b>On iPhone, Safari and the Home Screen app keep separate accounts.</b></p>
+    <div class="invite">
+      <div class="lab">Invite to</div>
+      <div class="grp">Lunch Crew</div>
+      <div class="meta">5 people · 4 games</div>
+      <div class="codebox">
+        <code>7KQ2-M9XD-4HPT</code>
+        <button class="copybtn">Copy invite</button>
+      </div>
+      <p class="copied" role="status"><span aria-hidden="true">✓</span> Invite copied. You'll paste it in the app.</p>
+    </div>
+    <p class="h2">Then add the app</p>
+    <div style="padding:0 16px">
+      <ol class="steps">
+        <li><span>Tap <b>Share</b><small>Under <span class="kbd">⋯</span> on newer iPhones.</small></span>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg></span></li>
+        <li><span>Tap <b>Add to Home Screen</b>, then <b>Add</b></span>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span></li>
+        <li><span>Open <b>Brag Board</b> from your Home Screen and paste the invite</span>
+          <span class="homeicon" style="width:36px;height:36px;font-size:15px;border-radius:9px" aria-hidden="true">B</span></li>
+      </ol>
+    </div>
+    <div class="escape">
+      <button class="textbtn">Join in Safari instead</button>
+    </div>
+    <div class="safari" aria-hidden="true">
+      <span class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span>
+      <span class="url">bragboard.app</span>
+      <span class="btn hot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg></span>
+      <span class="btn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>
+    </div>
+  </div>
+
+  <!-- 3. iPhone, Chrome -->
+  <p class="frame-label"><b>3. iPhone, Chrome (Decision 3, Option A)</b>Chrome on iPhone can add to the Home Screen too (iOS 16.4 and later), from the Share button in its address bar. A link falls back to "open in Safari". Edge and Firefox get the same layout, with their own wording. In-app browsers (Instagram, Facebook and others) only get "Open in Safari".</p>
+  <div class="app">
+    <div class="chromebar" aria-hidden="true">
+      <span class="url">bragboard.app</span>
+      <span class="btn hot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg></span>
+    </div>
+    <div class="top"><span class="brand">Brag Board</span><span class="tag">Step 1 of 2</span></div>
+    <h1>Put Brag Board on your Home Screen</h1>
+    <p class="lede">It opens like an app. <b>Do this first,</b> because an account made here in Chrome doesn't move to the Home Screen app.</p>
+    <div class="body">
+      <ol class="steps">
+        <li><span>Tap <b>Share</b> in the address bar<small>Top right, next to the web address.</small></span>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg></span></li>
+        <li><span>Tap <b>Add to Home Screen</b>, then <b>Add</b><small>Scroll down if you need to.</small></span>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span></li>
+        <li><span>Open <b>Brag Board</b> from your Home Screen</span>
+          <span class="homeicon" style="width:36px;height:36px;font-size:15px;border-radius:9px" aria-hidden="true">B</span></li>
+      </ol>
+      <p class="lede" style="margin:14px 0 0">Not there? <button class="textbtn" style="font-size:15px">Copy the link</button> and open it in Safari.</p>
+    </div>
+    <div class="escape">
+      <button class="textbtn">Continue in Chrome instead</button>
+    </div>
+  </div>
+
+  <!-- 4. Android Chrome -->
+  <p class="frame-label"><b>4. Android, Chrome</b>When Chrome offers it (<code>beforeinstallprompt</code>), one "Install Brag Board" button opens Android's own install box. If it doesn't, the ⋮ menu steps show instead. On Android the account carries over to the installed app, so the reason given is sharing scores, and the escape is gentler (Decision 4).</p>
+  <div class="app">
+    <div class="top"><span class="brand">Brag Board</span><span class="tag">Step 1 of 2</span></div>
+    <h1>Install Brag Board</h1>
+    <p class="lede">It opens like an app, and <b>Brag Board shows up in your games' Share menu</b>, so posting a score is one tap.</p>
+    <div class="body">
+      <button class="primary" style="margin-top:0">Install Brag Board</button>
+      <p class="h2" style="margin:22px 0 10px">No button, or it didn't work?</p>
+      <ol class="steps">
+        <li><span>Tap <b>⋮</b><small>Top right of Chrome.</small></span>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></span></li>
+        <li><span>Tap <b>Add to Home screen</b> or <b>Install app</b><small>The name depends on your phone.</small></span>
+          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></svg></span></li>
+        <li><span>Open <b>Brag Board</b> from your Home screen</span>
+          <span class="homeicon" style="width:36px;height:36px;font-size:15px;border-radius:9px" aria-hidden="true">B</span></li>
+      </ol>
+    </div>
+    <div class="escape">
+      <button class="textbtn">Not now, continue in Chrome</button>
+      <p>Your account works either way. You can install it later from your profile.</p>
+    </div>
+  </div>
+
+  <!-- 5. Continue-in-browser confirm (iPhone) -->
+  <p class="frame-label"><b>5. iPhone: "Continue in Safari instead" (Decision 2, Option A)</b>A light confirm sheet, because the cost is easy to miss: the account would stay behind in Safari. Not shown on Android, where nothing is lost. The choice is remembered, so the step doesn't come back in Safari.</p>
+  <div class="app">
+    <div class="top dim"><span class="brand">Brag Board</span><span class="tag">Step 1 of 2</span></div>
+    <h1 class="dim">Put Brag Board on your Home Screen</h1>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-labelledby="sheet-h">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="sheet-h">Use Brag Board in Safari?</h2>
+      <p>That works, but your account will only be in Safari. <b>If you add Brag Board to your Home Screen later, it starts a new account</b> with no groups.</p>
+      <p>Posting scores also takes an extra step in Safari.</p>
+      <button class="primary">Add to Home Screen first</button>
+      <button class="secondary" style="margin-top:10px">Continue in Safari</button>
+    </div>
+  </div>
+
+  <!-- 6. After opening from the icon (invite copied) -->
+  <p class="frame-label"><b>6. After opening from the Home Screen icon (iPhone, first time)</b>Running standalone with no account: the usual name step, plus a "Got an invite?" row. Tapping Paste reads the clipboard (iPhone asks to allow it). It never reads the clipboard on its own.</p>
+  <div class="app">
+    <div class="top"><span class="brand">Brag Board</span><span class="tag">Step 2 of 2</span></div>
+    <h1>Welcome to Brag Board</h1>
+    <p class="lede">Keep your group's daily game scores in one place. Pick a name to start. <b>Your account is saved on this phone.</b></p>
+    <div class="pastecard">
+      <span><b>Got an invite?</b>Paste the link or code you copied.</span>
+      <button class="secondary">Paste invite</button>
+    </div>
+    <div class="body">
+      <label class="field" for="n1">Your name <span>0 / 20</span></label>
+      <input class="input" id="n1" autocomplete="nickname">
+      <button class="primary" disabled style="opacity:.45">Get started</button>
+    </div>
+  </div>
+
+  <!-- 7. After pasting the invite -->
+  <p class="frame-label"><b>7. After "Paste invite"</b>The title switches to the invite wording, the row confirms the group by name, and the button reads Continue. After the name, they land on the existing Join confirm screen. A paste with no invite in it says so in text and keeps the row.</p>
+  <div class="app">
+    <div class="top"><span class="brand">Brag Board</span><span class="tag">Step 2 of 2</span></div>
+    <h1>You're invited!</h1>
+    <p class="lede">Pick a name, then you can join your friends' group. <b>Your account is saved on this phone.</b></p>
+    <div class="ok" role="status">
+      <span class="tick" aria-hidden="true">✓</span>
+      <span><b>Invite to Lunch Crew</b><small>5 people · 4 games</small></span>
+    </div>
+    <div class="body">
+      <label class="field" for="n2">Your name <span>4 / 20</span></label>
+      <input class="input focus" id="n2" autocomplete="nickname" value="Theo">
+      <button class="primary">Continue</button>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

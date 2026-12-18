@@ -8,13 +8,28 @@ interface Props {
   submitLabel: string;
   busyLabel: string;
   initialName?: string;
+  /** "Step 2 of 2" after the add-to-home-screen step. */
+  stepLabel?: string;
+  /** Shown above the name field. */
+  aboveField?: ReactNode;
   save: (name: string) => Promise<SaveResult>;
   onDone?: () => void;
   onCancel?: () => void;
 }
 
 /** The display-name page: used for signing up and for changing your name. */
-export function NameForm({ title, lede, submitLabel, busyLabel, initialName = '', save, onDone, onCancel }: Props) {
+export function NameForm({
+  title,
+  lede,
+  submitLabel,
+  busyLabel,
+  initialName = '',
+  stepLabel,
+  aboveField,
+  save,
+  onDone,
+  onCancel,
+}: Props) {
   const [name, setName] = useState(initialName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +53,7 @@ export function NameForm({ title, lede, submitLabel, busyLabel, initialName = ''
         ) : (
           <span className="brand">Brag Board</span>
         )}
+        {stepLabel && <span className="step-label">{stepLabel}</span>}
       </div>
       <form
         onSubmit={(e) => {
@@ -48,6 +64,7 @@ export function NameForm({ title, lede, submitLabel, busyLabel, initialName = ''
         <h1 className="screen-title">{title}</h1>
         <p className="lede">{lede}</p>
         <div className="screen-body">
+          {aboveField}
           <label className="field-label" htmlFor="display-name">
             Your name
             <span>

@@ -26,6 +26,17 @@ export function normalizeInviteCode(raw: string): string | null {
   return formatCode(chars);
 }
 
+/**
+ * An invite found in pasted text: an invite link (or a message with one), or a
+ * code on its own, like 7KQ2-M9XD-4HPT. Stricter than normalizeInviteCode, so other
+ * copied text that happens to have 12 letters and digits isn't taken for a code.
+ */
+export function inviteFromPaste(text: string): string | null {
+  const trimmed = text.trim();
+  const looksLikeCode = /^[A-Za-z0-9]{4}[\s-]?[A-Za-z0-9]{4}[\s-]?[A-Za-z0-9]{4}$/.test(trimmed);
+  return looksLikeCode || /[?&]join=/.test(trimmed) ? normalizeInviteCode(trimmed) : null;
+}
+
 function safeDecode(text: string): string {
   try {
     return decodeURIComponent(text);
@@ -43,6 +54,37 @@ export function inviteLink(code: string, origin: string = window.location.origin
 export function readJoinCode(search: string): string | null {
   const code = new URLSearchParams(search).get('join')?.trim();
   return code ? code.slice(0, 40) : null;
+}
+
+const KEPT_KEY = 'brag-board.join-code';
+
+/**
+ * Keeps an invite code for this tab, so it survives a reload while someone is
+ * still on the "add to home screen" step (iPhone may reload the tab meanwhile).
+ */
+export function keepJoinCode(code: string): void {
+  try {
+    sessionStorage.setItem(KEPT_KEY, code);
+  } catch {
+    // Storage refused: the code still works until a reload.
+  }
+}
+
+export function keptJoinCode(): string | null {
+  try {
+    return readJoinCode(`?join=${encodeURIComponent(sessionStorage.getItem(KEPT_KEY) ?? '')}`);
+  } catch {
+    return null;
+  }
+}
+
+/** Once signed in, the Join screen has the code: forget it. */
+export function forgetJoinCode(): void {
+  try {
+    sessionStorage.removeItem(KEPT_KEY);
+  } catch {
+    // Nothing kept.
+  }
 }
 
 /** Removes ?join=… from the address so a reload doesn't open the join screen again. */

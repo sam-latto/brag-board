@@ -1,7 +1,16 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { App } from './App';
 import { useAuth } from './data/auth';
 import { StoreProvider, useStoreStatus } from './data/store';
+import {
+  asksToInstall,
+  detectInstallContext,
+  installStepSkipped,
+  offersPasteInvite,
+  rememberInstallStepSkipped,
+} from './lib/installContext';
+import { forgetJoinCode, normalizeInviteCode } from './lib/inviteCode';
+import { AddToHomeScreen } from './screens/AddToHomeScreen';
 import { SignUp } from './screens/SignUp';
 
 interface Props {
@@ -15,12 +24,42 @@ interface Props {
  */
 export function Root({ initialShare, initialJoin }: Props) {
   const auth = useAuth();
+  const [context] = useState(() => detectInstallContext());
+  const [skippedInstall, setSkippedInstall] = useState(installStepSkipped);
+  // From the invite link, or pasted on the name step after opening the home-screen icon.
+  // Tidied up for showing; a code that can't be tidied goes to the Join screen as typed, to say so there.
+  const [joinCode, setJoinCode] = useState(() => initialJoin && (normalizeInviteCode(initialJoin) ?? initialJoin));
+  useEffect(() => {
+    if (auth.userId) forgetJoinCode();
+  }, [auth.userId]);
+  // Only a real code is shown on the sign-up screens, so a made-up ?join= can't put its own words there.
+  const shownInvite = joinCode && normalizeInviteCode(joinCode);
   if (!auth.ready) return <Centered>Loading…</Centered>;
-  if (!auth.userId) return <SignUp invited={initialJoin !== null} />;
+  if (!auth.userId) {
+    if (asksToInstall(context) && !skippedInstall) {
+      return (
+        <AddToHomeScreen
+          context={context}
+          inviteCode={shownInvite}
+          onContinueInBrowser={() => {
+            rememberInstallStepSkipped();
+            setSkippedInstall(true);
+          }}
+        />
+      );
+    }
+    return (
+      <SignUp
+        inviteCode={shownInvite}
+        stepLabel={asksToInstall(context) ? 'Step 2 of 2' : undefined}
+        onPasteInvite={offersPasteInvite(context) ? setJoinCode : undefined}
+      />
+    );
+  }
   return (
     <StoreProvider key={auth.userId} userId={auth.userId}>
       <WhenLoaded>
-        <App initialShare={initialShare} initialJoin={initialJoin} />
+        <App initialShare={initialShare} initialJoin={joinCode} />
       </WhenLoaded>
     </StoreProvider>
   );

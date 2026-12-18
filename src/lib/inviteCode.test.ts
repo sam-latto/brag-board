@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { clearJoinCode, inviteLink, normalizeInviteCode, readJoinCode, sampleInviteCode } from './inviteCode';
+import {
+  clearJoinCode,
+  inviteFromPaste,
+  inviteLink,
+  normalizeInviteCode,
+  readJoinCode,
+  sampleInviteCode,
+} from './inviteCode';
 
 const CODE_FORMAT = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
 
@@ -161,5 +168,41 @@ describe('sampleInviteCode', () => {
   it('does not repeat', () => {
     const codes = new Set(Array.from({ length: 1000 }, () => sampleInviteCode()));
     expect(codes.size).toBe(1000);
+  });
+});
+
+describe('inviteFromPaste', () => {
+  it('finds a code on its own or in an invite link', () => {
+    expect(inviteFromPaste(' 7kq2 m9xd 4hpt\n')).toBe('7KQ2-M9XD-4HPT');
+    expect(inviteFromPaste('7KQ2M9XD4HPT')).toBe('7KQ2-M9XD-4HPT');
+    expect(inviteFromPaste('Join Lunch Crew on Brag Board https://x.app/?join=7KQ2-M9XD-4HPT')).toBe('7KQ2-M9XD-4HPT');
+  });
+
+  it('ignores other text that happens to have 12 letters and digits', () => {
+    expect(inviteFromPaste('Wordle 1,642 3/6')).toBeNull();
+    expect(inviteFromPaste('see you at lunch')).toBeNull();
+    expect(inviteFromPaste('')).toBeNull();
+  });
+});
+
+describe('inviteFromPaste edge cases', () => {
+  it('fixes look-alike letters and Windows line endings', () => {
+    expect(inviteFromPaste('7kq2-m9xd-4hpt\r\n')).toBe('7KQ2-M9XD-4HPT');
+    expect(inviteFromPaste('7KQ2-M9XD-4HPO')).toBe('7KQ2-M9XD-4HP0');
+  });
+
+  it('takes only the code from a link on any site, never the site', () => {
+    expect(inviteFromPaste('https://evil.example/path?x=1&join=7KQ2-M9XD-4HPT#frag')).toBe('7KQ2-M9XD-4HPT');
+    expect(inviteFromPaste('https://x.app/?join=7KQ2%2DM9XD%2D4HPT')).toBe('7KQ2-M9XD-4HPT');
+  });
+
+  it('turns down a code inside chat text, a wrong length, or a broken link', () => {
+    expect(inviteFromPaste('my code is 7KQ2-M9XD-4HPT')).toBeNull();
+    expect(inviteFromPaste('7KQ2-M9XD-4HPTX')).toBeNull();
+    expect(inviteFromPaste('7KQ2-M9XD')).toBeNull();
+    expect(inviteFromPaste('https://x.app/?join=')).toBeNull();
+    expect(inviteFromPaste('https://x.app/?join=%E0%A4%A')).toBeNull();
+    expect(inviteFromPaste('https://x.app/?join=<script>alert(1)</script>')).toBeNull();
+    expect(inviteFromPaste('   \n\t ')).toBeNull();
   });
 });

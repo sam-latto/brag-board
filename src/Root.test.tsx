@@ -79,7 +79,7 @@ describe('Root in sample mode', () => {
     renderRoot('b00k-c1vb-2026');
     expect(heading()).toHaveTextContent('Join a group');
     expect(screen.getByText(/You opened an invite link/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Invite link or code')).toHaveValue('b00k-c1vb-2026');
+    expect(screen.getByLabelText('Invite link or code')).toHaveValue('B00K-C1VB-2026');
 
     await click(screen.getByRole('button', { name: 'Find group' }));
     expect(screen.getByText('Book Club')).toBeInTheDocument();
