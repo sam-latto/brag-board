@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { customGame, findNumbers, suggestMatchText, type CustomGameRule } from './customGame';
+import { parseShare } from './parseShare';
+
+const SAMPLE = 'Quordle #1,042\n7️⃣ 5️⃣\nScore: 1:05 seconds 88';
+
+describe('findNumbers', () => {
+  it('finds numbers in reading order, with times as seconds and commas removed', () => {
+    expect(findNumbers('Game #1,042 took 1:05, scored 12.5').map((t) => [t.text, t.value])).toEqual([
+      ['1,042', 1042],
+      ['1:05', 65],
+      ['12.5', 12.5],
+    ]);
+  });
+
+  it('stops after a reasonable number of tokens', () => {
+    expect(findNumbers('1 '.repeat(1000))).toHaveLength(200);
+  });
+});
+
+describe('suggestMatchText', () => {
+  it('takes the first line up to its first number', () => {
+    expect(suggestMatchText(SAMPLE)).toBe('Quordle #');
+  });
+
+  it('skips lines with no letters', () => {
+    expect(suggestMatchText('🟩🟩\nMy Game 12')).toBe('My Game');
+  });
+
+  it('returns null when there is nothing distinctive', () => {
+    expect(suggestMatchText('12 / 30')).toBeNull();
+  });
+});
+
+describe('customGame', () => {
+  const rule: CustomGameRule = {
+    id: 'custom-quordle',
+    name: 'Quordle',
+    direction: 'lower',
+    matchText: 'Quordle #',
+    scoreIndex: 3, // "1:05": numbers are 1,042 / 7 / 5 (keycap emoji digits) / 1:05 / 88
+    puzzleIndex: 0,
+  };
+
+  it('reads a new result with the same shape as the sample', () => {
+    const today = new Date(2026, 11, 17);
+    const outcome = parseShare('Quordle #1,043\n6️⃣ 4️⃣\nScore: 0:58 seconds 90', [customGame(rule)], today);
+    expect(outcome.ok && outcome.result).toMatchObject({
+      gameId: 'custom-quordle',
+      puzzleId: '1043',
+      value: 58,
+      display: { main: '0:58' },
+    });
+  });
+
+  it('uses the posting date when the game has no puzzle number', () => {
+    const game = customGame({ ...rule, puzzleIndex: null });
+    expect(game.parse(SAMPLE, new Date(2026, 11, 17))?.puzzleId).toBe('2026-12-17');
+  });
+
+  it('ignores results from other games', () => {
+    expect(customGame(rule).parse('Wordle 2,007 4/6', new Date())).toBeNull();
+  });
+
+  it('returns null when the result has fewer numbers than expected', () => {
+    expect(customGame(rule).parse('Quordle #1043', new Date())).toBeNull();
+  });
+
+  it('treats special characters in the match text literally', () => {
+    const game = customGame({ ...rule, matchText: '(.*)+ #', scoreIndex: 0, puzzleIndex: null });
+    expect(game.parse('Quordle #1043', new Date())).toBeNull();
+    expect(game.parse('(.*)+ #5', new Date())?.value).toBe(5);
+  });
+
+  it('labels the rule by direction', () => {
+    expect(customGame(rule).ruleLabel).toBe('Lowest score');
+    expect(customGame({ ...rule, direction: 'higher' }).ruleLabel).toBe('Highest score');
+  });
+});

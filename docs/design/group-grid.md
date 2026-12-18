@@ -4,11 +4,11 @@ Status: **Proposed**. Nothing here is confirmed yet. See `decisions.md`.
 
 Mockups (one per visual direction, all 390px wide, light/dark toggle at the top of each):
 
-| Direction | File | Feel |
-|---|---|---|
-| A. Scoreboard | `mockups/grid-a-scoreboard.html` | Dark-first stadium scoreboard. Navy, heavy tabular numbers, lime accent, medal pills. Most "brag". |
-| B. Newsprint | `mockups/grid-b-newsprint.html` | Light-first newspaper puzzle page. Cream paper, Georgia serif, hairline rules, one ink-red accent, no emoji. Calmest, most grown-up. |
-| C. Pop | `mockups/grid-c-pop.html` | Light-first, playful and rounded. Purple accent, a colour tile per game, colourful avatars, filled medal pills. Most "game-like". |
+| Direction     | File                             | Feel                                                                                                                                 |
+| ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A. Scoreboard | `mockups/grid-a-scoreboard.html` | Dark-first stadium scoreboard. Navy, heavy tabular numbers, lime accent, medal pills. Most "brag".                                   |
+| B. Newsprint  | `mockups/grid-b-newsprint.html`  | Light-first newspaper puzzle page. Cream paper, Georgia serif, hairline rules, one ink-red accent, no emoji. Calmest, most grown-up. |
+| C. Pop        | `mockups/grid-c-pop.html`        | Light-first, playful and rounded. Purple accent, a colour tile per game, colourful avatars, filled medal pills. Most "game-like".    |
 
 All three use system fonts and CSS only, and all three support light and dark mode. **Proposed:** follow the phone's system setting, with a manual override in settings.
 
@@ -28,15 +28,15 @@ All three use system fonts and CSS only, and all three support light and dark mo
 
 Each cell has two lines: the score (large, tabular numbers) and the place (small pill).
 
-| Case | Score line | Place line |
-|---|---|---|
-| Normal | `4/6`, `0:34`, `295`, `186/300`, `365 km`, `24` | `1st`, `2nd`, `3rd` with medal (or star in B), `4th`... |
-| Tie | same score | `=2nd`; screen readers hear "2nd (tied)". The next place is skipped (1st, =2nd, =2nd, 4th). |
-| Wordle fail | `X/6` in the fail colour (A, C) or struck through (B) | `4th · fail`: ranked below everyone who solved |
-| Contexto give-up | `Gave up` | ranked below everyone who solved |
-| Hard mode | `4/6*` (the `*` from the share text is kept) | ties with a normal `4/6` (**Proposed**; hard mode is not a tiebreaker) |
-| Not posted (others) | `—` | "not yet" |
-| Not posted (you) | "+ Add" button (44px tall) | |
+| Case                | Score line                                            | Place line                                                                                  |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Normal              | `4/6`, `0:34`, `295`, `186/300`, `365 km`, `24`       | `1st`, `2nd`, `3rd` with medal (or star in B), `4th`...                                     |
+| Tie                 | same score                                            | `=2nd`; screen readers hear "2nd (tied)". The next place is skipped (1st, =2nd, =2nd, 4th). |
+| Wordle fail         | `X/6` in the fail colour (A, C) or struck through (B) | `4th · fail`: ranked below everyone who solved                                              |
+| Contexto give-up    | `Gave up`                                             | ranked below everyone who solved                                                            |
+| Hard mode           | `4/6*` (the `*` from the share text is kept)          | ties with a normal `4/6` (**Proposed**; hard mode is not a tiebreaker)                      |
+| Not posted (others) | `—`                                                   | "not yet"                                                                                   |
+| Not posted (you)    | "+ Add" button (44px tall)                            |                                                                                             |
 
 Score formatting to fit a ~78px column: the "out of" part is shown small (`186`<small>`/300`</small>), and Farflung drops "/500" from the cell (`365 km`) because the row header already says "of 500 km".
 

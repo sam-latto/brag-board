@@ -35,6 +35,20 @@ For each feature:
 4. **Test:** run `tester`, then fix any failures or security issues.
 5. Commit only after review and tests are clean, and only when the user asks.
 
+## Commands
+
+- `npm run dev`: run the app at http://localhost:5173
+- `npm test`, `npm run lint`, `npm run typecheck`, `npm run format:check`: all must pass before committing
+- `npm run format`: format with Prettier
+- `node scripts/make-icons.mjs`: regenerate the PNG app icons
+
+## Code layout
+
+- `src/games`: score readers for each game, plus custom-game rules. Patterns are fixed; user text is never turned into a pattern.
+- `src/ranking`: places and ties.
+- `src/data`: state, posting rules (`posting.ts`) and selectors. Screens change data only through `useStoreActions()`, so Supabase can replace the in-memory store in one file. See `docs/backend-requirements.md`.
+- `src/screens` and `src/components`: the UI, in the Scoreboard style from `docs/design/`.
+
 ## Conventions
 
 - Never commit secrets. `.env*` files stay git-ignored, and only the Supabase anon key may appear in client code.

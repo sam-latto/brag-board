@@ -20,7 +20,7 @@ You may write and edit **test files only** (`*.test.ts`, `*.test.tsx`, files und
 
 Check these every time, and say which ones you could and couldn't verify:
 
-- **Group isolation:** Row Level Security is enabled on *every* Supabase table. Policies only let members read their group's members, scores and settings, and a user can't read or post into a group they haven't joined. Where you can, test this against a local Supabase (`supabase start`) using two test users.
+- **Group isolation:** Row Level Security is enabled on _every_ Supabase table. Policies only let members read their group's members, scores and settings, and a user can't read or post into a group they haven't joined. Where you can, test this against a local Supabase (`supabase start`) using two test users.
 - **Score ownership:** a user can create, change or delete only their own scores, can't post as someone else, and can't post twice for the same puzzle.
 - **Invite codes:** long and random enough not to be guessed, never sequential or derived from the group ID; joining checks the code on the server.
 - **Keys:** only the Supabase anon key appears in client code. The service-role key and other secrets never appear in the repo, the client bundle or logs. `.env` files are git-ignored; scan the code and git history for leaked keys.

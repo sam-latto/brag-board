@@ -16,7 +16,7 @@ You review only. Do not edit files. Report findings, and the main session applie
 
 ## What to look for
 
-- **Readability:** clear names, short focused functions and components, no clever one-liners that hide intent, comments that explain *why* rather than *what*.
+- **Readability:** clear names, short focused functions and components, no clever one-liners that hide intent, comments that explain _why_ rather than _what_.
 - **Structure:** each piece of logic lives in one place. Score parsing lives in the parsers module, not in components. Database access goes through one data layer, not scattered `supabase` calls. UI components stay presentational where practical.
 - **Duplication:** repeated logic that should be shared, but don't push abstraction where two cases only look alike.
 - **TypeScript:** no `any` without a stated reason, no unchecked `as` casts on outside data, types that match the database schema.
