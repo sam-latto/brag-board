@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Scoreboard - profile and sign out</title>
+<style>
+  /* Direction A: Scoreboard. Tokens copied exactly from grid-a-scoreboard.html. */
+  .app {
+    --bg: #0e131f; --surface: #172033; --surface-2: #1e2940; --line: #2a3651;
+    --text: #eef2fb; --muted: #a3aec6; --accent: #c6f432; --on-accent: #10160a;
+    --mine: #1f2c18; --mine-line: #c6f432;
+    --gold: #ffd75e; --silver: #d5dbe6; --bronze: #f0a66b;
+    --fail: #ff8a8a;
+  }
+  #theme:checked ~ .flow .app {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f7; --line: #d9dfea;
+    --text: #111827; --muted: #4b5568; --accent: #3f6212; --on-accent: #ffffff;
+    --mine: #f1f8e4; --mine-line: #3f6212;
+    --gold: #8a5a00; --silver: #4b5563; --bronze: #9a4a12;
+    --fail: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6b7280; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mock-bar { position: sticky; top: 0; z-index: 50; background: #4b5563; padding: 8px 12px; color: #fff; font-size: 13px; }
+  .mock-bar div { max-width: 390px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .frame-label { max-width: 390px; margin: 20px auto 8px; padding: 0 12px; color: #fff; font-size: 13px; line-height: 1.4; }
+  .frame-label b { display: block; font-size: 15px; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); position: relative; display: flex; flex-direction: column; overflow: hidden; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; }
+  .back { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; color: var(--accent); text-decoration: none; font-weight: 700; font-size: 15px; }
+  h1 { margin: 6px 16px 0; font-size: 28px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; }
+
+  .me-card { display: flex; align-items: center; gap: 14px; margin: 16px 16px 0; padding: 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+  .big-av { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: 22px; font-weight: 900; }
+  .me-card .nm { font-size: 22px; font-weight: 900; }
+  .me-card small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .me-card .edit { margin-left: auto; }
+  .pill-btn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .pill-btn.danger { color: var(--fail); border-color: var(--fail); background: none; }
+
+  .sec { margin: 24px 16px 8px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .list { list-style: none; margin: 0 16px; padding: 0; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+  .list li { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 8px 8px 14px; border-top: 1px solid var(--line); }
+  .list li:first-child { border-top: 0; }
+  .list .g { font-weight: 800; font-size: 16px; }
+  .list .g small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
+  .list .pill-btn { margin-left: auto; }
+  .list a.row { display: flex; align-items: center; min-height: 60px; margin: -8px -8px -8px -14px; padding: 0 14px; width: calc(100% + 22px); color: var(--accent); font-weight: 800; text-decoration: none; }
+  .row-info { display: block; font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .row-info b { display: block; color: var(--text); font-size: 15px; }
+
+  .seg { display: flex; margin: 0 16px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+  .seg label { flex: 1; min-height: 44px; display: grid; place-items: center; border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .seg input { position: absolute; opacity: 0; }
+  .seg label.on { background: var(--accent); color: var(--on-accent); }
+
+  .signout { display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 28px 16px 0; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: 16px; font-weight: 800; text-decoration: none; }
+  .delete { display: flex; justify-content: center; align-items: center; min-height: 44px; margin: 8px 16px 24px; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Editing */
+  .edit-box { margin: 16px 16px 0; padding: 16px; border-radius: 18px; background: var(--surface); border: 2px solid var(--accent); }
+  label.field { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .counter { float: right; font-weight: 600; }
+  .input { width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; background: var(--bg); color: var(--text); font: inherit; font-size: 17px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+  .two { display: flex; gap: 8px; margin-top: 12px; }
+  .two > * { flex: 1; justify-content: center; }
+  .save { min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 900; font-size: 16px; }
+
+  /* Sheets over a dimmed screen */
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 20px 20px 0 0; padding: 10px 16px 24px; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+  .sheet h2 { margin: 0; font-size: 22px; font-weight: 900; }
+  .sheet p { margin: 8px 0 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .sheet p b { color: var(--text); }
+  .danger-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 18px; border-radius: 16px; border: 2px solid var(--fail); background: none; color: var(--fail); font: inherit; font-size: 17px; font-weight: 900; text-decoration: none; }
+  .cancel { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; font-weight: 800; text-decoration: none; }
+  .sheet .list { margin: 12px 0 0; background: var(--bg); }
+
+  /* Faded grid behind the sheet (frame 5) and behind dialogs */
+  .ghost { padding: 14px 16px; }
+  .ghost .t { display: flex; justify-content: space-between; align-items: center; }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .me { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface); color: var(--text); font-weight: 700; display: grid; place-items: center; }
+  .ghost .gname { font-size: 26px; font-weight: 900; margin-top: 10px; }
+  .ghost .rows { margin-top: 14px; display: grid; gap: 1px; background: var(--line); }
+  .ghost .rows div { height: 63px; background: var(--bg); }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><div><span>Mockup · Profile and sign out (Scoreboard)</span><label for="theme">Toggle light / dark</label></div></div>
+
+<div class="flow">
+
+  <!-- 1. Profile page -->
+  <p class="frame-label"><b>1. Option A (Recommended): profile as its own page</b>Reached from the avatar in the grid header; back returns to the group you came from. Email is shown to you only, and says so.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="grid-a-scoreboard.html">‹ Lunch Crew</a></div>
+    <h1>Profile</h1>
+
+    <div class="me-card">
+      <span class="big-av" aria-hidden="true">M</span>
+      <div><div class="nm">Maya</div><small>Shown on your groups' boards</small></div>
+      <a class="pill-btn edit" href="#editing" aria-label="Edit display name">Edit</a>
+    </div>
+
+    <p class="sec">My groups</p>
+    <ul class="list">
+      <li><span class="g">Lunch Crew<small>5 people · 7 games</small></span><a class="pill-btn" href="#leave" aria-label="Leave Lunch Crew">Leave</a></li>
+      <li><span class="g">Family<small>4 people · 3 games</small></span><a class="pill-btn" href="#leave" aria-label="Leave Family">Leave</a></li>
+      <li><span class="g">Book Club<small>6 people · 2 games</small></span><a class="pill-btn" href="#leave" aria-label="Leave Book Club">Leave</a></li>
+      <li><a class="row" href="welcome.html">+ Create or join a group</a></li>
+    </ul>
+
+    <p class="sec">Appearance</p>
+    <div class="seg" role="radiogroup" aria-label="Appearance">
+      <label class="on"><input type="radio" name="ap" checked>Phone setting</label>
+      <label><input type="radio" name="ap">Light</label>
+      <label><input type="radio" name="ap">Dark</label>
+    </div>
+
+    <p class="sec">Account</p>
+    <ul class="list">
+      <li><span class="row-info"><b>maya.r@gmail.com</b>Only you can see this. Codes to sign in go here.</span></li>
+    </ul>
+
+    <a class="signout" href="#signout">Sign out</a>
+    <a class="delete" href="#">Delete my account</a>
+  </div>
+
+  <!-- 2. Editing name -->
+  <p class="frame-label" id="editing"><b>2. Editing the display name</b>Inline, in place of the name card. Saves for every group at once; the board updates for everyone.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="grid-a-scoreboard.html">‹ Lunch Crew</a></div>
+    <h1>Profile</h1>
+    <div class="edit-box">
+      <label class="field" for="dn">Display name <span class="counter" aria-hidden="true">8 / 20</span></label>
+      <input class="input" id="dn" maxlength="20" autocapitalize="words" value="Maya R.">
+      <p class="hint">Shown in all 3 of your groups. Your email is never shown.</p>
+      <div class="two">
+        <a class="pill-btn" href="#">Cancel</a>
+        <button class="save" type="button">Save</button>
+      </div>
+    </div>
+    <p class="sec">My groups</p>
+    <ul class="list">
+      <li><span class="g">Lunch Crew<small>5 people · 7 games</small></span><a class="pill-btn" href="#leave">Leave</a></li>
+      <li><span class="g">Family<small>4 people · 3 games</small></span><a class="pill-btn" href="#leave">Leave</a></li>
+      <li><span class="g">Book Club<small>6 people · 2 games</small></span><a class="pill-btn" href="#leave">Leave</a></li>
+    </ul>
+  </div>
+
+  <!-- 3. Leave confirm -->
+  <p class="frame-label" id="leave"><b>3. Leave a group: confirm</b>Bottom sheet, both buttons in thumb reach. The destructive button is outlined in the fail colour and says exactly what it does.</p>
+  <div class="app">
+    <div class="ghost" aria-hidden="true">
+      <div class="t"><span class="brand">Brag Board</span></div>
+      <div class="gname">Profile</div>
+      <div class="rows"><div></div><div></div><div></div><div></div></div>
+    </div>
+    <div class="dim" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lv-t">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="lv-t">Leave Book Club?</h2>
+      <p>You'll stop seeing Book Club's boards, and your scores won't show there any more. <b>Your other groups aren't affected.</b></p>
+      <p>To come back, you'll need a new invite from someone in the group.</p>
+      <a class="danger-btn" href="#">Leave Book Club</a>
+      <a class="cancel" href="#">Stay</a>
+    </div>
+  </div>
+
+  <!-- 3b. Last member -->
+  <p class="frame-label"><b>3b. Leaving when you're the last one</b>The group would be empty, so it's deleted. The sheet says so plainly.</p>
+  <div class="app" style="min-height: 520px;">
+    <div class="dim" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lv2-t">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="lv2-t">Leave and delete Roommates?</h2>
+      <p>You're the only person left in Roommates. If you leave, <b>the group and its boards are deleted</b> and the invite link stops working.</p>
+      <a class="danger-btn" href="#">Leave and delete</a>
+      <a class="cancel" href="#">Stay</a>
+    </div>
+  </div>
+
+  <!-- 4. Sign out confirm -->
+  <p class="frame-label" id="signout"><b>4. Sign out: confirm</b>A light check, because getting back in needs the email code.</p>
+  <div class="app" style="min-height: 520px;">
+    <div class="dim" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="so-t">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="so-t">Sign out on this phone?</h2>
+      <p>To sign back in, we'll email a 6-digit code to <b>maya.r@gmail.com</b>. Your groups and scores stay as they are.</p>
+      <a class="danger-btn" href="sign-in.html">Sign out</a>
+      <a class="cancel" href="#">Cancel</a>
+    </div>
+  </div>
+
+  <!-- 5. Option B -->
+  <p class="frame-label"><b>5. Option B: profile as a bottom sheet over the grid</b>Faster to dip in and out, and the board stays visible behind it. Gets cramped once someone is in 4+ groups, and editing the name with the keyboard open pushes the sheet up.</p>
+  <div class="app">
+    <div class="ghost" aria-hidden="true">
+      <div class="t"><span class="brand">Brag Board</span><span class="me">M</span></div>
+      <div class="gname">Lunch Crew</div>
+      <div class="rows"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+    </div>
+    <div class="dim" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pb-t">
+      <div class="grab" aria-hidden="true"></div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span class="big-av" aria-hidden="true" style="width:48px;height:48px;font-size:19px;">M</span>
+        <div style="flex:1"><h2 id="pb-t">Maya</h2><p style="margin:0;font-size:13px;">maya.r@gmail.com · only you see this</p></div>
+        <a class="pill-btn" href="#editing">Edit</a>
+      </div>
+      <ul class="list">
+        <li><span class="g">Lunch Crew<small>5 people</small></span><a class="pill-btn" href="#leave">Leave</a></li>
+        <li><span class="g">Family<small>4 people</small></span><a class="pill-btn" href="#leave">Leave</a></li>
+        <li><span class="g">Book Club<small>6 people</small></span><a class="pill-btn" href="#leave">Leave</a></li>
+      </ul>
+      <a class="cancel" href="#signout" style="margin-top:16px;">Sign out</a>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -14,7 +14,7 @@ export default tseslint.config(
   },
   {
     // Config, scripts and tests run in Node (tests in jsdom, which has both).
-    files: ['vite.config.ts', 'scripts/**/*.mjs', '**/*.test.{ts,tsx}', 'src/test/**'],
+    files: ['vite.config.ts', 'scripts/**/*.mjs', '**/*.test.{ts,tsx}', 'src/test/**', 'supabase/tests/**'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
   {

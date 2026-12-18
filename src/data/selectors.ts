@@ -5,7 +5,7 @@ import { rankResults, type Placement } from '../ranking/rank';
 import type { AppState, Group, Member, Post } from './types';
 
 /** Every game the app knows: built-in ones plus those groups have added. */
-export function allGames(state: AppState): GameDefinition[] {
+export function allGames(state: Pick<AppState, 'customGames'>): GameDefinition[] {
   return [...BUILTIN_GAMES, ...state.customGames.map(customGame)];
 }
 

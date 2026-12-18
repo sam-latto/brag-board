@@ -9,6 +9,8 @@ export interface Member {
 export interface Group {
   id: string;
   name: string;
+  /** Shown to members so they can invite friends. */
+  inviteCode: string;
   memberIds: string[];
   /** Games shown in this group's grid, in order: built-in ids or custom rule ids. */
   gameIds: string[];
@@ -28,6 +30,7 @@ export interface Post {
 }
 
 export interface AppState {
+  /** The signed-in person. They may not be in `members` yet if they haven't picked a display name. */
   currentMemberId: string;
   members: Member[];
   groups: Group[];

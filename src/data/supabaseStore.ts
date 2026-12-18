@@ -1,0 +1,281 @@
+// The store backed by Supabase. Row Level Security on the server decides what
+// each person can see and change; the checks here only give friendlier messages.
+import type { PostgrestError } from '@supabase/supabase-js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CustomGameRule } from '../games/customGame';
+import { parseShare } from '../games/parseShare';
+import type { Direction, ParsedResult } from '../games/types';
+import { addDays, fromDay, localDay } from '../lib/dates';
+import { normalizeInviteCode } from '../lib/inviteCode';
+import { checkNewPost } from './posting';
+import { allGames } from './selectors';
+import type { Store, StoreActions } from './store';
+import { supabase } from './supabaseClient';
+import type { AppState, Group, Post } from './types';
+import { checkDisplayName, checkGroupName, HISTORY_DAYS, WRONG_INVITE_CODE } from './validation';
+
+const SIGNED_URL_SECONDS = 60 * 60;
+const SCREENSHOTS = 'screenshots';
+
+// Row shapes as selected below. They mirror the tables in
+// supabase/migrations/20261218000000_initial_schema.sql; keep them in step.
+// (direction is limited to 'higher' | 'lower' by a check constraint there.)
+interface PostRow {
+  id: string;
+  member_id: string;
+  game_id: string;
+  puzzle_id: string;
+  day: string;
+  value: number | null;
+  failed: boolean;
+  text: string;
+  screenshot_path: string | null;
+  posted_at: string;
+}
+
+interface GroupRow {
+  id: string;
+  name: string;
+  invite_code: string;
+  group_members: { member_id: string; joined_at: string }[];
+  group_games: { game_id: string; position: number }[];
+}
+
+interface GameRow {
+  id: string;
+  name: string;
+  direction: Direction;
+  match_text: string;
+  score_index: number;
+  puzzle_index: number | null;
+}
+
+const FAILED_TO_SAVE = 'Couldn’t save. Check your connection and try again.';
+const LOAD_FAILED = 'Couldn’t load your groups. Check your connection and try again.';
+const UNIQUE_VIOLATION = '23505';
+
+/** Passes on the server's own messages meant for people (lockout, posting day); hides the rest. */
+function friendlyError(error: PostgrestError | null, fallback = FAILED_TO_SAVE): string {
+  const message = error?.message ?? '';
+  return /Too many tries|Only today|possible score|possible puzzle|another day|can be failed|up to \d+ (groups|games)/.test(
+    message,
+  )
+    ? message
+    : fallback;
+}
+
+/**
+ * Rebuilds how a post's score is shown from its shared text, so parser fixes
+ * reach old posts. The stored value and fail flag are what count for ranking.
+ */
+function resultFor(row: PostRow, state: Pick<AppState, 'customGames'>): ParsedResult {
+  const games = allGames(state).filter((g) => g.id === row.game_id);
+  const outcome = parseShare(row.text, games, fromDay(row.day));
+  const display = outcome.ok ? outcome.result.display : { main: row.failed ? 'X' : String(row.value ?? '') };
+  return {
+    gameId: row.game_id,
+    puzzleId: row.puzzle_id,
+    value: row.value === null ? null : Number(row.value),
+    failed: row.failed,
+    display,
+    note: outcome.ok ? outcome.result.note : undefined,
+  };
+}
+
+async function load(userId: string): Promise<AppState> {
+  if (!supabase) throw new Error('Supabase is not configured');
+  const since = addDays(localDay(), -HISTORY_DAYS);
+  const [profiles, groups, games, posts] = await Promise.all([
+    supabase.from('profiles').select('id, display_name'),
+    supabase
+      .from('groups')
+      .select('id, name, invite_code, group_members(member_id, joined_at), group_games(game_id, position)'),
+    supabase.from('games').select('id, name, direction, match_text, score_index, puzzle_index').eq('kind', 'custom'),
+    supabase
+      .from('posts')
+      .select('id, member_id, game_id, puzzle_id, day, value, failed, text, screenshot_path, posted_at')
+      .gte('day', since),
+  ]);
+  const error = profiles.error ?? groups.error ?? games.error ?? posts.error;
+  if (error) throw error;
+
+  const customGames: CustomGameRule[] = (games.data as GameRow[]).map((g) => ({
+    id: g.id,
+    name: g.name,
+    direction: g.direction,
+    matchText: g.match_text,
+    scoreIndex: g.score_index,
+    puzzleIndex: g.puzzle_index,
+  }));
+
+  const postRows = posts.data as PostRow[];
+  const paths = postRows.flatMap((p) => p.screenshot_path ?? []);
+  // If signing fails the posts still load, just without their screenshots.
+  const signed = paths.length
+    ? await supabase.storage.from(SCREENSHOTS).createSignedUrls(paths, SIGNED_URL_SECONDS)
+    : { data: [], error: null };
+  if (signed.error) console.warn('Couldn’t load screenshots', signed.error.message);
+  const urlFor = new Map((signed.data ?? []).flatMap((s) => (s.signedUrl && s.path ? [[s.path, s.signedUrl]] : [])));
+
+  return {
+    currentMemberId: userId,
+    members: (profiles.data as { id: string; display_name: string }[]).map((p) => ({ id: p.id, name: p.display_name })),
+    groups: (groups.data as GroupRow[]).map((g): Group => ({
+      id: g.id,
+      name: g.name,
+      inviteCode: g.invite_code,
+      memberIds: [...g.group_members].sort((a, b) => a.joined_at.localeCompare(b.joined_at)).map((m) => m.member_id),
+      gameIds: [...g.group_games].sort((a, b) => a.position - b.position).map((x) => x.game_id),
+    })),
+    customGames,
+    posts: postRows.map((row): Post => ({
+      id: row.id,
+      memberId: row.member_id,
+      day: row.day,
+      postedAt: row.posted_at,
+      text: row.text,
+      result: resultFor(row, { customGames }),
+      screenshotUrl: row.screenshot_path ? urlFor.get(row.screenshot_path) : undefined,
+    })),
+  };
+}
+
+export function useSupabaseStore(userId: string): Store {
+  const [state, setState] = useState<AppState | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // False once this store unmounts (e.g. a new account replaces it), so a late answer is ignored.
+  const mounted = useRef(true);
+
+  /** Loads everything again. Resolves false if it failed (loadError then says so). */
+  const reload = useCallback(async (): Promise<boolean> => {
+    try {
+      const loaded = await load(userId);
+      if (mounted.current) {
+        setState(loaded);
+        setLoadError(null);
+      }
+      return true;
+    } catch {
+      if (mounted.current) setLoadError(LOAD_FAILED);
+      return false;
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    mounted.current = true;
+    load(userId).then(
+      (loaded) => mounted.current && setState(loaded),
+      () => mounted.current && setLoadError(LOAD_FAILED),
+    );
+    return () => {
+      mounted.current = false;
+    };
+  }, [userId]);
+
+  const actions = useMemo<StoreActions>(() => {
+    const db = supabase;
+    if (!db) throw new Error('Supabase is not configured');
+
+    /** Uploads (or replaces) a post's screenshot. Returns false if it didn't save. */
+    const uploadScreenshot = async (postId: string, screenshot: Blob): Promise<boolean> => {
+      const path = `${userId}/${postId}.jpg`;
+      const bucket = db.storage.from(SCREENSHOTS);
+      const upload = await bucket.upload(path, screenshot, { contentType: 'image/jpeg', upsert: true });
+      if (upload.error) return false;
+      const update = await db.from('posts').update({ screenshot_path: path }).eq('id', postId);
+      if (!update.error) return true;
+      await bucket.remove([path]); // Don't leave a file no post points to.
+      return false;
+    };
+
+    return {
+      async addPost({ text, result, screenshot }) {
+        if (!state) return { ok: false, error: FAILED_TO_SAVE };
+        const game = allGames(state).find((g) => g.id === result.gameId);
+        if (!game) return { ok: false, error: 'Unknown game.' };
+        const check = checkNewPost(state, userId, game, result, localDay());
+        if (!check.ok) return check;
+        const { data, error } = await db
+          .from('posts')
+          .insert({
+            game_id: result.gameId,
+            puzzle_id: result.puzzleId,
+            day: check.day,
+            value: result.value,
+            failed: result.failed,
+            text,
+          })
+          .select('id')
+          .single();
+        if (error?.code === UNIQUE_VIOLATION) return { ok: false, error: 'You’ve already posted that.' };
+        if (error || !data) return { ok: false, error: friendlyError(error) };
+        const screenshotSaved = screenshot ? await uploadScreenshot(String(data.id), screenshot) : true;
+        await reload();
+        return screenshotSaved
+          ? { ok: true }
+          : { ok: false, error: 'Your score is posted, but the screenshot didn’t upload. Add it again from the game.' };
+      },
+
+      async attachScreenshot(postId, screenshot) {
+        const post = state?.posts.find((p) => p.id === postId);
+        if (!post || post.memberId !== userId) {
+          return { ok: false, error: 'You can only add a screenshot to your own score.' };
+        }
+        const saved = await uploadScreenshot(postId, screenshot);
+        await reload();
+        return saved ? { ok: true } : { ok: false, error: 'The screenshot didn’t upload. Try again.' };
+      },
+
+      async setDisplayName(name) {
+        const checked = checkDisplayName(name);
+        if (!checked.ok) return checked;
+        const { error } = await db.from('profiles').upsert({ id: userId, display_name: checked.value });
+        if (error) return { ok: false, error: friendlyError(error) };
+        await reload();
+        return { ok: true };
+      },
+
+      async createGroup(name, gameIds) {
+        const checked = checkGroupName(name);
+        if (!checked.ok) return checked;
+        const { data, error } = await db.rpc('create_group', { group_name: checked.value, game_ids: gameIds });
+        if (error || typeof data !== 'string') return { ok: false, error: friendlyError(error) };
+        await reload();
+        return { ok: true, groupId: data };
+      },
+
+      async previewGroup(code) {
+        const normalized = normalizeInviteCode(code);
+        if (!normalized) return { ok: true, preview: null };
+        const { data, error } = await db.rpc('group_preview', { code: normalized });
+        if (error) return { ok: false, error: friendlyError(error, 'Couldn’t check that code. Try again.') };
+        // group_preview returns a table: one row for a right code, none for a wrong one.
+        const row = (data as { group_id: string; name: string; member_count: number }[] | null)?.[0];
+        return {
+          ok: true,
+          preview: row ? { groupId: row.group_id, name: row.name, memberCount: Number(row.member_count) } : null,
+        };
+      },
+
+      async joinGroup(code) {
+        const normalized = normalizeInviteCode(code);
+        if (!normalized) return { ok: false, error: WRONG_INVITE_CODE };
+        const { data, error } = await db.rpc('join_group', { code: normalized });
+        if (error) return { ok: false, error: friendlyError(error) };
+        if (typeof data !== 'string') return { ok: false, error: WRONG_INVITE_CODE };
+        await reload();
+        return { ok: true, groupId: data };
+      },
+
+      async leaveGroup(groupId) {
+        const { error } = await db.from('group_members').delete().eq('group_id', groupId).eq('member_id', userId);
+        if (error) return { ok: false, error: friendlyError(error) };
+        await reload();
+        return { ok: true };
+      },
+    };
+  }, [state, userId, reload]);
+
+  return { state, loadError, actions, refresh: reload };
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_GAMES } from '../games/builtins';
 import { parseShare } from '../games/parseShare';
 import { allGames, gameBoard, groupGames, groupMembers, myGroups } from './selectors';
-import { reducer } from './store';
+import { reducer } from './sampleStore';
 import { sampleState } from './sampleData';
 import type { AppState, Post } from './types';
 
@@ -26,8 +26,14 @@ function state(posts: Post[] = []): AppState {
       { id: 'out', name: 'Outsider' },
     ],
     groups: [
-      { id: 'g1', name: 'One', memberIds: ['a', 'me', 'b'], gameIds: ['wordle', 'nyt-mini', 'missing-game'] },
-      { id: 'g2', name: 'Two', memberIds: ['me', 'out'], gameIds: ['wordle'] },
+      {
+        id: 'g1',
+        name: 'One',
+        inviteCode: 'AAAA-AAAA-AAAA',
+        memberIds: ['a', 'me', 'b'],
+        gameIds: ['wordle', 'nyt-mini', 'missing-game'],
+      },
+      { id: 'g2', name: 'Two', inviteCode: 'BBBB-BBBB-BBBB', memberIds: ['me', 'out'], gameIds: ['wordle'] },
     ],
     customGames: [
       { id: 'custom-q', name: 'Quordle', direction: 'lower', matchText: 'Quordle #', scoreIndex: 1, puzzleIndex: 0 },
@@ -115,7 +121,7 @@ describe('gameBoard', () => {
 describe('myGroups', () => {
   it('lists only groups the current user belongs to', () => {
     const s = state();
-    s.groups.push({ id: 'g3', name: 'Three', memberIds: ['a', 'b'], gameIds: [] });
+    s.groups.push({ id: 'g3', name: 'Three', inviteCode: 'CCCC-CCCC-CCCC', memberIds: ['a', 'b'], gameIds: [] });
     expect(myGroups(s).map((g) => g.id)).toEqual(['g1', 'g2']);
   });
 });

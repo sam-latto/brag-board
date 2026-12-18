@@ -5,6 +5,9 @@ import { parseShare } from '../games/parseShare';
 import { addDays, fromDay, localDay } from '../lib/dates';
 import type { AppState, Group, Member, Post } from './types';
 
+/** The person you are in sample mode. */
+export const SAMPLE_MEMBER_ID = 'maya';
+
 const members: Member[] = [
   { id: 'maya', name: 'Maya' },
   { id: 'jonas', name: 'Jonas' },
@@ -18,8 +21,28 @@ const members: Member[] = [
 const ALL_GAMES = ['wordle', 'nyt-mini', 'krillion', 'closest2thepin', 'paintswirl', 'farflung', 'contexto'];
 
 const groups: Group[] = [
-  { id: 'lunch-crew', name: 'Lunch Crew', memberIds: ['maya', 'jonas', 'priya', 'leo', 'ana'], gameIds: ALL_GAMES },
-  { id: 'family', name: 'Family', memberIds: ['maya', 'rosa', 'tomas'], gameIds: ['wordle', 'nyt-mini', 'contexto'] },
+  {
+    id: 'lunch-crew',
+    name: 'Lunch Crew',
+    inviteCode: '7KQ2-M9XD-4HPT',
+    memberIds: ['maya', 'jonas', 'priya', 'leo', 'ana'],
+    gameIds: ALL_GAMES,
+  },
+  {
+    id: 'family',
+    name: 'Family',
+    inviteCode: 'F4MV-2RTB-9KXQ',
+    memberIds: ['maya', 'rosa', 'tomas'],
+    gameIds: ['wordle', 'nyt-mini', 'contexto'],
+  },
+  // Maya isn't in this one, so its code can be used to try joining.
+  {
+    id: 'book-club',
+    name: 'Book Club',
+    inviteCode: 'B00K-C1VB-2026',
+    memberIds: ['rosa', 'jonas'],
+    gameIds: ['wordle', 'contexto'],
+  },
 ];
 
 const usDate = (day: string) => {
@@ -127,5 +150,5 @@ function buildPosts(today: string): Post[] {
 }
 
 export function sampleState(today: string = localDay()): AppState {
-  return { currentMemberId: 'maya', members, groups, customGames: [], posts: buildPosts(today) };
+  return { currentMemberId: SAMPLE_MEMBER_ID, members, groups, customGames: [], posts: buildPosts(today) };
 }

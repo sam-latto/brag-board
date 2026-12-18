@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { parseShare } from './games/parseShare';
 import { sampleState, wordleNumber } from './data/sampleData';
+import { AuthProvider } from './data/auth';
 import { StoreProvider } from './data/store';
 import type { AppState } from './data/types';
 import { addDays, localDay } from './lib/dates';
@@ -25,11 +26,17 @@ function sampleWithout(gameId: string, day: string): AppState {
   };
 }
 
-function renderApp(state: AppState = sampleState(TODAY), initialShare: string | null = null) {
+function renderApp(
+  state: AppState = sampleState(TODAY),
+  initialShare: string | null = null,
+  initialJoin: string | null = null,
+) {
   return render(
-    <StoreProvider initialState={state}>
-      <App initialShare={initialShare} />
-    </StoreProvider>,
+    <AuthProvider>
+      <StoreProvider initialState={state}>
+        <App initialShare={initialShare} initialJoin={initialJoin} />
+      </StoreProvider>
+    </AuthProvider>,
   );
 }
 

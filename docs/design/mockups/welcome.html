@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Scoreboard - welcome, no groups yet</title>
+<style>
+  /* Direction A: Scoreboard. Tokens copied exactly from grid-a-scoreboard.html. */
+  .app {
+    --bg: #0e131f; --surface: #172033; --surface-2: #1e2940; --line: #2a3651;
+    --text: #eef2fb; --muted: #a3aec6; --accent: #c6f432; --on-accent: #10160a;
+    --mine: #1f2c18; --mine-line: #c6f432;
+    --gold: #ffd75e; --silver: #d5dbe6; --bronze: #f0a66b;
+    --fail: #ff8a8a;
+  }
+  #theme:checked ~ .flow .app {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f7; --line: #d9dfea;
+    --text: #111827; --muted: #4b5568; --accent: #3f6212; --on-accent: #ffffff;
+    --mine: #f1f8e4; --mine-line: #3f6212;
+    --gold: #8a5a00; --silver: #4b5563; --bronze: #9a4a12;
+    --fail: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6b7280; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mock-bar { position: sticky; top: 0; z-index: 50; background: #4b5563; padding: 8px 12px; color: #fff; font-size: 13px; }
+  .mock-bar div { max-width: 390px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .frame-label { max-width: 390px; margin: 20px auto 8px; padding: 0 12px; color: #fff; font-size: 13px; line-height: 1.4; }
+  .frame-label b { display: block; font-size: 15px; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); position: relative; display: flex; flex-direction: column; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 8px; }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .me { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); color: var(--text); font-weight: 700; display: grid; place-items: center; text-decoration: none; }
+  h1 { margin: 8px 16px 0; font-size: 28px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; }
+  .lede { margin: 8px 16px 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+
+  /* Option A: two equal choice cards */
+  .choices { display: grid; gap: 12px; padding: 20px 16px 0; }
+  .choice { display: flex; align-items: center; gap: 14px; min-height: 96px; padding: 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+  .choice.lead { border: 2px solid var(--accent); }
+  .ico { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; font-weight: 900; background: var(--surface-2); color: var(--accent); border: 1px solid var(--line); }
+  .choice.lead .ico { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .choice b { display: block; font-size: 18px; font-weight: 900; }
+  .choice small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .choice .go { margin-left: auto; font-size: 22px; color: var(--muted); }
+
+  /* How it works */
+  .how { margin: 24px 16px 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 10px; }
+  .how-title { margin: 28px 16px 0; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .how li { counter-increment: s; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+  .how li::before { content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 900; border: 1px solid var(--line); color: var(--text); background: var(--surface); }
+  .how li span { color: var(--muted); display: block; font-size: 13px; }
+
+  /* Example board, purely illustrative */
+  .example { margin: 22px 16px 0; padding: 12px; border-radius: 16px; border: 1px dashed var(--line); }
+  .example .lab { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .ex { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .ex th { text-align: left; font-weight: 800; padding: 6px 4px; color: var(--text); }
+  .ex thead th { color: var(--muted); font-weight: 700; text-align: center; }
+  .ex thead th:first-child { text-align: left; }
+  .ex td { text-align: center; padding: 6px 4px; border-top: 1px solid var(--line); font-weight: 900; font-variant-numeric: tabular-nums; font-size: 15px; }
+  .ex th[scope=row] { border-top: 1px solid var(--line); }
+  .pl { display: inline-block; margin-left: 2px; font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); vertical-align: 2px; }
+  .pl.p1 { color: var(--gold); border-color: currentColor; }
+  .pl.p2 { color: var(--silver); border-color: currentColor; }
+
+  /* Option B: create first */
+  .hero { margin: 28px 16px 0; padding: 20px 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+  .hero p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border-radius: 16px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: 900; letter-spacing: .02em; text-decoration: none; margin-top: 16px; }
+  .textbtn { min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; margin-top: 8px; }
+  .tip { margin: 16px 16px 0; font-size: 13px; color: var(--muted); line-height: 1.45; text-align: center; }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><div><span>Mockup · Welcome, no groups (Scoreboard)</span><label for="theme">Toggle light / dark</label></div></div>
+
+<div class="flow">
+
+  <!-- Option A -->
+  <p class="frame-label"><b>Option A (Recommended): two equal choices</b>Create and Join are both big cards. Many new people arrive from an invite, so Join shouldn't feel secondary. Create is outlined as the lead choice. A three-step "how it works" and a small example board explain the app without a tour.</p>
+  <div class="app">
+    <div class="top">
+      <span class="brand">Brag Board</span>
+      <a class="me" href="profile.html" aria-label="Your profile, Maya">M</a>
+    </div>
+    <h1>Welcome, Maya</h1>
+    <p class="lede">You're not in a group yet. Start one for your friends, or join the one they made.</p>
+
+    <div class="choices">
+      <a class="choice lead" href="create-group.html">
+        <span class="ico" aria-hidden="true">+</span>
+        <span><b>Create a group</b><small>Pick your games, then invite friends with a link.</small></span>
+        <span class="go" aria-hidden="true">›</span>
+      </a>
+      <a class="choice" href="invite-and-join.html#join-code">
+        <span class="ico" aria-hidden="true">→</span>
+        <span><b>Join with an invite</b><small>Open the link a friend sent you, or type their code.</small></span>
+        <span class="go" aria-hidden="true">›</span>
+      </a>
+    </div>
+
+    <p class="how-title">How it works</p>
+    <ol class="how">
+      <li><div>Get your friends in one group<span>Up to 10 people works best.</span></div></li>
+      <li><div>Finish today's game, then tap its Share button<span>Send it to Brag Board, or paste it here.</span></div></li>
+      <li><div>See who won each game today<span>Every game has its own leaderboard.</span></div></li>
+    </ol>
+
+    <div class="example" aria-hidden="true">
+      <div class="lab">Example</div>
+      <table class="ex">
+        <thead><tr><th>Game</th><th>You</th><th>Jonas</th><th>Priya</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Wordle</th><td>4<span class="pl p2">2nd</span></td><td>3<span class="pl p1">1st</span></td><td>5<span class="pl">3rd</span></td></tr>
+          <tr><th scope="row">NYT Mini</th><td>0:34<span class="pl p1">1st</span></td><td>1:12<span class="pl">3rd</span></td><td>0:51<span class="pl p2">2nd</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Option B -->
+  <p class="frame-label"><b>Option B: create first, join as a link</b>One big primary button. Simpler and calmer, but people who were sent an invite and opened the app directly have to spot the smaller link.</p>
+  <div class="app">
+    <div class="top">
+      <span class="brand">Brag Board</span>
+      <a class="me" href="profile.html" aria-label="Your profile, Maya">M</a>
+    </div>
+    <h1>Welcome, Maya</h1>
+    <p class="lede">Brag Board is a daily leaderboard for you and your friends' phone games.</p>
+
+    <div class="hero">
+      <p>Make a group, pick the games you play, and send your friends a link. Everyone posts their result each day and the board shows who won.</p>
+      <a class="primary" href="create-group.html">+ Create a group</a>
+      <a class="textbtn" href="invite-and-join.html#join-code">Have an invite? Join a group</a>
+    </div>
+    <p class="tip">Got an invite link? Just open it on this phone and you'll join from there.</p>
+  </div>
+
+</div>
+</body>
+</html>

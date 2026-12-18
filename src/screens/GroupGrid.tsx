@@ -14,11 +14,25 @@ interface Props {
   onDayChange: (day: string) => void;
   onGroupChange: (groupId: string) => void;
   onOpenGame: (gameId: string) => void;
+  onOpenProfile: () => void;
+  onInvite: () => void;
+  onCreateOrJoin: () => void;
   onPost: () => void;
 }
 
 /** The main screen: members as columns, games as rows, score and place in each cell. */
-export function GroupGrid({ group, day, today, onDayChange, onGroupChange, onOpenGame, onPost }: Props) {
+export function GroupGrid({
+  group,
+  day,
+  today,
+  onDayChange,
+  onGroupChange,
+  onOpenGame,
+  onOpenProfile,
+  onInvite,
+  onCreateOrJoin,
+  onPost,
+}: Props) {
   const state = useAppState();
   const me = state.members.find((m) => m.id === state.currentMemberId);
   const members = groupMembers(state, group);
@@ -29,11 +43,17 @@ export function GroupGrid({ group, day, today, onDayChange, onGroupChange, onOpe
       <header className="app-header">
         <div className="top">
           <span className="brand">Brag Board</span>
-          <span className="me" role="img" aria-label={`You, ${me?.name ?? ''}`}>
+          <button type="button" className="me" aria-label={`Your profile, ${me?.name ?? ''}`} onClick={onOpenProfile}>
             {me && initial(me.name)}
-          </span>
+          </button>
         </div>
-        <GroupSwitcher groups={myGroups(state)} current={group} onSelect={onGroupChange} />
+        <GroupSwitcher
+          groups={myGroups(state)}
+          current={group}
+          onSelect={onGroupChange}
+          onInvite={onInvite}
+          onCreateOrJoin={onCreateOrJoin}
+        />
       </header>
 
       <DayBar day={day} today={today} onChange={onDayChange} />

@@ -5,13 +5,14 @@ interface Props {
   groups: Group[];
   current: Group;
   onSelect: (groupId: string) => void;
+  onInvite: () => void;
+  onCreateOrJoin: () => void;
 }
 
-export function GroupSwitcher({ groups, current, onSelect }: Props) {
+export function GroupSwitcher({ groups, current, onSelect, onInvite, onCreateOrJoin }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
 
-  function choose(groupId: string) {
-    onSelect(groupId);
+  function close() {
     if (details.current) details.current.open = false;
   }
 
@@ -27,7 +28,14 @@ export function GroupSwitcher({ groups, current, onSelect }: Props) {
       <ul className="menu">
         {groups.map((group) => (
           <li key={group.id}>
-            <button type="button" aria-current={group.id === current.id} onClick={() => choose(group.id)}>
+            <button
+              type="button"
+              aria-current={group.id === current.id}
+              onClick={() => {
+                close();
+                onSelect(group.id);
+              }}
+            >
               {group.name}
               <span className="sub">
                 {group.memberIds.length} people{group.id === current.id && ' · current'}
@@ -36,8 +44,27 @@ export function GroupSwitcher({ groups, current, onSelect }: Props) {
           </li>
         ))}
         <li>
-          <button type="button" className="new" disabled>
-            + Create or join a group <span className="sub">coming soon</span>
+          <button
+            type="button"
+            className="new"
+            onClick={() => {
+              close();
+              onInvite();
+            }}
+          >
+            Invite friends to {current.name}
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            className="action"
+            onClick={() => {
+              close();
+              onCreateOrJoin();
+            }}
+          >
+            + Create or join a group
           </button>
         </li>
       </ul>

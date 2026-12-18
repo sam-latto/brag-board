@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Scoreboard - create a group</title>
+<style>
+  /* Direction A: Scoreboard. Tokens copied exactly from grid-a-scoreboard.html. */
+  .app {
+    --bg: #0e131f; --surface: #172033; --surface-2: #1e2940; --line: #2a3651;
+    --text: #eef2fb; --muted: #a3aec6; --accent: #c6f432; --on-accent: #10160a;
+    --mine: #1f2c18; --mine-line: #c6f432;
+    --gold: #ffd75e; --silver: #d5dbe6; --bronze: #f0a66b;
+    --fail: #ff8a8a;
+  }
+  #theme:checked ~ .flow .app {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f7; --line: #d9dfea;
+    --text: #111827; --muted: #4b5568; --accent: #3f6212; --on-accent: #ffffff;
+    --mine: #f1f8e4; --mine-line: #3f6212;
+    --gold: #8a5a00; --silver: #4b5563; --bronze: #9a4a12;
+    --fail: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6b7280; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mock-bar { position: sticky; top: 0; z-index: 50; background: #4b5563; padding: 8px 12px; color: #fff; font-size: 13px; }
+  .mock-bar div { max-width: 390px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .frame-label { max-width: 390px; margin: 20px auto 8px; padding: 0 12px; color: #fff; font-size: 13px; line-height: 1.4; }
+  .frame-label b { display: block; font-size: 15px; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); position: relative; display: flex; flex-direction: column; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; }
+  .back { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; color: var(--accent); text-decoration: none; font-weight: 700; font-size: 15px; }
+  .steps { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding-right: 8px; }
+  h1 { margin: 6px 16px 0; font-size: 28px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; }
+  .lede { margin: 6px 16px 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .body { padding: 20px 16px 0; }
+  label.field { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .counter { float: right; font-weight: 600; }
+  .input { width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
+  .input::placeholder { color: var(--muted); }
+  .input.focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+  .ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .ideas a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700; }
+  .primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border-radius: 16px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: 900; letter-spacing: .02em; text-decoration: none; }
+  .primary[aria-disabled="true"] { opacity: .45; }
+  .postbar { position: sticky; bottom: 0; z-index: 10; margin-top: auto; padding: 12px 16px 20px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+  .post-hint { text-align: center; font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+
+  /* Game picker */
+  .search { position: relative; margin: 14px 16px 0; }
+  .search .input { padding-left: 42px; }
+  .search .mag { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 18px; }
+  .search .clear { position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 20px; }
+  .picked { margin: 10px 16px 0; font-size: 13px; color: var(--muted); }
+  .picked b { color: var(--text); }
+  .sec { margin: 18px 16px 6px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .games { list-style: none; margin: 0; padding: 0 12px; display: grid; gap: 6px; }
+  .game { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); cursor: pointer; }
+  .game input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+  .game.on { background: var(--mine); border: 2px solid var(--mine-line); padding: 7px 11px; }
+  .game .g { display: block; font-size: 15px; font-weight: 800; }
+  .game .rule { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .game .tag { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+  .game.on .tag.state { color: var(--text); border-color: var(--mine-line); }
+  .addgame { display: flex; align-items: center; gap: 12px; min-height: 60px; margin: 10px 12px 0; padding: 8px 12px; border-radius: 14px; border: 2px dashed var(--accent); color: var(--accent); text-decoration: none; font-weight: 800; font-size: 15px; }
+  .addgame small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+  .addgame .plus { font-size: 24px; width: 24px; text-align: center; }
+  .empty { margin: 24px 16px 0; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .empty b { display: block; color: var(--text); font-size: 17px; margin-bottom: 4px; }
+
+  /* Add a game: start */
+  textarea.input { min-height: 150px; padding: 12px; font: 13px/1.3 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; resize: vertical; }
+  .stepsline { display: grid; gap: 8px; margin: 18px 16px 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; color: var(--muted); list-style: none; }
+  .stepsline li b { color: var(--text); }
+  .stepsline li.now b { color: var(--accent); }
+  .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; margin-top: 8px; }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><div><span>Mockup · Create a group (Scoreboard)</span><label for="theme">Toggle light / dark</label></div></div>
+
+<div class="flow">
+
+  <!-- 1. Name -->
+  <p class="frame-label"><b>Option A (Recommended), step 1 of 2: name</b>One field and the keyboard, nothing else to think about. Name ideas are tappable chips that fill the field.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="welcome.html">‹ Cancel</a><span class="steps">Step 1 of 2</span></div>
+    <h1>Name your group</h1>
+    <p class="lede">Everyone in the group sees this name. You can change it later.</p>
+    <div class="body">
+      <label class="field" for="gname">Group name <span class="counter" aria-hidden="true">10 / 30</span></label>
+      <input class="input focus" id="gname" maxlength="30" autocapitalize="words" value="Lunch Crew">
+      <div class="ideas" aria-label="Name ideas">
+        <a href="#">Family</a><a href="#">Work friends</a><a href="#">Book Club</a><a href="#">Roommates</a>
+      </div>
+    </div>
+    <div class="postbar">
+      <a class="primary" href="#pick">Next: pick games</a>
+    </div>
+  </div>
+
+  <!-- 2. Pick games -->
+  <p class="frame-label" id="pick"><b>Option A, step 2 of 2: pick games</b>Built-in games first, then games other groups added. Each row is a real checkbox: ticked rows get a tick, a thick outline and the word "Added", not colour alone. The board shows games in the order you tick them.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="#">‹ Back</a><span class="steps">Step 2 of 2</span></div>
+    <h1>Pick your games</h1>
+    <p class="lede">Choose what <b style="color:var(--text)">Lunch Crew</b> plays. Add or remove games any time.</p>
+    <div class="search">
+      <span class="mag" aria-hidden="true">⌕</span>
+      <label class="sr" for="q">Search games by name</label>
+      <input class="input" id="q" type="search" placeholder="Search games by name" autocomplete="off">
+    </div>
+    <p class="picked" aria-live="polite"><b>3 picked:</b> Wordle, NYT Mini, Contexto</p>
+
+    <p class="sec">Built-in</p>
+    <ul class="games">
+      <li><label class="game on"><input type="checkbox" checked><span><span class="g">Wordle</span><span class="rule">Fewest guesses</span></span><span class="tag state">Added</span></label></li>
+      <li><label class="game on"><input type="checkbox" checked><span><span class="g">NYT Mini</span><span class="rule">Fastest time</span></span><span class="tag state">Added</span></label></li>
+      <li><label class="game"><input type="checkbox"><span><span class="g">Krillion</span><span class="rule">Highest score</span></span></label></li>
+      <li><label class="game"><input type="checkbox"><span><span class="g">Closest2thePin</span><span class="rule">Highest, of 300</span></span></label></li>
+      <li><label class="game"><input type="checkbox"><span><span class="g">PaintSwirl</span><span class="rule">Highest, of 300</span></span></label></li>
+      <li><label class="game"><input type="checkbox"><span><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></span></label></li>
+      <li><label class="game on"><input type="checkbox" checked><span><span class="g">Contexto</span><span class="rule">Fewest guesses</span></span><span class="tag state">Added</span></label></li>
+    </ul>
+
+    <p class="sec">Added by other groups</p>
+    <ul class="games">
+      <li><label class="game"><input type="checkbox"><span><span class="g">Connections</span><span class="rule">Fewest mistakes</span></span></label></li>
+      <li><label class="game"><input type="checkbox"><span><span class="g">Quordle</span><span class="rule">Fewest guesses</span></span></label></li>
+      <li><label class="game"><input type="checkbox"><span><span class="g">Bandle</span><span class="rule">Fewest guesses</span></span></label></li>
+    </ul>
+
+    <a class="addgame" href="#add"><span class="plus" aria-hidden="true">+</span><span>Add a game that isn't listed<small>Paste a result and we'll set it up</small></span></a>
+
+    <div class="postbar" style="margin-top: 16px;">
+      <a class="primary" href="invite-and-join.html">Create Lunch Crew · 3 games</a>
+    </div>
+  </div>
+
+  <!-- 3. Search: no match -->
+  <p class="frame-label"><b>Option A, step 2: search with no match</b>Search filters both sections as you type, ignoring case and spaces ("nyt mini" finds NYT Mini). With no match, the add entry carries the typed name forward.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="#">‹ Back</a><span class="steps">Step 2 of 2</span></div>
+    <h1>Pick your games</h1>
+    <p class="lede">Choose what <b style="color:var(--text)">Lunch Crew</b> plays. Add or remove games any time.</p>
+    <div class="search">
+      <span class="mag" aria-hidden="true">⌕</span>
+      <label class="sr" for="q2">Search games by name</label>
+      <input class="input focus" id="q2" type="search" value="Squaredle" autocomplete="off">
+      <button class="clear" type="button" aria-label="Clear search">×</button>
+    </div>
+    <p class="picked"><b>3 picked:</b> Wordle, NYT Mini, Contexto</p>
+    <div class="empty" role="status"><b>No game called "Squaredle" yet</b>Nobody has added it. You can be the first.</div>
+    <a class="addgame" href="#add"><span class="plus" aria-hidden="true">+</span><span>Add "Squaredle"<small>Paste a result and we'll set it up</small></span></a>
+    <div class="postbar">
+      <a class="primary" href="invite-and-join.html">Create Lunch Crew · 3 games</a>
+    </div>
+  </div>
+
+  <!-- 4. Option B -->
+  <p class="frame-label"><b>Option B: one screen</b>Name and games on the same scrolling page. One fewer step, but the name field scrolls away and the first thing you see is a long list.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="welcome.html">‹ Cancel</a></div>
+    <h1>New group</h1>
+    <div class="body" style="padding-top: 14px;">
+      <label class="field" for="gname2">Group name</label>
+      <input class="input" id="gname2" maxlength="30" value="Lunch Crew">
+    </div>
+    <p class="sec" style="margin-top: 22px;">Games</p>
+    <div class="search" style="margin-top: 0;">
+      <span class="mag" aria-hidden="true">⌕</span>
+      <label class="sr" for="q3">Search games by name</label>
+      <input class="input" id="q3" type="search" placeholder="Search games by name">
+    </div>
+    <p class="picked"><b>3 picked:</b> Wordle, NYT Mini, Contexto</p>
+    <ul class="games" style="margin-top: 10px;">
+      <li><label class="game on"><input type="checkbox" checked><span><span class="g">Wordle</span><span class="rule">Fewest guesses</span></span><span class="tag state">Added</span></label></li>
+      <li><label class="game on"><input type="checkbox" checked><span><span class="g">NYT Mini</span><span class="rule">Fastest time</span></span><span class="tag state">Added</span></label></li>
+      <li><label class="game"><input type="checkbox"><span><span class="g">Krillion</span><span class="rule">Highest score</span></span></label></li>
+      <li><label class="game"><input type="checkbox"><span><span class="g">Closest2thePin</span><span class="rule">Highest, of 300</span></span></label></li>
+      <li><label class="game"><input type="checkbox"><span><span class="g">PaintSwirl</span><span class="rule">Highest, of 300</span></span></label></li>
+    </ul>
+    <p class="picked" style="text-align:center;">… more games below</p>
+    <div class="postbar">
+      <a class="primary" href="invite-and-join.html">Create group · 3 games</a>
+    </div>
+  </div>
+
+  <!-- 5. Add a game: where it starts -->
+  <p class="frame-label" id="add"><b>Add a game: first screen only</b>Where "Add a game that isn't listed" leads. Steps 2 and 3 (tap the score, higher or lower is better) are a later design run. Pasted text is shown as plain text only.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="#pick">‹ Back to games</a><span class="steps">Step 1 of 3</span></div>
+    <h1>Add a game</h1>
+    <p class="lede">Play it once, tap the game's Share or Copy button, then paste the result here.</p>
+    <div class="body">
+      <label class="field" for="gn">Game name</label>
+      <input class="input" id="gn" maxlength="30" value="Squaredle">
+      <label class="field" for="paste" style="margin-top: 16px;">A shared result</label>
+      <textarea class="input focus" id="paste" placeholder="Paste here"></textarea>
+      <button class="secondary" type="button">Paste from clipboard</button>
+    </div>
+    <ol class="stepsline">
+      <li class="now"><b>1. Paste a result</b></li>
+      <li><b>2. Tap the number that's the score</b></li>
+      <li><b>3. Choose if higher or lower is better</b></li>
+    </ol>
+    <div class="postbar">
+      <a class="primary" href="#" aria-disabled="true">Next</a>
+      <p class="post-hint">Saved games can be picked by any group</p>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { HISTORY_DAYS } from '../data/validation';
 import { addDays, relativeDayName, shortDate } from '../lib/dates';
 
 interface Props {
@@ -10,9 +11,15 @@ export function DayBar({ day, today, onChange }: Props) {
   const previous = addDays(day, -1);
   const next = addDays(day, 1);
   const isToday = day >= today;
+  const isEarliest = previous < addDays(today, -HISTORY_DAYS);
   return (
     <nav className="datebar" aria-label="Choose day">
-      <button type="button" onClick={() => onChange(previous)} aria-label={`Previous day, ${shortDate(previous)}`}>
+      <button
+        type="button"
+        onClick={() => onChange(previous)}
+        disabled={isEarliest}
+        aria-label={isEarliest ? 'Previous day (not available)' : `Previous day, ${shortDate(previous)}`}
+      >
         ‹
       </button>
       <div className="day" aria-live="polite">

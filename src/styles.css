@@ -767,3 +767,322 @@ dialog::backdrop {
   border-radius: 6px;
   border: 1px solid var(--line);
 }
+
+/* Full-page screens: sign up, display name, welcome, create, invite, join, profile.
+   Matches docs/design/mockups/welcome.html, create-group.html and friends. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+.screen-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px 8px;
+  min-height: 66px;
+}
+.screen-title {
+  margin: 8px 16px 0;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+.lede {
+  margin: 8px 16px 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.lede b {
+  color: var(--text);
+}
+.screen-body {
+  padding: 20px 16px 0;
+}
+.step-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.field-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+}
+.input::placeholder {
+  color: var(--muted);
+}
+.input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+.input.code {
+  text-align: center;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 0.42em;
+  padding-left: calc(14px + 0.42em);
+  font-variant-numeric: tabular-nums;
+  min-height: 64px;
+}
+.input.invite {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 8px 0 0;
+  line-height: 1.45;
+}
+.screen .primary {
+  margin-top: 16px;
+}
+.textbtn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 2px;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.textbtn:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+.textbtn.danger {
+  color: var(--fail);
+}
+.row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.centered {
+  display: grid;
+  place-items: center;
+  min-height: 60dvh;
+  color: var(--muted);
+  text-align: center;
+  padding: 16px;
+}
+
+.choices {
+  display: grid;
+  gap: 12px;
+  padding: 20px 16px 0;
+}
+.choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 18px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+}
+.choice b {
+  display: block;
+  font-size: 19px;
+  font-weight: 900;
+}
+.choice span {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.choice.accent {
+  border: 2px solid var(--accent);
+}
+
+.section-label {
+  margin: 18px 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+}
+.pick input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+.pick .name {
+  flex: 1;
+  font-weight: 800;
+}
+.pick .name small {
+  display: block;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pick .added {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.pick:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.code-display {
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  text-align: center;
+  font:
+    900 26px/1.2 ui-monospace,
+    'Cascadia Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+.button-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.button-row > * {
+  flex: 1;
+}
+.group-card {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.group-card b {
+  display: block;
+  font-size: 22px;
+  font-weight: 900;
+}
+.group-card span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+}
+.list li .name {
+  font-weight: 800;
+}
+.list li .name small {
+  display: block;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+}
+.me-name {
+  font-size: 24px;
+  font-weight: 900;
+}
+.me {
+  cursor: pointer;
+}
+.chips-wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 10px 0 0;
+}
+.secondary.wide {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 16px;
+  font-size: 16px;
+}
+.button-row .secondary {
+  min-height: 56px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+.load-banner {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 14px;
+}
+.centered .block {
+  display: block;
+  margin-top: 8px;
+}
+.me-sub {
+  color: var(--muted);
+  font-size: 13px;
+}
+.menu .action {
+  color: var(--accent);
+}

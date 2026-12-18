@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Scoreboard - sign in, code, display name</title>
+<style>
+  /* Direction A: Scoreboard. Tokens copied exactly from grid-a-scoreboard.html. */
+  .app {
+    --bg: #0e131f; --surface: #172033; --surface-2: #1e2940; --line: #2a3651;
+    --text: #eef2fb; --muted: #a3aec6; --accent: #c6f432; --on-accent: #10160a;
+    --mine: #1f2c18; --mine-line: #c6f432;
+    --gold: #ffd75e; --silver: #d5dbe6; --bronze: #f0a66b;
+    --fail: #ff8a8a;
+  }
+  #theme:checked ~ .flow .app {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f7; --line: #d9dfea;
+    --text: #111827; --muted: #4b5568; --accent: #3f6212; --on-accent: #ffffff;
+    --mine: #f1f8e4; --mine-line: #3f6212;
+    --gold: #8a5a00; --silver: #4b5563; --bronze: #9a4a12;
+    --fail: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6b7280; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mock-bar { position: sticky; top: 0; z-index: 50; background: #4b5563; padding: 8px 12px; color: #fff; font-size: 13px; }
+  .mock-bar div { max-width: 390px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .frame-label { max-width: 390px; margin: 20px auto 8px; padding: 0 12px; color: #fff; font-size: 13px; line-height: 1.4; }
+  .frame-label b { display: block; font-size: 15px; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); position: relative; display: flex; flex-direction: column; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 8px; min-height: 66px; }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .back { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; margin: 8px 8px 0; color: var(--accent); text-decoration: none; font-weight: 700; font-size: 15px; align-self: flex-start; }
+  h1 { margin: 8px 16px 0; font-size: 28px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; }
+  .lede { margin: 8px 16px 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .lede b { color: var(--text); }
+  .body { padding: 20px 16px 0; }
+  label.field { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .input { width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
+  .input::placeholder { color: var(--muted); }
+  .input.focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .input.bad { outline: 2px solid var(--fail); outline-offset: 1px; border-color: var(--fail); }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+  .error { color: var(--fail); font-size: 14px; font-weight: 700; margin: 10px 0 0; line-height: 1.4; }
+  .primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border-radius: 16px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: 900; letter-spacing: .02em; text-decoration: none; margin-top: 16px; }
+  .primary[aria-disabled="true"] { opacity: .45; }
+  .textbtn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 2px; color: var(--accent); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; }
+  .textbtn.off { color: var(--muted); text-decoration: none; }
+  .why { margin: 20px 16px 0; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .why b { color: var(--text); }
+  .foot { margin-top: auto; padding: 16px 16px 24px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.45; }
+
+  /* Code field: one input, numeric keyboard, big spaced digits */
+  .code-wrap { position: relative; }
+  .code { text-align: center; font-size: 32px; font-weight: 900; letter-spacing: .42em; padding-left: calc(14px + .42em); font-variant-numeric: tabular-nums; min-height: 64px; }
+  .code::placeholder { letter-spacing: .42em; font-weight: 700; color: var(--line); }
+  .paste { position: absolute; right: 6px; top: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .cooldown { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 44px; display: inline-flex; align-items: center; }
+  .sent { margin: 12px 0 0; font-size: 14px; font-weight: 700; color: var(--text); }
+  .sent span { color: var(--accent); }
+
+  /* Display name preview */
+  .preview { margin-top: 18px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+  .preview .lab { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+  .mini { display: flex; gap: 0; }
+  .mini .col { width: 78px; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 4px 8px; }
+  .mini .col.you { color: var(--text); background: var(--mine); box-shadow: inset 0 0 0 2px var(--mine-line); border-radius: 10px; }
+  .av { width: 32px; height: 32px; border-radius: 50%; margin: 0 auto 4px; display: grid; place-items: center; background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 800; border: 1px solid var(--line); }
+  .col.you .av { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .counter { float: right; font-weight: 600; }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><div><span>Mockup · Sign in flow (Scoreboard)</span><label for="theme">Toggle light / dark</label></div></div>
+
+<div class="flow">
+
+  <!-- 1. Email -->
+  <p class="frame-label"><b>1. Sign in: enter email</b>Same screen for new and returning people. Keyboard: email. Button stays disabled until the text looks like an email.</p>
+  <div class="app">
+    <div class="top"><span class="brand">Brag Board</span></div>
+    <h1>Sign in</h1>
+    <p class="lede">New here? It's the same steps. We'll set you up.</p>
+    <div class="body">
+      <label class="field" for="email">Email</label>
+      <input class="input focus" id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" value="maya.r@gmail.com">
+      <a class="primary" href="#code">Email me a code</a>
+    </div>
+    <p class="why"><b>No password to remember.</b> Each time you sign in on a new phone, we email you a 6-digit code instead.</p>
+    <p class="foot">Your email is only used to sign you in.<br>Nobody in your groups ever sees it.</p>
+  </div>
+
+  <!-- 2. Code: waiting -->
+  <p class="frame-label" id="code"><b>2. Enter the code (waiting)</b>One field, numeric keyboard, <code>autocomplete="one-time-code"</code> so iPhone can offer the code from Mail. Typing or pasting 6 digits signs in straight away; the button is a fallback. Resend unlocks after 60 seconds.</p>
+  <div class="app">
+    <a class="back" href="#">‹ Back</a>
+    <h1>Check your email</h1>
+    <p class="lede">We sent a 6-digit code to <b>maya.r@gmail.com</b>.</p>
+    <div style="padding: 0 16px;"><a class="textbtn" href="#">Wrong email? Change it</a></div>
+    <div class="body" style="padding-top: 8px;">
+      <label class="field" for="otp">6-digit code</label>
+      <div class="code-wrap">
+        <input class="input code focus" id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="······" aria-describedby="otp-help">
+        <button class="paste" type="button">Paste</button>
+      </div>
+      <a class="primary" href="#" aria-disabled="true">Sign in</a>
+      <div class="row">
+        <span class="cooldown" aria-live="polite">Resend code in 0:42</span>
+      </div>
+    </div>
+    <p class="why" id="otp-help"><b>It can take a minute to arrive.</b> Not there? Check your spam or promotions folder for an email from Brag Board. Always use the newest code.</p>
+  </div>
+
+  <!-- 3. Code: wrong code, resend available -->
+  <p class="frame-label"><b>3. Enter the code (wrong code, resend ready)</b>Error is written out in text and the field gets a thick outline, so it isn't colour alone. The field keeps the digits so they can fix one, and selects all on focus.</p>
+  <div class="app">
+    <a class="back" href="#">‹ Back</a>
+    <h1>Check your email</h1>
+    <p class="lede">We sent a 6-digit code to <b>maya.r@gmail.com</b>.</p>
+    <div style="padding: 0 16px;"><a class="textbtn" href="#">Wrong email? Change it</a></div>
+    <div class="body" style="padding-top: 8px;">
+      <label class="field" for="otp2">6-digit code</label>
+      <div class="code-wrap">
+        <input class="input code bad" id="otp2" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="482916" aria-invalid="true" aria-describedby="otp2-err">
+        <button class="paste" type="button">Paste</button>
+      </div>
+      <p class="error" id="otp2-err" role="alert">That code didn't work. Check you're using the newest email, or send a new code.</p>
+      <a class="primary" href="#">Sign in</a>
+      <div class="row">
+        <a class="textbtn" href="#">Send a new code</a>
+      </div>
+    </div>
+    <p class="why"><b>It can take a minute to arrive.</b> Not there? Check your spam or promotions folder for an email from Brag Board. Always use the newest code.</p>
+  </div>
+
+  <!-- 4. Code: just resent -->
+  <p class="frame-label"><b>4. After "Send a new code"</b>Confirmation line, field cleared, cooldown restarts.</p>
+  <div class="app">
+    <a class="back" href="#">‹ Back</a>
+    <h1>Check your email</h1>
+    <p class="lede">We sent a 6-digit code to <b>maya.r@gmail.com</b>.</p>
+    <div style="padding: 0 16px;"><a class="textbtn" href="#">Wrong email? Change it</a></div>
+    <div class="body" style="padding-top: 8px;">
+      <label class="field" for="otp3">6-digit code</label>
+      <div class="code-wrap">
+        <input class="input code focus" id="otp3" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······">
+        <button class="paste" type="button">Paste</button>
+      </div>
+      <p class="sent" role="status"><span aria-hidden="true">✓</span> New code sent. Older codes no longer work.</p>
+      <a class="primary" href="#" aria-disabled="true">Sign in</a>
+      <div class="row"><span class="cooldown">Resend code in 0:59</span></div>
+    </div>
+  </div>
+
+  <!-- 5. Display name -->
+  <p class="frame-label" id="name"><b>5. Pick a display name (first sign-in only)</b>Starts empty: we never guess from the email, because that would leak part of it. 1 to 20 characters. Preview shows how it looks in the grid.</p>
+  <div class="app">
+    <div class="top"><span class="brand">Brag Board</span></div>
+    <h1>What should we call you?</h1>
+    <p class="lede">This name shows on the leaderboards in your groups. Your email is never shown to anyone.</p>
+    <div class="body">
+      <label class="field" for="dn">Display name <span class="counter" aria-hidden="true">4 / 20</span></label>
+      <input class="input focus" id="dn" autocomplete="nickname" autocapitalize="words" maxlength="20" value="Maya">
+      <p class="hint">Use what your friends call you. You can change it any time in your profile.</p>
+      <div class="preview" aria-hidden="true">
+        <div class="lab">How it looks in a group</div>
+        <div class="mini">
+          <div class="col you"><span class="av">M</span>Maya (you)</div>
+          <div class="col"><span class="av">J</span>Jonas</div>
+          <div class="col"><span class="av">P</span>Priya</div>
+        </div>
+      </div>
+      <a class="primary" href="welcome.html">Continue</a>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

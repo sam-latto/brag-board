@@ -1,6 +1,6 @@
 # Backend requirements (Supabase)
 
-The app runs on in-memory sample data for now (`src/data/sampleData.ts`). Connecting Supabase should only change `src/data/store.tsx`: screens use `useAppState()` and the async actions from `useStoreActions()`.
+The Supabase store is in `src/data/supabaseStore.ts` and the in-memory sample store in `src/data/sampleStore.ts` (used when `.env.local` has no Supabase keys, and in tests). `src/data/store.tsx` picks between them; screens only use `useAppState()` and `useStoreActions()`. The schema and rules are in `supabase/migrations/`, tested with PGlite in `supabase/tests/`.
 
 These are rules the server must enforce. The UI checks them too, but a UI check alone is not security.
 
@@ -9,32 +9,37 @@ These are rules the server must enforce. The UI checks them too, but a UI check 
 - Store a post as `text`, `game_id`, `puzzle_id`, `day`, `value`, `failed`, `member_id`, `posted_at` and an optional screenshot path. Don't store the parser's `display` or `note`: rebuild them from `text` when reading, so parser fixes reach old posts.
 - `unique (member_id, game_id, puzzle_id)` and `unique (member_id, game_id, day)`: one post per puzzle and per game per day.
 - The server sets `id` and `posted_at`.
-- Custom game rules (`CustomGameRule`) are plain data in a shared library: anyone signed in can read them, only the creator can change them, and name and match text have length limits. Never turn a rule into a regex or code.
+- Custom game rules (`CustomGameRule`) are plain data in a shared library: anyone signed in can read them, they can't be changed or deleted once added, and name and match text have length limits. Never turn a rule into a regex or code.
 
 ## Row Level Security (on every table)
 
 - Members, groups, posts and settings are readable only by members of a shared group.
-- Posts: insert, update and delete only where `member_id = auth.uid()`.
+- Posts: insert only as yourself; update only `screenshot_path`; no deletes (so nobody can delete a bad result and post again). Scores must be possible for the game and dated puzzles go on their own day (trigger `check_post_score`).
 - A post's `day` must be today or yesterday for date-based games (the same rule as `src/data/posting.ts`). Check it in a database function or a trigger.
 - Test with two users: neither can read or write in a group they haven't joined.
 
 ## Groups and invites
 
-- Invite codes: at least 128 bits from a cryptographic random source, never sequential or derived from the group id.
-- Joining goes through a server-side function with rate limiting.
+- Invite codes: 12 characters (60 bits) from a cryptographic random source, never sequential or derived from the group id. Done in the initial migration.
+- Joining goes through a server-side function, locked after 10 wrong codes an hour. Done.
 
 ## Screenshots (Storage)
 
-- Private bucket, paths scoped to the group, served through signed URLs.
+- Private bucket, paths `<member id>/<post id>.jpg`, readable by anyone sharing a group with the owner, served through signed URLs.
 - Only the owner can upload or delete, and only group members can read.
 - The server checks the type (images only) and size (10 MB). The client already re-encodes images to JPEG, which strips location and other metadata.
 
 ## Auth and the share target
 
 - Shares from the Android share menu or the iPhone Shortcut only pre-fill the post sheet. Posting needs a signed-in session.
-- Signed-out users are sent to sign in, the session survives a reload, and signing out clears it.
+- Anonymous sign-ins are turned on (Authentication → Sign In / Providers). New people pick a name, which creates an anonymous account; the session survives a reload. There is no sign-out, since an anonymous account can't be signed back into.
 
 ## Deployment
 
-- Add a Content-Security-Policy header once the Supabase URL is known: `default-src 'self'; script-src 'self'; connect-src 'self' https://<project>.supabase.co; img-src 'self' blob: data: https://<project>.supabase.co; style-src 'self'`. It isn't in `index.html` because Vite's dev server needs inline scripts.
+- Done: `vercel.json` sends a Content-Security-Policy that allows only this site and the Supabase project, plus nosniff, no-referrer (so `?join=` codes don't leak) and a Permissions-Policy. If the Supabase project changes, update the URL there too.
 - Only the Supabase anon key may appear in client code. Scan the built bundle and the git history for others.
+
+## Deploying (Vercel)
+
+- Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel project's environment variables. Without them the build silently runs on sample data.
+- The Supabase URL is also in `vercel.json`'s Content-Security-Policy; change both together.

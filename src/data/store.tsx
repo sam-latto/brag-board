@@ -1,27 +1,12 @@
-import { createContext, useContext, useMemo, useReducer, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import type { ParsedResult } from '../games/types';
-import { localDay } from '../lib/dates';
-import { checkNewPost } from './posting';
-import { sampleState } from './sampleData';
-import { allGames } from './selectors';
-import type { AppState, Post } from './types';
-
-export type Action =
-  { type: 'add-post'; post: Post } | { type: 'set-screenshot'; postId: string; screenshotUrl: string };
-
-export function reducer(state: AppState, action: Action): AppState {
-  switch (action.type) {
-    case 'add-post':
-      return { ...state, posts: [...state.posts, action.post] };
-    case 'set-screenshot':
-      return {
-        ...state,
-        posts: state.posts.map((p) => (p.id === action.postId ? { ...p, screenshotUrl: action.screenshotUrl } : p)),
-      };
-  }
-}
+import { useSampleStore } from './sampleStore';
+import { supabase } from './supabaseClient';
+import { useSupabaseStore } from './supabaseStore';
+import type { AppState } from './types';
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
+export type Saved<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 export interface NewPost {
   text: string;
@@ -29,72 +14,81 @@ export interface NewPost {
   screenshot?: Blob;
 }
 
+export interface GroupPreview {
+  groupId: string;
+  name: string;
+  memberCount: number;
+}
+
 /**
- * Everything screens can change. These are async and can fail so that the
- * in-memory version can be swapped for Supabase without touching the screens.
+ * Everything screens can change. All of it is async and can fail, and screens
+ * never talk to Supabase directly, so the sample store and the Supabase store
+ * are interchangeable.
  */
 export interface StoreActions {
   addPost(post: NewPost): Promise<SaveResult>;
   attachScreenshot(postId: string, screenshot: Blob): Promise<SaveResult>;
+  setDisplayName(name: string): Promise<SaveResult>;
+  createGroup(name: string, gameIds: string[]): Promise<Saved<{ groupId: string }>>;
+  /** Looks up a group by invite code. A wrong code gives `preview: null`. */
+  previewGroup(code: string): Promise<Saved<{ preview: GroupPreview | null }>>;
+  joinGroup(code: string): Promise<Saved<{ groupId: string }>>;
+  leaveGroup(groupId: string): Promise<SaveResult>;
 }
 
-// Stand-in for uploading to storage: a URL that works only in this browser tab.
-const storeScreenshot = (blob: Blob) => URL.createObjectURL(blob);
+export interface Store {
+  /** Null while the first load is in progress. */
+  state: AppState | null;
+  loadError: string | null;
+  actions: StoreActions;
+  /** Loads everything again. Resolves false if it failed. */
+  refresh(): Promise<boolean>;
+}
 
-const StateContext = createContext<AppState | null>(null);
-const ActionsContext = createContext<StoreActions | null>(null);
+const StoreContext = createContext<Store | null>(null);
 
-export function StoreProvider({ children, initialState }: { children: ReactNode; initialState?: AppState }) {
-  const [state, dispatch] = useReducer(reducer, initialState ?? sampleState());
+interface Props {
+  children: ReactNode;
+  /** The signed-in user's id (Supabase mode). */
+  userId?: string;
+  /** Start from this data instead of the sample data (tests). Forces sample mode. */
+  initialState?: AppState;
+}
 
-  const actions = useMemo<StoreActions>(
-    () => ({
-      async addPost({ text, result, screenshot }) {
-        const game = allGames(state).find((g) => g.id === result.gameId);
-        if (!game) return { ok: false, error: 'Unknown game.' };
-        const check = checkNewPost(state, state.currentMemberId, game, result, localDay());
-        if (!check.ok) return check;
-        dispatch({
-          type: 'add-post',
-          post: {
-            id: crypto.randomUUID(),
-            memberId: state.currentMemberId,
-            day: check.day,
-            postedAt: new Date().toISOString(),
-            text,
-            result,
-            screenshotUrl: screenshot && storeScreenshot(screenshot),
-          },
-        });
-        return { ok: true };
-      },
-      async attachScreenshot(postId, screenshot) {
-        const post = state.posts.find((p) => p.id === postId);
-        if (!post || post.memberId !== state.currentMemberId) {
-          return { ok: false, error: 'You can only add a screenshot to your own score.' };
-        }
-        dispatch({ type: 'set-screenshot', postId, screenshotUrl: storeScreenshot(screenshot) });
-        return { ok: true };
-      },
-    }),
-    [state],
-  );
-
-  return (
-    <StateContext.Provider value={state}>
-      <ActionsContext.Provider value={actions}>{children}</ActionsContext.Provider>
-    </StateContext.Provider>
+export function StoreProvider({ children, userId, initialState }: Props) {
+  return supabase && userId && !initialState ? (
+    <SupabaseStore userId={userId}>{children}</SupabaseStore>
+  ) : (
+    <SampleStore initialState={initialState}>{children}</SampleStore>
   );
 }
 
+function SampleStore({ children, initialState }: { children: ReactNode; initialState?: AppState }) {
+  return <StoreContext.Provider value={useSampleStore(initialState)}>{children}</StoreContext.Provider>;
+}
+
+function SupabaseStore({ children, userId }: { children: ReactNode; userId: string }) {
+  return <StoreContext.Provider value={useSupabaseStore(userId)}>{children}</StoreContext.Provider>;
+}
+
+function useStore(): Store {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error('Store hooks must be used inside StoreProvider');
+  return store;
+}
+
+/** The loaded state. Only use below a component that has checked `useStoreStatus()`. */
 export function useAppState(): AppState {
-  const state = useContext(StateContext);
-  if (!state) throw new Error('useAppState must be used inside StoreProvider');
+  const { state } = useStore();
+  if (!state) throw new Error('useAppState used before the store loaded');
   return state;
 }
 
+export function useStoreStatus(): { loaded: boolean; loadError: string | null; refresh: () => Promise<boolean> } {
+  const { state, loadError, refresh } = useStore();
+  return { loaded: state !== null, loadError, refresh };
+}
+
 export function useStoreActions(): StoreActions {
-  const actions = useContext(ActionsContext);
-  if (!actions) throw new Error('useStoreActions must be used inside StoreProvider');
-  return actions;
+  return useStore().actions;
 }

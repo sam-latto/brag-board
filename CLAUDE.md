@@ -11,6 +11,8 @@ A shared leaderboard for friend groups' daily phone games. People sign up, join 
 
 ## Key product rules
 
+- No email or password, for now: signing up is just picking a name, which makes an anonymous Supabase account saved on that phone. Invite links (and codes) are what keep groups private. A new phone or deleting the app means a new account. Later, maybe: a "Save my account" option that adds an email so scores survive a new phone.
+
 - Main screen: a grid with group members as columns and games as rows. Each cell shows that person's score and place for the day.
 - Built-in games and how they score: Wordle and Contexto (fewer guesses wins), NYT Mini (faster time wins), Krillion, Closest2thePin, PaintSwirl and Farflung (higher score wins). A failed Wordle or a Contexto give-up ranks below everyone who finished.
 - Tapping a game opens its detail view for the day: each member's full shared result as pasted (emoji board, breakdowns) plus a screenshot if they attached one. Attaching a screenshot when posting is optional.
@@ -46,7 +48,9 @@ For each feature:
 
 - `src/games`: score readers for each game, plus custom-game rules. Patterns are fixed; user text is never turned into a pattern.
 - `src/ranking`: places and ties.
-- `src/data`: state, posting rules (`posting.ts`) and selectors. Screens change data only through `useStoreActions()`, so Supabase can replace the in-memory store in one file. See `docs/backend-requirements.md`.
+- `src/data`: state, posting rules (`posting.ts`), selectors and validation. Screens change data only through `useStoreActions()`. `store.tsx` picks the Supabase store (`supabaseStore.ts`) or the sample store (`sampleStore.ts`, used without `.env.local` and in tests). Sign-up is in `auth.tsx`. See `docs/backend-requirements.md`.
+- `supabase/migrations`: the database schema and security rules, tested with PGlite in `supabase/tests`. Copy `.env.example` to `.env.local` for the Supabase keys.
+- `vercel.json`: hosting settings and security headers.
 - `src/screens` and `src/components`: the UI, in the Scoreboard style from `docs/design/`.
 
 ## Conventions

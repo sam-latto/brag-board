@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Scoreboard - invite friends and join a group</title>
+<style>
+  /* Direction A: Scoreboard. Tokens copied exactly from grid-a-scoreboard.html. */
+  .app {
+    --bg: #0e131f; --surface: #172033; --surface-2: #1e2940; --line: #2a3651;
+    --text: #eef2fb; --muted: #a3aec6; --accent: #c6f432; --on-accent: #10160a;
+    --mine: #1f2c18; --mine-line: #c6f432;
+    --gold: #ffd75e; --silver: #d5dbe6; --bronze: #f0a66b;
+    --fail: #ff8a8a;
+  }
+  #theme:checked ~ .flow .app {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f7; --line: #d9dfea;
+    --text: #111827; --muted: #4b5568; --accent: #3f6212; --on-accent: #ffffff;
+    --mine: #f1f8e4; --mine-line: #3f6212;
+    --gold: #8a5a00; --silver: #4b5563; --bronze: #9a4a12;
+    --fail: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6b7280; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mock-bar { position: sticky; top: 0; z-index: 50; background: #4b5563; padding: 8px 12px; color: #fff; font-size: 13px; }
+  .mock-bar div { max-width: 390px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .frame-label { max-width: 390px; margin: 20px auto 8px; padding: 0 12px; color: #fff; font-size: 13px; line-height: 1.4; }
+  .frame-label b { display: block; font-size: 15px; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); position: relative; display: flex; flex-direction: column; }
+  .app.short { min-height: 0; padding-bottom: 20px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 8px; min-height: 66px; }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; }
+  .back { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; color: var(--accent); text-decoration: none; font-weight: 700; font-size: 15px; }
+  .kicker { margin: 8px 16px 0; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 6px 16px 0; font-size: 28px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; }
+  .lede { margin: 6px 16px 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .lede b { color: var(--text); }
+  .body { padding: 20px 16px 0; }
+  label.field { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .input { width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
+  .input::placeholder { color: var(--muted); }
+  .input.focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+  .input.bad { outline: 2px solid var(--fail); outline-offset: 1px; border-color: var(--fail); }
+  .input.mono { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 17px; letter-spacing: .04em; padding-right: 84px; }
+  .field-wrap { position: relative; }
+  .inline-btn { position: absolute; right: 6px; top: 4px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+  .error { color: var(--fail); font-size: 14px; font-weight: 700; margin: 10px 0 0; line-height: 1.4; }
+  .primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border-radius: 16px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: 900; letter-spacing: .02em; text-decoration: none; margin-top: 16px; }
+  .primary[aria-disabled="true"] { opacity: .45; }
+  .secondary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; font-weight: 800; text-decoration: none; margin-top: 10px; }
+  .textbtn { min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; margin-top: 6px; }
+  .postbar { margin-top: auto; padding: 12px 16px 20px; }
+
+  /* Invite */
+  .done { display: inline-flex; align-items: center; gap: 6px; }
+  .linkline { margin-top: 10px; font-size: 13px; color: var(--muted); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .or { display: flex; align-items: center; gap: 10px; margin: 26px 16px 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+  .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .codebox { margin: 12px 16px 0; padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
+  .chunks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 21px; font-weight: 800; letter-spacing: .08em; }
+  .chunks span { padding: 4px 6px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+  .chunks .dash { padding: 0; border: 0; background: none; color: var(--muted); }
+  .words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 16px; font-weight: 800; counter-reset: w; }
+  .words span { padding: 6px 4px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
+  .codebox .secondary { margin-top: 12px; }
+  .small { margin: 12px 16px 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+  /* Join confirm */
+  .group-card { margin: 20px 16px 0; padding: 18px 16px; border-radius: 18px; background: var(--surface); border: 2px solid var(--accent); }
+  .group-card .name { font-size: 26px; font-weight: 900; letter-spacing: -.01em; }
+  .group-card .meta { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .gchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .gchips span { font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+  .asme { display: flex; align-items: center; gap: 10px; margin: 16px 16px 0; font-size: 14px; color: var(--muted); }
+  .av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 800; }
+  .asme b { color: var(--text); }
+  .banner { margin: 0 16px; padding: 12px 14px; border-radius: 14px; background: var(--mine); border: 2px solid var(--mine-line); font-size: 14px; line-height: 1.4; }
+  .banner b { display: block; font-size: 16px; }
+  .info { margin: 16px 16px 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .info b { color: var(--text); }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><div><span>Mockup · Invite and join (Scoreboard)</span><label for="theme">Toggle light / dark</label></div></div>
+
+<div class="flow">
+
+  <!-- 1. Invite after creating -->
+  <p class="frame-label"><b>1. Invite friends (right after creating)</b>"Share invite link" opens the phone's share menu (Messages, WhatsApp...). If the browser has no share menu, it copies instead and says "Link copied". The typed code is a backup, shown in groups of 4 (Option A code format).</p>
+  <div class="app">
+    <div class="bar"><span></span><a class="back" href="#">Skip</a></div>
+    <p class="kicker"><span class="done"><span aria-hidden="true">✓</span> Group created</span></p>
+    <h1>Invite friends to Lunch Crew</h1>
+    <p class="lede">Send the link to your group chat. Anyone who opens it can join.</p>
+    <div class="body">
+      <a class="primary" href="#">Share invite link</a>
+      <a class="secondary" href="#">Copy link</a>
+      <p class="linkline">bragboard.app/join#K7QM4XTR9HCV2PWN8FJD6BYA3GZE</p>
+    </div>
+
+    <p class="or">or they can type this code</p>
+    <div class="codebox">
+      <div class="chunks" aria-label="Invite code: K 7 Q M, 4 X T R, 9 H C V, 2 P W N, 8 F J D, 6 B Y A, 3 G Z E">
+        <span>K7QM</span><span>4XTR</span><span>9HCV</span><span>2PWN</span><span>8FJD</span><span>6BYA</span><span>3GZE</span>
+      </div>
+      <a class="secondary" href="#">Copy code</a>
+    </div>
+    <p class="small">No letters O, I, L or U, so it can't be misread. Capitals and dashes don't matter when typing. You can find this again in the group's settings.</p>
+
+    <div class="postbar">
+      <a class="secondary" href="grid-a-scoreboard.html">Go to Lunch Crew</a>
+    </div>
+  </div>
+
+  <!-- 1b. Code format option B -->
+  <p class="frame-label"><b>1b. Code format Option B: words</b>Same strength (12 words from a 2,048-word list), easier to read aloud, longer to type. Only the code box changes.</p>
+  <div class="app short">
+    <p class="or" style="margin-top: 20px;">or they can type this code</p>
+    <div class="codebox">
+      <div class="words" aria-label="Invite code, 12 words">
+        <span>maple</span><span>tiger</span><span>orbit</span><span>salad</span><span>frost</span><span>cabin</span><span>lemon</span><span>pilot</span><span>daisy</span><span>rocket</span><span>bench</span><span>cloud</span>
+      </div>
+      <a class="secondary" href="#">Copy code</a>
+    </div>
+  </div>
+
+  <!-- 2. Open link, signed in -->
+  <p class="frame-label" id="join-confirm"><b>2. Opened an invite link (signed in)</b>Shows only the group name, member count and games before joining; no member names until you're in. Joining is one tap.</p>
+  <div class="app">
+    <div class="top"><span class="brand">Brag Board</span></div>
+    <p class="kicker">You're invited</p>
+    <h1>Join this group?</h1>
+    <div class="group-card">
+      <div class="name">Lunch Crew</div>
+      <div class="meta">5 people · 7 games</div>
+      <div class="gchips" aria-label="Games played">
+        <span>Wordle</span><span>NYT Mini</span><span>Krillion</span><span>Closest2thePin</span><span>PaintSwirl</span><span>Farflung</span><span>Contexto</span>
+      </div>
+    </div>
+    <div class="asme"><span class="av" aria-hidden="true">T</span><span>You'll join as <b>Theo</b>. Your email stays hidden.</span></div>
+    <div class="postbar">
+      <a class="primary" href="grid-a-scoreboard.html">Join Lunch Crew</a>
+      <a class="textbtn" href="#">Not now</a>
+    </div>
+  </div>
+
+  <!-- 3. Open link, signed out -->
+  <p class="frame-label"><b>3. Opened an invite link (signed out)</b>The sign-in screen remembers the invite. After the code and display name, they land on frame 2 with the group ready to join.</p>
+  <div class="app">
+    <div class="top"><span class="brand">Brag Board</span></div>
+    <div class="banner"><b>You're invited to Lunch Crew</b>Sign in first, then you can join. 5 people are playing.</div>
+    <h1 style="margin-top: 20px;">Sign in</h1>
+    <p class="lede">New here? It's the same steps. We'll set you up.</p>
+    <div class="body">
+      <label class="field" for="email">Email</label>
+      <input class="input focus" id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com">
+      <a class="primary" href="sign-in.html#code" aria-disabled="true">Email me a code</a>
+    </div>
+    <p class="info"><b>No password to remember.</b> Each time you sign in on a new phone, we email you a 6-digit code instead.</p>
+  </div>
+
+  <!-- 4. Type a code -->
+  <p class="frame-label" id="join-code"><b>4. Join by typing a code</b>One field that takes the whole link or just the code. Typing adds the dashes; spaces, dashes and case are ignored, and O/I/L are read as 0/1/1. "Find group" leads to frame 2.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="welcome.html">‹ Back</a></div>
+    <h1>Join a group</h1>
+    <p class="lede">The easiest way is to open the invite link your friend sent. Or paste it, or type the code, here.</p>
+    <div class="body">
+      <label class="field" for="code">Invite link or code</label>
+      <div class="field-wrap">
+        <input class="input mono focus" id="code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" value="K7QM-4XTR-9HC">
+        <button class="inline-btn" type="button">Paste</button>
+      </div>
+      <p class="hint">Codes look like <b style="color:var(--text)">K7QM-4XTR-…</b> (7 groups of 4). Capitals and dashes don't matter.</p>
+      <a class="primary" href="#join-confirm" aria-disabled="true">Find group</a>
+    </div>
+  </div>
+
+  <!-- 5. Error -->
+  <p class="frame-label"><b>5. Code didn't work</b>Same message whether the code is mistyped, old or never existed, so codes can't be probed. After too many tries the server slows them down and says so.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="welcome.html">‹ Back</a></div>
+    <h1>Join a group</h1>
+    <p class="lede">The easiest way is to open the invite link your friend sent. Or paste it, or type the code, here.</p>
+    <div class="body">
+      <label class="field" for="code2">Invite link or code</label>
+      <div class="field-wrap">
+        <input class="input mono bad" id="code2" autocapitalize="characters" value="K7QM-4XTR-9HCV-2PWN-8FJD-6BYA-3GZF" aria-invalid="true" aria-describedby="code2-err">
+        <button class="inline-btn" type="button">Paste</button>
+      </div>
+      <p class="error" id="code2-err" role="alert">We couldn't find a group with that code. Check it for typos, or ask your friend to send the link again.</p>
+      <a class="primary" href="#">Find group</a>
+    </div>
+    <p class="info"><b>Too many tries?</b> If several codes in a row don't work, you'll be asked to wait a few minutes before trying again.</p>
+  </div>
+
+  <!-- 6. Already in -->
+  <p class="frame-label"><b>6. Already in that group</b>No error, just a way in.</p>
+  <div class="app short">
+    <div class="top"><span class="brand">Brag Board</span></div>
+    <h1>You're already in Lunch Crew</h1>
+    <p class="lede">Nothing to do here. Your scores are waiting.</p>
+    <div class="body"><a class="primary" href="grid-a-scoreboard.html" style="margin-top:0;">Open Lunch Crew</a></div>
+  </div>
+
+</div>
+</body>
+</html>

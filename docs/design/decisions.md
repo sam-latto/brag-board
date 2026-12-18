@@ -9,6 +9,12 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-17: Nothing is hidden for spoilers.** Everyone can see all shared results and screenshots at any time, whether or not they've posted. The user says none of the games' results give away the answer. Applies to the grid and game detail.
 - **2026-12-17: A screenshot shows as a thumbnail in its card and opens full screen when tapped.** Applies to game detail. Reference: `mockups/game-detail.html`.
 
+- **2026-12-17: With no groups, the welcome screen shows two equal cards, Create and Join.** Reference: `mockups/welcome.html` (Option A).
+- **2026-12-17: Creating a group takes two steps: name it, then pick its games.** Reference: `mockups/create-group.html` (frames 1 to 3).
+- **2026-12-17: Typed invite codes are 12 characters in three groups of 4, e.g. `7KQ2-M9XD-4HPT`.** They use a 32-character alphabet without I, L, O or U, and ignore capitals, spaces and dashes. That's 60 random bits, and guessing is locked out after 10 wrong tries an hour. This replaces the 28-character proposal. Sharing the invite link stays the main way to invite.
+- **2026-12-17: The profile opens as its own page from the avatar.** Reference: `mockups/profile.html` (frame 1).
+- **2026-12-17: No email or password for now: sign up by picking a name.** It makes an anonymous account saved on that phone, and friends join groups through the invite link. Losing the phone or deleting the app means starting a new account. This replaces the emailed 6-digit code. A "Save my account" option may come later.
+
 ## Waiting on the user
 
 _None._
