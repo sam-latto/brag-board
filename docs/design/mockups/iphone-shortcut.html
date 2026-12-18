@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Scoreboard - post from the iPhone Share menu</title>
+<style>
+  /* Direction A: Scoreboard. Tokens copied exactly from grid-a-scoreboard.html / add-to-home-screen.html. */
+  .app {
+    --bg: #0e131f; --surface: #172033; --surface-2: #1e2940; --line: #2a3651;
+    --text: #eef2fb; --muted: #a3aec6; --accent: #c6f432; --on-accent: #10160a;
+    --mine: #1f2c18; --mine-line: #c6f432;
+    --gold: #ffd75e;
+    --fail: #ff8a8a;
+  }
+  #theme:checked ~ .flow .app {
+    --bg: #f3f5fa; --surface: #ffffff; --surface-2: #eef1f7; --line: #d9dfea;
+    --text: #111827; --muted: #4b5568; --accent: #3f6212; --on-accent: #ffffff;
+    --mine: #f1f8e4; --mine-line: #3f6212;
+    --gold: #8a5a00;
+    --fail: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #6b7280; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .mock-bar { position: sticky; top: 0; z-index: 50; background: #4b5563; padding: 8px 12px; color: #fff; font-size: 13px; }
+  .mock-bar div { max-width: 390px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  .mock-bar label { cursor: pointer; text-decoration: underline; }
+  #theme { position: absolute; opacity: 0; }
+  .frame-label { max-width: 390px; margin: 20px auto 8px; padding: 0 12px; color: #fff; font-size: 13px; line-height: 1.4; }
+  .frame-label b { display: block; font-size: 15px; }
+  .app { max-width: 390px; min-height: 844px; margin: 0 auto 24px; background: var(--bg); color: var(--text); position: relative; display: flex; flex-direction: column; overflow: hidden; }
+  .short { min-height: 560px; }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; }
+  .back { min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; color: var(--accent); text-decoration: none; font-weight: 700; font-size: 15px; }
+  h1 { margin: 6px 16px 0; font-size: 28px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; }
+  .lede { margin: 8px 16px 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .lede b { color: var(--text); }
+  .body { padding: 16px 16px 0; }
+  .primary { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; border-radius: 16px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-size: 17px; font-weight: 900; text-decoration: none; margin-top: 16px; }
+  .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 800; white-space: nowrap; }
+  .secondary.acc { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .textbtn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 2px; color: var(--accent); font-weight: 700; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; font-family: inherit; }
+  .kbd { display: inline-block; padding: 0 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); font-weight: 800; font-size: 13px; }
+
+  .sec { margin: 24px 16px 8px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .list { list-style: none; margin: 0 16px; padding: 0; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+  .list li { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 8px 8px 14px; border-top: 1px solid var(--line); }
+  .list li:first-child { border-top: 0; }
+  .list .g { font-weight: 800; font-size: 16px; }
+  .list .g small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .list .end { margin-left: auto; display: flex; gap: 6px; }
+  .list a.row { display: flex; align-items: center; gap: 10px; min-height: 64px; margin: -8px -8px -8px -14px; padding: 8px 14px; width: calc(100% + 22px); color: var(--text); text-decoration: none; }
+  .chev { margin-left: auto; color: var(--muted); font-size: 22px; font-weight: 700; }
+  .hint { margin: 8px 16px 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .new { font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: 2px; }
+
+  /* Steps */
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 8px; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 32px 1fr; align-items: start; gap: 12px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 16px; line-height: 1.35; }
+  ol.steps li::before { content: counter(s); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); font-weight: 900; font-size: 15px; }
+  ol.steps li small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  ol.steps li.done::before { content: "✓"; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  ol.steps li .act { margin-top: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .copied { font-size: 14px; font-weight: 800; }
+  .copied span { color: var(--accent); }
+
+  /* Status card */
+  .status { margin: 16px 16px 0; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--line); background: var(--surface); display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .status b { display: block; color: var(--text); font-size: 15px; }
+  .status .dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); flex-shrink: 0; }
+  .status.ok { border: 2px solid var(--mine-line); background: var(--mine); }
+  .status.ok .dot { border: 0; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 900; }
+
+  /* How to use */
+  .how { margin: 0; padding: 0 0 0 18px; display: grid; gap: 10px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+  .how b { color: var(--text); }
+  .flowline { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 16px 16px 0; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; font-weight: 800; }
+  .flowline .arr { color: var(--muted); }
+  .flowline .pill { padding: 6px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+  .flowline .pill.hot { border: 2px solid var(--accent); }
+
+  /* Key card */
+  .key { margin: 0 16px; padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+  .key .k { font-size: 16px; font-weight: 800; }
+  .key .k small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .key code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 800; letter-spacing: .04em; }
+  .key .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .key .btns > * { flex: 1; }
+  .danger-out { color: var(--fail); border-color: var(--fail); background: none; }
+  .keybox { margin-top: 10px; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+  .keybox code { flex: 1; font-size: 15px; overflow-wrap: anywhere; }
+
+  /* Sheets */
+  .ghost { padding: 14px 16px; }
+  .ghost .gname { font-size: 26px; font-weight: 900; margin-top: 10px; }
+  .ghost .rows { margin-top: 14px; display: grid; gap: 8px; }
+  .ghost .rows div { height: 60px; border-radius: 14px; background: var(--surface); }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; padding: 10px 16px 28px; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 14px; }
+  .sheet h2 { margin: 0; font-size: 22px; font-weight: 900; }
+  .sheet p { color: var(--muted); font-size: 15px; line-height: 1.45; margin: 8px 0 0; }
+  .sheet p b { color: var(--text); }
+  .danger-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 18px; border-radius: 16px; border: 2px solid var(--fail); background: none; color: var(--fail); font: inherit; font-size: 17px; font-weight: 900; }
+  .cancel { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; font-weight: 800; }
+
+  /* Post sheet (frame 2) */
+  .found { margin-top: 12px; padding: 14px; border-radius: 16px; background: var(--mine); border: 2px solid var(--mine-line); }
+  .found .gm { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .found .sc { font-size: 34px; font-weight: 900; margin-top: 2px; }
+  .found .sc small { font-size: 15px; color: var(--muted); font-weight: 700; }
+  .tip { margin-top: 14px; padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--line); font-size: 14px; color: var(--muted); line-height: 1.4; }
+  .tip .tipbtns { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+
+  /* iPhone-drawn screens (reference only, fixed iOS-like colours) */
+  .ios { background: #f2f2f7; color: #111; min-height: 640px; }
+  .ios .navx { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; font-size: 17px; color: #0a5bd3; }
+  .ios .navx b { color: #111; }
+  .ios .tile { margin: 12px auto 0; width: 88px; height: 88px; border-radius: 20px; background: #3a63d8; color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 30px; }
+  .ios h3 { text-align: center; margin: 14px 16px 0; font-size: 22px; }
+  .ios .q { margin: 22px 16px 0; padding: 14px; border-radius: 12px; background: #fff; font-size: 15px; line-height: 1.4; }
+  .ios .q .fld { margin-top: 10px; min-height: 44px; border-radius: 10px; border: 2px solid #0a5bd3; padding: 10px 12px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; color: #111; overflow-wrap: anywhere; }
+  .ios .bubble { display: inline-block; margin: 8px 0 0 12px; background: #1c1c1e; color: #fff; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+  .ios .addbtn { margin: 24px 16px 0; min-height: 50px; border-radius: 12px; background: #0a5bd3; color: #fff; display: grid; place-items: center; font-size: 17px; font-weight: 700; }
+  .ref { position: absolute; top: 8px; right: 8px; font-size: 11px; font-weight: 800; background: #111; color: #fff; border-radius: 6px; padding: 3px 6px; }
+
+  .lock { background: linear-gradient(160deg, #2b3a67, #5a3d6b 60%, #7a4b55); min-height: 980px; padding: 40px 10px 20px; color: #fff; }
+  .lock .time { text-align: center; font-size: 64px; font-weight: 300; line-height: 1; }
+  .lock .date { text-align: center; font-size: 17px; margin: 6px 0 24px; }
+  .note { background: rgba(245,245,250,.96); color: #111; border-radius: 18px; padding: 10px 12px; margin-top: 8px; display: grid; grid-template-columns: 34px 1fr; gap: 10px; }
+  .note .ic { width: 34px; height: 34px; border-radius: 8px; background: #3a63d8; color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 15px; }
+  .note .hd { display: flex; justify-content: space-between; font-size: 14px; }
+  .note .hd span { color: #3c3c43; font-size: 13px; }
+  .note p { margin: 1px 0 0; font-size: 14px; line-height: 1.35; }
+  .note .case { display: block; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #3c3c43; margin-bottom: 2px; }
+
+  /* Game detail card (frame 10) */
+  .chips { display: flex; gap: 8px; padding: 12px 16px 0; overflow: hidden; }
+  .chip { min-height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .card { margin: 10px 16px 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+  .card.mine { border: 2px solid var(--mine-line); background: var(--mine); }
+  .card .top { display: flex; align-items: center; gap: 10px; }
+  .place { min-width: 44px; padding: 4px 8px; border-radius: 999px; font-size: 13px; font-weight: 900; text-align: center; border: 2px solid var(--gold); color: var(--gold); }
+  .place.plain { border-color: var(--line); color: var(--muted); }
+  .card .nm { font-weight: 800; font-size: 16px; }
+  .card .nm small { display: block; color: var(--muted); font-weight: 500; font-size: 13px; }
+  .card .val { margin-left: auto; font-size: 24px; font-weight: 900; }
+  .card pre { margin: 10px 0 0; font-family: inherit; font-size: 15px; line-height: 1.25; white-space: pre-wrap; }
+  .addshot { margin-top: 10px; width: 100%; min-height: 44px; border-radius: 12px; border: 1px dashed var(--line); background: none; color: var(--accent); font: inherit; font-weight: 800; font-size: 15px; }
+  .toast { margin: 12px 16px 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<input type="checkbox" id="theme">
+<div class="mock-bar"><div><span>Mockup · Post from the iPhone Share menu</span><label for="theme">Toggle light / dark</label></div></div>
+
+<div class="flow">
+
+  <!-- 1. Profile row -->
+  <p class="frame-label"><b>1. Profile, iPhone only (Decision 1, Option A)</b>A new "Posting" section above Account. The row says whether it's set up. Never shown on Android or desktop. The row title is Decision 3.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="#">‹ Lunch Crew</a></div>
+    <h1>Profile</h1>
+    <p class="sec">My groups</p>
+    <ul class="list">
+      <li><span class="g">Lunch Crew<small>5 people · 7 games</small></span><span class="end"><button class="secondary">Invite</button><button class="secondary">Leave</button></span></li>
+      <li><span class="g">Family<small>4 people · 3 games</small></span><span class="end"><button class="secondary">Invite</button><button class="secondary">Leave</button></span></li>
+    </ul>
+    <p class="sec">Posting</p>
+    <ul class="list">
+      <li><a class="row" href="#setup"><span class="g">Post from the Share menu<span class="new">New</span><small>Not set up · Skip the copy and paste</small></span><span class="chev" aria-hidden="true">›</span></a></li>
+    </ul>
+    <p class="sec">Account</p>
+    <p class="hint">Your account is saved on this phone, with no email or password. If you get a new phone or delete the app, you'll start a new account and can rejoin your groups with their invite links.</p>
+  </div>
+
+  <!-- 2. Post sheet hint -->
+  <p class="frame-label"><b>2. Hint in the post sheet, iPhone only (Decision 1, Option A)</b>Shown under the Post button after a paste, until the Shortcut has been used once. "Not now" hides it for 14 days.</p>
+  <div class="app short">
+    <div class="ghost" aria-hidden="true"><div class="gname">Lunch Crew</div><div class="rows"><div></div><div></div></div></div>
+    <div class="dim" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-labelledby="ps-h">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="ps-h">Post a score</h2>
+      <div class="found"><div class="gm">Wordle #1,642</div><div class="sc">3/6 <small>Fewer guesses wins</small></div></div>
+      <button class="primary">Post Wordle 3/6</button>
+      <div class="tip">
+        Faster next time: post straight from the game's <b>Share</b> menu, without opening Brag Board.
+        <div class="tipbtns"><button class="textbtn">Set it up</button><button class="textbtn" style="color:var(--muted)">Not now</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Setup, not set up -->
+  <p class="frame-label" id="setup"><b>3. Setup page, not set up yet</b>Four steps in one page. The status card at the top updates on its own when the test reaches the server.</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="#">‹ Profile</a></div>
+    <h1>Post from the Share menu</h1>
+    <p class="lede">Finish a game, tap <b>Share</b>, then <b>Add to Brag Board</b>. Your score is posted without opening the app.</p>
+    <div class="status" role="status"><span class="dot" aria-hidden="true"></span><span><b>Not connected yet</b>Takes about a minute.</span></div>
+    <div class="body">
+      <ol class="steps">
+        <li><span><b>Copy your posting key</b><small>It lets the Shortcut post scores as you. It can't read anything.</small>
+          <span class="act"><button class="secondary acc">Copy my key</button></span></span></li>
+        <li><span><b>Add the Shortcut</b><small>Opens the Shortcuts app.</small>
+          <span class="act"><button class="secondary">Add the Shortcut</button></span></span></li>
+        <li><span>When it asks, <b>paste your key</b>, then tap <b>Add Shortcut</b><small>Tap the box, then Paste.</small></span></li>
+        <li><span><b>Test it</b><small>Then open the Shortcuts app and tap Add to Brag Board. Nothing gets posted.</small>
+          <span class="act"><button class="secondary">Copy a test message</button></span></span></li>
+      </ol>
+    </div>
+    <p class="hint" style="margin-top:16px">You can still post with <b>+ Post a score</b> and Paste any time.</p>
+  </div>
+
+  <!-- 4. Key copied -->
+  <p class="frame-label"><b>4. Step 1 done</b>The key is never shown (Decision 2, Option A). The tick and "Key copied" say it worked. Step 2's button becomes the main one.</p>
+  <div class="app short">
+    <div class="bar"><a class="back" href="#">‹ Profile</a></div>
+    <h1>Post from the Share menu</h1>
+    <div class="status" role="status"><span class="dot" aria-hidden="true"></span><span><b>Not connected yet</b>Takes about a minute.</span></div>
+    <div class="body">
+      <ol class="steps">
+        <li class="done"><span><b>Copy your posting key</b>
+          <span class="act"><span class="copied" role="status"><span aria-hidden="true">✓</span> Key copied</span><button class="textbtn" style="font-size:14px">Copy again</button></span></span></li>
+        <li><span><b>Add the Shortcut</b><small>Opens the Shortcuts app.</small>
+          <span class="act"><button class="secondary acc">Add the Shortcut</button></span></span></li>
+        <li><span>When it asks, <b>paste your key</b>, then tap <b>Add Shortcut</b></span></li>
+        <li><span><b>Test it</b>
+          <span class="act"><button class="secondary">Copy a test message</button></span></span></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- 5. iPhone's set up screen -->
+  <p class="frame-label"><b>5. iPhone's own screen after "Add the Shortcut" (drawn for reference)</b>The Shortcut's Import Question. This is Apple's screen, so we can't change it; the question text is ours (see the spec, step 7).</p>
+  <div class="app ios" aria-hidden="true">
+    <span class="ref">iPhone screen</span>
+    <div class="navx"><span>Cancel</span><b>Set Up Shortcut</b><span style="width:48px"></span></div>
+    <div class="tile">B</div>
+    <h3>Add to Brag Board</h3>
+    <div class="q">Paste your Brag Board posting key. Copy it in Brag Board: Profile → Post from the Share menu.
+      <div class="fld">bb_K7QM4XTR9HCV2PWN8FJD6BYA3GZE7QXM</div>
+      <span class="bubble">Paste</span>
+    </div>
+    <div class="addbtn">Add Shortcut</div>
+  </div>
+
+  <!-- 6. Connected -->
+  <p class="frame-label"><b>6. Connected (after the test)</b>Steps fold away into "How to use it". The key section is copy and reset only, with the last 4 characters to tell keys apart (Decision 2, Option A).</p>
+  <div class="app">
+    <div class="bar"><a class="back" href="#">‹ Profile</a></div>
+    <h1>Post from the Share menu</h1>
+    <div class="status ok" role="status"><span class="dot" aria-hidden="true">✓</span><span><b>Connected as Maya</b>Tested just now.</span></div>
+    <div class="flowline" aria-label="Finish a game, tap Share, then Add to Brag Board">
+      <span class="pill">Finish a game</span><span class="arr" aria-hidden="true">→</span><span class="pill">Share</span><span class="arr" aria-hidden="true">→</span><span class="pill hot">Add to Brag Board</span>
+    </div>
+    <p class="sec">How to use it</p>
+    <div style="padding:0 16px">
+      <ul class="how">
+        <li><b>Add to Brag Board</b> is near the bottom of the Share menu. To keep it near the top: Share → <b>Edit Actions</b> → add it to <b>Favorites</b>.</li>
+        <li>Game only has <b>Copy</b>? Copy the result, then tap <b>Add to Brag Board</b> in the Shortcuts app. It posts what you copied.</li>
+        <li>The first time, iPhone asks to allow the connection and the paste. Tap <b>Always Allow</b>.</li>
+      </ul>
+    </div>
+    <p class="sec">Posting key</p>
+    <div class="key">
+      <div class="k">Key ending in <code>7QXM</code><small>Made 18 Dec · last used just now</small></div>
+      <div class="btns"><button class="secondary">Copy key</button><button class="secondary danger-out">Reset key</button></div>
+    </div>
+    <p class="hint">Reset it if someone else might have your key, or you're giving away this phone.</p>
+    <p class="hint" style="margin-bottom:24px"><button class="textbtn" style="font-size:14px">Add the Shortcut again</button></p>
+  </div>
+
+  <!-- 7. Reset confirm -->
+  <p class="frame-label"><b>7. Reset key: confirm</b>Bottom sheet, both buttons in thumb reach. Says plainly that the Shortcut stops working until the new key is added.</p>
+  <div class="app short">
+    <div class="ghost" aria-hidden="true"><div class="gname">Post from the Share menu</div><div class="rows"><div></div><div></div><div></div></div></div>
+    <div class="dim" aria-hidden="true"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rs-h">
+      <div class="grab" aria-hidden="true"></div>
+      <h2 id="rs-h">Reset your posting key?</h2>
+      <p><b>Your Shortcut stops working right away.</b> Posts it already made stay.</p>
+      <p>To use it again, copy the new key and add the Shortcut again.</p>
+      <button class="danger-btn">Reset key</button>
+      <button class="cancel">Keep my key</button>
+    </div>
+  </div>
+
+  <!-- 8. After reset -->
+  <p class="frame-label"><b>8. After a reset</b>Two steps to reconnect. Re-adding the Shortcut is easier than editing it; iPhone asks "Replace" or "Keep Both".</p>
+  <div class="app short">
+    <div class="bar"><a class="back" href="#">‹ Profile</a></div>
+    <h1>New key made</h1>
+    <p class="lede">Your old key no longer works. Put the new one in your Shortcut:</p>
+    <div class="status" role="status"><span class="dot" aria-hidden="true"></span><span><b>Not connected</b>Waiting for the new key.</span></div>
+    <div class="body">
+      <ol class="steps">
+        <li><span><b>Copy your new key</b><span class="act"><button class="secondary acc">Copy new key</button></span></span></li>
+        <li><span><b>Add the Shortcut again</b><small>If iPhone asks, tap <b>Replace</b>. Paste the key when it asks.</small><span class="act"><button class="secondary">Add the Shortcut</button></span></span></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- 9. Notifications -->
+  <p class="frame-label"><b>9. What the Shortcut shows (iPhone notifications, drawn)</b>Every reply is the server's plain text, titled "Brag Board". Small grey labels name each case for this mockup only. The success line is Decision 4 (Option A shown first, B and C below it).</p>
+  <div class="app lock" aria-label="Example notifications">
+    <div class="time">9:41</div>
+    <div class="date">Friday 18 December</div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Posted · Decision 4, A</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>Posted Wordle 3/6 ✓</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Posted · Decision 4, B</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>Posted Wordle 3/6 ✓ You're 1st in Lunch Crew so far.</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Posted · Decision 4, C</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>Wordle 3/6 is on the board. Nice one, Maya! ✓</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Posted, no group plays it</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>Posted Krillion 412 ✓ None of your groups plays Krillion yet, so it's not on a board.</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Already posted</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>You already posted Wordle today (3/6). One score per game per day.</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Not recognized</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>Brag Board doesn't recognize that game. Share the result from the game's Share or Copy button.</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Nothing to post</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>Nothing to post. Share a game result, or copy one first.</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Old puzzle</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>That's an older Wordle (#1,640). Only today's puzzle can be posted.</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Impossible score</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>That doesn't look like a real Wordle score, so it wasn't posted.</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Key reset or wrong</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>This Shortcut's key doesn't work any more. In Brag Board, go to Profile → Post from the Share menu.</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Test message</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>Connected as Maya ✓ Nothing was posted.</p></div></div>
+    <div class="note"><span class="ic">B</span><div><span class="case">Server trouble</span><div class="hd"><b>Brag Board</b><span>now</span></div><p>Brag Board couldn't post that right now. Try again in a minute, or post it in the app.</p></div></div>
+  </div>
+
+  <!-- 10. In the app -->
+  <p class="frame-label"><b>10. The post in the app (game detail)</b>Looks like any other post; no "via Shortcut" label. There's no screenshot, so your own card offers "+ Add a screenshot", as it already does.</p>
+  <div class="app short">
+    <div class="bar"><a class="back" href="#">‹ Lunch Crew</a></div>
+    <h1>Wordle</h1>
+    <p class="lede">Fewer guesses wins · 3 of 5 posted</p>
+    <div class="chips" aria-hidden="true"><span class="chip on">Wordle</span><span class="chip">NYT Mini</span><span class="chip">Contexto</span><span class="chip">Krillion</span></div>
+    <div class="card mine">
+      <div class="top"><span class="place">1st</span><span class="nm">Maya (you)<small>Posted 9:41</small></span><span class="val">3/6</span></div>
+      <pre>Wordle 1,642 3/6
+
+⬛🟨⬛⬛🟩
+🟩🟩⬛🟩🟩
+🟩🟩🟩🟩🟩</pre>
+      <button class="addshot">+ Add a screenshot</button>
+    </div>
+    <div class="card">
+      <div class="top"><span class="place plain">2nd</span><span class="nm">Jonas<small>Posted 8:12</small></span><span class="val">4/6</span></div>
+    </div>
+  </div>
+
+  <!-- 11. Option B: show/hide -->
+  <p class="frame-label"><b>11. Decision 2, Option B: key shown with Show / Hide</b>Hidden by default as dots. Lets people check the key against the Shortcut, but it can end up in screenshots.</p>
+  <div class="app short">
+    <div class="bar"><a class="back" href="#">‹ Profile</a></div>
+    <h1>Post from the Share menu</h1>
+    <div class="status ok" role="status"><span class="dot" aria-hidden="true">✓</span><span><b>Connected as Maya</b>Last used today at 9:41.</span></div>
+    <p class="sec">Posting key</p>
+    <div class="key">
+      <div class="k">Your posting key<small>Made 18 Dec</small></div>
+      <div class="keybox"><code aria-label="Key hidden">••••••••••••••••••••••••••7QXM</code><button class="secondary">Show</button></div>
+      <div class="btns"><button class="secondary">Copy key</button><button class="secondary danger-out">Reset key</button></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

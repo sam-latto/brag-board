@@ -274,6 +274,24 @@ export function useSupabaseStore(userId: string): Store {
         await reload();
         return { ok: true };
       },
+
+      async getPostingKey() {
+        const { data, error } = await db.rpc('my_posting_key');
+        if (error) return { ok: false, error: friendlyError(error, 'Couldn’t check your posting key. Try again.') };
+        // my_posting_key returns a table: one row if you have a key, none if not.
+        const row = (data as { last4: string; created_at: string; last_used_at: string | null }[] | null)?.[0];
+        return {
+          ok: true,
+          postingKey: row ? { last4: row.last4, createdAt: row.created_at, lastUsedAt: row.last_used_at } : null,
+        };
+      },
+
+      async setPostingKey(key) {
+        const { error } = await db.rpc('set_posting_key', { key });
+        return error
+          ? { ok: false, error: friendlyError(error, 'Couldn’t make a posting key. Try again.') }
+          : { ok: true };
+      },
     };
   }, [state, userId, reload]);
 

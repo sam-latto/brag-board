@@ -14,7 +14,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-17: Typed invite codes are 12 characters in three groups of 4, e.g. `7KQ2-M9XD-4HPT`.** They use a 32-character alphabet without I, L, O or U, and ignore capitals, spaces and dashes. That's 60 random bits, and guessing is locked out after 10 wrong tries an hour. This replaces the 28-character proposal. Sharing the invite link stays the main way to invite.
 - **2026-12-17: The profile opens as its own page from the avatar.** Reference: `mockups/profile.html` (frame 1).
 - **2026-12-17: No email or password for now: sign up by picking a name.** It makes an anonymous account saved on that phone, and friends join groups through the invite link. Losing the phone or deleting the app means starting a new account. This replaces the emailed 6-digit code. A "Save my account" option may come later.
-- **2026-12-17: On iPhone, scores are posted by copy and paste, not an Apple Shortcut.** Tapping "+ Post a score" reads a copied game result (iPhone asks to allow the paste) and fills the sheet. A Shortcut would open Safari, which on iPhone has a separate account from the home-screen app, and every new person would have to install it. If many people use the app, a native iPhone app is the way to appear in the share menu.
+- **2026-12-17, replaced 2026-12-18: On iPhone, scores are posted by copy and paste, plus an optional Apple Shortcut.** Tapping "+ Post a score" reads a copied game result (iPhone asks to allow the paste) and fills the sheet. Originally there was no Shortcut, because one that opened Safari would post from Safari's account, which on iPhone is separate from the home-screen app's. A friend suggested a Shortcut that never opens Safari: see the next entry. Copy and paste stays for everyone.
 - **2026-12-17: In a phone browser, an "Add to Home Screen" step comes before picking a name.** Reference: `add-to-home-screen.md`, `mockups/add-to-home-screen.html`.
   - From an invite link on iPhone: the step shows the invite code with **Copy invite**; the first open from the icon offers **Paste invite** (frames 2, 6, 7). Before sign-up there is no account, so the group's name can't be shown yet (the server only shows it to signed-in people); it appears on the Join screen after the name.
   - A full step with "Continue in Safari instead"; on iPhone that asks to confirm, because the account would stay in Safari (frames 1, 5).
@@ -22,6 +22,12 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - Android: the same step, with an **Install Brag Board** button and a gentle "Not now" (frame 4).
   - Later: let someone move a Safari account into the home-screen app without losing it.
 - **2026-12-18: A score is posted once and shows in every group you're in that plays that game.** Posts belong to the person, not to a group, so there's no picking which groups get it. Everyone who shares any group with you can see the result and its screenshot. There's one score per game per day, so you can't show different groups different results. A group you join later sees your last 14 days for its games.
+
+- **2026-12-18: Post from the iPhone Share menu with the "Add to Brag Board" Shortcut.** Reference: `iphone-shortcut.md`, `mockups/iphone-shortcut.html`. The Shortcut sends the result to `/api/share` with a personal posting key, so it never opens Safari and posts as the right account. The key can only post scores; only its hash is stored, and it can be reset.
+  - Found in a "Posting" row in the profile, plus a one-line hint in the post sheet (with "Not now") until a key is made. iPhone and iPad only (frames 1, 2).
+  - The key is never shown: only Copy key, Reset key, and "ends in 7QXM" (frame 6).
+  - Called "Post from the Share menu" in the app.
+  - Success notification: "Posted Wordle 3/6 ✓" (frame 9).
 
 ## Waiting on the user
 

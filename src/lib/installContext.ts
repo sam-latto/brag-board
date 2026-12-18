@@ -21,12 +21,15 @@ export interface Device {
 
 const OTHER_IOS_BROWSERS = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|Snapchat|Line\/|Twitter|LinkedInApp/;
 
+/** An iPhone or iPad, in any browser or the home-screen app. */
+export function isIos(device: Device = currentDevice()): boolean {
+  // iPads report themselves as Macs, but Macs have no touch screen.
+  return /iPhone|iPad|iPod/.test(device.userAgent) || (device.platform === 'MacIntel' && device.maxTouchPoints > 1);
+}
+
 export function detectInstallContext(device: Device = currentDevice()): InstallContext {
   if (device.standalone) return 'standalone';
-  // iPads report themselves as Macs, but Macs have no touch screen.
-  const ios =
-    /iPhone|iPad|iPod/.test(device.userAgent) || (device.platform === 'MacIntel' && device.maxTouchPoints > 1);
-  if (ios) return OTHER_IOS_BROWSERS.test(device.userAgent) ? 'ios-other' : 'ios-safari';
+  if (isIos(device)) return OTHER_IOS_BROWSERS.test(device.userAgent) ? 'ios-other' : 'ios-safari';
   if (/Android/.test(device.userAgent)) return 'android';
   return 'desktop';
 }

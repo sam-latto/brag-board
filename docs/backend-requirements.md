@@ -43,3 +43,5 @@ These are rules the server must enforce. The UI checks them too, but a UI check 
 
 - Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the Vercel project's environment variables. Without them the build silently runs on sample data.
 - The Supabase URL is also in `vercel.json`'s Content-Security-Policy; change both together.
+- `VITE_SHORTCUT_URL` (optional): the iCloud link of the "Add to Brag Board" Shortcut. Set it in Vercel to show "Post from the Share menu" on iPhone, then redeploy (it's read at build time).
+- `/api/share` (the Shortcut's endpoint) runs from `api/share.js`, which is built from `src/server` by `npm run build:api` and committed. At runtime it reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the same Vercel settings, and calls `check_posting_key` and `post_with_key` (migration `20261218000200_posting_keys.sql`).

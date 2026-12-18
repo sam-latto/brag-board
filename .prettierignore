@@ -2,3 +2,4 @@ dist
 coverage
 package-lock.json
 docs/design/mockups
+api/share.js

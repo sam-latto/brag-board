@@ -1,11 +1,11 @@
 // The in-memory store used without Supabase (local trying out, and tests).
-import { useMemo, useReducer } from 'react';
+import { useMemo, useReducer, useRef } from 'react';
 import { localDay } from '../lib/dates';
 import { normalizeInviteCode, sampleInviteCode } from '../lib/inviteCode';
 import { checkNewPost } from './posting';
 import { sampleState } from './sampleData';
 import { allGames } from './selectors';
-import type { Store, StoreActions } from './store';
+import type { PostingKeyInfo, Store, StoreActions } from './store';
 import type { AppState, Group, Post } from './types';
 import { checkDisplayName, checkGroupName, WRONG_INVITE_CODE } from './validation';
 
@@ -65,6 +65,8 @@ const storeScreenshot = (blob: Blob) => URL.createObjectURL(blob);
 export function useSampleStore(initialState?: AppState): Store {
   const [state, dispatch] = useReducer(reducer, initialState ?? sampleState());
   const me = state.currentMemberId;
+  // Sample mode has no server: the key's details live here, and it's never "used".
+  const postingKey = useRef<PostingKeyInfo | null>(null);
 
   const actions = useMemo<StoreActions>(() => {
     const findByCode = (code: string) => {
@@ -133,6 +135,13 @@ export function useSampleStore(initialState?: AppState): Store {
       },
       async leaveGroup(groupId) {
         dispatch({ type: 'leave-group', groupId, memberId: me });
+        return { ok: true };
+      },
+      async getPostingKey() {
+        return { ok: true, postingKey: postingKey.current };
+      },
+      async setPostingKey(key) {
+        postingKey.current = { last4: key.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null };
         return { ok: true };
       },
     };

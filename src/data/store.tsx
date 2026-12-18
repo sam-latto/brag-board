@@ -14,6 +14,14 @@ export interface NewPost {
   screenshot?: Blob;
 }
 
+/** Your posting key's details. The key itself is never sent back by the server. */
+export interface PostingKeyInfo {
+  last4: string;
+  createdAt: string;
+  /** When the Shortcut last used it (a post or the test message). */
+  lastUsedAt: string | null;
+}
+
 export interface GroupPreview {
   groupId: string;
   name: string;
@@ -34,6 +42,10 @@ export interface StoreActions {
   previewGroup(code: string): Promise<Saved<{ preview: GroupPreview | null }>>;
   joinGroup(code: string): Promise<Saved<{ groupId: string }>>;
   leaveGroup(groupId: string): Promise<SaveResult>;
+  /** Your posting key's details, or null if you haven't made one. */
+  getPostingKey(): Promise<Saved<{ postingKey: PostingKeyInfo | null }>>;
+  /** Saves a new posting key (made on the phone), replacing the old one. */
+  setPostingKey(key: string): Promise<SaveResult>;
 }
 
 export interface Store {

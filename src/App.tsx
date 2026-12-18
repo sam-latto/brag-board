@@ -4,6 +4,8 @@ import { allGames, myGroups } from './data/selectors';
 import { useAppState } from './data/store';
 import { readCopiedResult } from './lib/copiedResult';
 import { localDay } from './lib/dates';
+import { isIos } from './lib/installContext';
+import { savedPostingKey, SHORTCUT_URL } from './lib/postingKey';
 import { CreateGroup } from './screens/CreateGroup';
 import { DisplayName } from './screens/DisplayName';
 import { GameDetail } from './screens/GameDetail';
@@ -11,6 +13,7 @@ import { GroupGrid } from './screens/GroupGrid';
 import { Invite } from './screens/Invite';
 import { JoinGroup } from './screens/JoinGroup';
 import { Profile } from './screens/Profile';
+import { ShareMenuSetup } from './screens/ShareMenuSetup';
 import { Welcome } from './screens/Welcome';
 
 type View =
@@ -21,7 +24,8 @@ type View =
   | { screen: 'join'; code?: string }
   | { screen: 'invite'; groupId: string; justCreated?: boolean }
   | { screen: 'profile' }
-  | { screen: 'edit-name' };
+  | { screen: 'edit-name' }
+  | { screen: 'share-menu' };
 
 interface Props {
   /** A result shared into the app from another app, to pre-fill the post sheet. */
@@ -80,6 +84,10 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
     setPost(null);
   };
 
+  // Posting from the iPhone Share menu, through the "Add to Brag Board" Shortcut.
+  const offersShareMenu = SHORTCUT_URL !== null && isIos();
+  const hasPostingKey = savedPostingKey(state.currentMemberId) !== null;
+
   // No profile yet (saving the name at sign-up failed): ask again before anything else.
   if (!me) return <DisplayName />;
 
@@ -119,8 +127,12 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           onEditName={() => setView({ screen: 'edit-name' })}
           onInvite={(id) => setView({ screen: 'invite', groupId: id })}
           onCreateOrJoin={() => setView({ screen: 'choose' })}
+          onShareMenu={offersShareMenu ? () => setView({ screen: 'share-menu' }) : undefined}
+          shareMenuSetUp={hasPostingKey}
         />
       );
+    case 'share-menu':
+      return <ShareMenuSetup onBack={() => setView({ screen: 'profile' })} />;
     case 'edit-name':
       return (
         <DisplayName
@@ -170,7 +182,21 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           onPost={startPost}
         />
       )}
-      {post && <PostScoreSheet initialText={post.text} copiedResult={post.copied} onClose={closePost} />}
+      {post && (
+        <PostScoreSheet
+          initialText={post.text}
+          copiedResult={post.copied}
+          onSetUpShareMenu={
+            offersShareMenu && !hasPostingKey
+              ? () => {
+                  closePost();
+                  setView({ screen: 'share-menu' });
+                }
+              : undefined
+          }
+          onClose={closePost}
+        />
+      )}
     </main>
   );
 }

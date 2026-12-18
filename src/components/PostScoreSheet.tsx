@@ -13,6 +13,8 @@ interface Props {
   initialText: string;
   /** Fills the box when it arrives, unless the box has text by then. */
   copiedResult?: Promise<string>;
+  /** iPhone, Shortcut not set up: offer it under the Post button (docs/design/iphone-shortcut.md). */
+  onSetUpShareMenu?: () => void;
   onClose: () => void;
 }
 
@@ -23,7 +25,7 @@ const REASON_TEXT = {
 } as const;
 
 /** Paste or share a result, check what was read, optionally add a screenshot, and post. */
-export function PostScoreSheet({ initialText, copiedResult, onClose }: Props) {
+export function PostScoreSheet({ initialText, copiedResult, onSetUpShareMenu, onClose }: Props) {
   const state = useAppState();
   const { addPost } = useStoreActions();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -136,6 +138,41 @@ export function PostScoreSheet({ initialText, copiedResult, onClose }: Props) {
       <button type="button" className="primary" disabled={!canPost} onClick={post}>
         {saving ? 'Posting…' : 'Post'}
       </button>
+      {onSetUpShareMenu && outcome.ok && <ShareMenuHint onSetUp={onSetUpShareMenu} />}
     </dialog>
+  );
+}
+
+const HINT_HIDDEN_UNTIL = 'brag-board.share-menu-hint-hidden-until';
+const HINT_PAUSE_DAYS = 14;
+
+/** "Faster next time…": offers the Shortcut. "Not now" hides it for two weeks. */
+function ShareMenuHint({ onSetUp }: { onSetUp: () => void }) {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return Number(localStorage.getItem(HINT_HIDDEN_UNTIL) ?? 0) > Date.now();
+    } catch {
+      return false;
+    }
+  });
+  if (hidden) return null;
+  function notNow() {
+    try {
+      localStorage.setItem(HINT_HIDDEN_UNTIL, String(Date.now() + HINT_PAUSE_DAYS * 86_400_000));
+    } catch {
+      // Storage refused: it just shows again next time.
+    }
+    setHidden(true);
+  }
+  return (
+    <p className="post-hint share-hint">
+      Faster next time: post straight from the game’s Share menu.{' '}
+      <button type="button" className="textbtn" onClick={onSetUp}>
+        Set it up
+      </button>{' '}
+      <button type="button" className="textbtn" onClick={notNow}>
+        Not now
+      </button>
+    </p>
   );
 }

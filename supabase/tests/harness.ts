@@ -14,6 +14,9 @@ const SUPABASE_STANDIN = `
   grant usage on schema public to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on sequences to anon, authenticated;
+  -- Like Supabase: new functions in public are executable by anon and authenticated
+  -- directly, so "revoke ... from public" alone doesn't lock them.
+  alter default privileges in schema public grant all on functions to anon, authenticated;
 
   create schema auth;
   create table auth.users (id uuid primary key);

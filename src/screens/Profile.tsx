@@ -8,10 +8,22 @@ interface Props {
   onEditName: () => void;
   onInvite: (groupId: string) => void;
   onCreateOrJoin: () => void;
+  /** iPhone only, when the Shortcut is available. */
+  onShareMenu?: () => void;
+  /** Whether this phone has made a posting key. */
+  shareMenuSetUp?: boolean;
 }
 
 /** Display name, and groups to invite friends to or leave. */
-export function Profile({ backLabel, onBack, onEditName, onInvite, onCreateOrJoin }: Props) {
+export function Profile({
+  backLabel,
+  onBack,
+  onEditName,
+  onInvite,
+  onCreateOrJoin,
+  onShareMenu,
+  shareMenuSetUp = false,
+}: Props) {
   const state = useAppState();
   const { leaveGroup } = useStoreActions();
   const me = state.members.find((m) => m.id === state.currentMemberId);
@@ -94,6 +106,23 @@ export function Profile({ backLabel, onBack, onEditName, onInvite, onCreateOrJoi
           <p className="error" role="alert">
             {error}
           </p>
+        )}
+
+        {onShareMenu && (
+          <>
+            <h2 className="section-label">Posting</h2>
+            <ul className="list">
+              <li>
+                <button type="button" className="settings-row" onClick={onShareMenu}>
+                  <span className="name">
+                    Post from the Share menu
+                    <small>{shareMenuSetUp ? 'Set up on this phone' : 'Not set up · Skip the copy and paste'}</small>
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </li>
+            </ul>
+          </>
         )}
 
         <h2 className="section-label">Account</h2>

@@ -6,7 +6,7 @@ A shared leaderboard for friend groups' daily phone games. People sign up, join 
 
 - React + TypeScript web app, phone-first, saved to the home screen (PWA)
 - Supabase for auth and the database
-- Posting scores: Web Share Target on Android. On iPhone, Copy in the game, then "+ Post a score" reads the copied result (only if it's a recognized result). No Apple Shortcut: it would open Safari, whose account is separate from the home-screen app's. A native app is the fix if needed later.
+- Posting scores: Web Share Target on Android. On iPhone, Copy in the game, then "+ Post a score" reads the copied result (only if it's a recognized result), or the optional "Add to Brag Board" Apple Shortcut posts from the Share menu to `/api/share` with a personal posting key (it never opens Safari, so it posts as the right account). See `docs/design/iphone-shortcut.md`.
 - A native app (via Expo) is a possible later step, not the plan now
 
 ## Key product rules
@@ -44,6 +44,7 @@ For each feature:
 - `npm test`, `npm run lint`, `npm run typecheck`, `npm run format:check`: all must pass before committing
 - `npm run format`: format with Prettier
 - `node scripts/make-icons.mjs`: regenerate the PNG app icons
+- `npm run build:api`: rebuild `api/share.js` after changing `src/server`, `src/games` or `src/lib/dates.ts` (a test fails if it's out of date)
 
 ## Code layout
 
@@ -51,6 +52,7 @@ For each feature:
 - `src/ranking`: places and ties.
 - `src/data`: state, posting rules (`posting.ts`), selectors and validation. Screens change data only through `useStoreActions()`. `store.tsx` picks the Supabase store (`supabaseStore.ts`) or the sample store (`sampleStore.ts`, used without `.env.local` and in tests). Sign-up is in `auth.tsx`. See `docs/backend-requirements.md`.
 - `supabase/migrations`: the database schema and security rules, tested with PGlite in `supabase/tests`. Copy `.env.example` to `.env.local` for the Supabase keys.
+- `src/server`: the `/api/share` endpoint for the iPhone Shortcut. It's bundled into `api/share.js` (committed; Vercel runs it as is) and calls database functions with the anon key only.
 - `vercel.json`: hosting settings and security headers.
 - `src/screens` and `src/components`: the UI, in the Scoreboard style from `docs/design/`.
 

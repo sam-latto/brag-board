@@ -1155,3 +1155,69 @@ dialog::backdrop {
 .invite-row .row-title {
   display: block;
 }
+
+/* Post from the Share menu (docs/design/iphone-shortcut.md) */
+.status-card {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-weight: 700;
+}
+.status-card.on {
+  border: 1px solid var(--accent);
+  color: var(--text);
+  background: var(--surface);
+}
+.step-detail .secondary {
+  display: flex;
+  width: fit-content;
+  margin: 8px 0 6px;
+  text-decoration: none;
+  color: var(--text);
+}
+.copied {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.confirm {
+  margin: 8px 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+.confirm h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.secondary.danger {
+  border-color: var(--fail);
+}
+.settings-row {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.settings-row small {
+  display: block;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--muted);
+}
