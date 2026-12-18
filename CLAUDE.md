@@ -1,0 +1,40 @@
+# Brag Board
+
+A shared leaderboard for friend groups' daily phone games. People sign up, join one or more groups, and post results from each game's Share / Copy button. Each group sees a separate leaderboard for every game; there are no combined points.
+
+## Stack
+
+- React + TypeScript web app, phone-first, saved to the home screen (PWA)
+- Supabase for auth and the database
+- Posting scores: Web Share Target on Android, an Apple Shortcut or copy-paste on iPhone
+- A native app (via Expo) is a possible later step, not the plan now
+
+## Key product rules
+
+- Main screen: a grid with group members as columns and games as rows. Each cell shows that person's score and place for the day.
+- Built-in games and how they score: Wordle and Contexto (fewer guesses wins), NYT Mini (faster time wins), Krillion, Closest2thePin, PaintSwirl and Farflung (higher score wins). A failed Wordle or a Contexto give-up ranks below everyone who finished.
+- Creating a group lists saved games to pick from, with a search by name. Games added by any group go into a shared library.
+- New games are added by pasting a sample result, tapping the number that's the score, and choosing whether higher or lower is better.
+- Later, not now: the app finds and suggests games when asked.
+- Real shared results for every built-in game are in `fixtures/shares/`. Parsers must be tested against them.
+
+## Agents and workflow
+
+Project agents live in `.claude/agents/`:
+
+- `designer`: designs screens and mockups in `docs/design/`, and returns design decisions for the user to make. Relay those questions to the user; never decide matters of taste for them.
+- `code-reviewer`: reviews changed code for clean, readable structure. It only reports; the main session applies fixes.
+- `tester`: writes and runs tests, and checks for easy security holes (group isolation through RLS, leaked keys, XSS, unsafe custom game rules).
+
+For each feature:
+
+1. **Design:** Run `designer` before building any new screen. Ask the user its open decisions and record the answers in `docs/design/decisions.md`.
+2. **Build** the feature.
+3. **Review:** run `code-reviewer`, then fix what it finds.
+4. **Test:** run `tester`, then fix any failures or security issues.
+5. Commit only after review and tests are clean, and only when the user asks.
+
+## Conventions
+
+- Never commit secrets. `.env*` files stay git-ignored, and only the Supabase anon key may appear in client code.
+- Treat all pasted or shared text as untrusted. Render it as text, never as HTML.
