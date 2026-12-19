@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { PostScoreSheet } from './components/PostScoreSheet';
-import { allGames, myGroups } from './data/selectors';
+import { myGroups, postableGames } from './data/selectors';
 import { useAppState } from './data/store';
 import { readCopiedResult } from './lib/copiedResult';
 import { localDay } from './lib/dates';
 import { isIos } from './lib/installContext';
 import { savedPostingKey, SHORTCUT_URL } from './lib/postingKey';
+import { AddGames } from './screens/AddGames';
 import { CreateGroup } from './screens/CreateGroup';
 import { DisplayName } from './screens/DisplayName';
 import { GameDetail } from './screens/GameDetail';
@@ -25,7 +26,8 @@ type View =
   | { screen: 'invite'; groupId: string; justCreated?: boolean }
   | { screen: 'profile' }
   | { screen: 'edit-name' }
-  | { screen: 'share-menu' };
+  | { screen: 'share-menu' }
+  | { screen: 'add-games'; groupId: string };
 
 interface Props {
   /** A result shared into the app from another app, to pre-fill the post sheet. */
@@ -75,7 +77,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
     let copied: Promise<string> | undefined;
     if (!readingClipboard.current) {
       readingClipboard.current = true;
-      copied = readCopiedResult(allGames(state)).finally(() => (readingClipboard.current = false));
+      copied = readCopiedResult(postableGames(state)).finally(() => (readingClipboard.current = false));
     }
     setPost({ text: '', copied });
   };
@@ -117,7 +119,14 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
     case 'invite': {
       const inviteGroup = view.screen === 'invite' && groups.find((g) => g.id === view.groupId);
       if (!inviteGroup) break;
-      return <Invite group={inviteGroup} justCreated={view.justCreated} onDone={() => openGroup(inviteGroup.id)} />;
+      return (
+        <Invite
+          group={inviteGroup}
+          justCreated={view.justCreated}
+          onDone={() => openGroup(inviteGroup.id)}
+          onAddGames={() => setView({ screen: 'add-games', groupId: inviteGroup.id })}
+        />
+      );
     }
     case 'profile':
       return (
@@ -131,6 +140,17 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           shareMenuSetUp={hasPostingKey}
         />
       );
+    case 'add-games': {
+      const addTo = view.screen === 'add-games' && groups.find((g) => g.id === view.groupId);
+      if (!addTo) break;
+      return (
+        <AddGames
+          groupId={addTo.id}
+          onDone={() => openGroup(addTo.id)}
+          onCancel={() => setView({ screen: 'invite', groupId: addTo.id })}
+        />
+      );
+    }
     case 'share-menu':
       return <ShareMenuSetup onBack={() => setView({ screen: 'profile' })} />;
     case 'edit-name':

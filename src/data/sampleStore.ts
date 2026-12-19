@@ -1,12 +1,14 @@
 // The in-memory store used without Supabase (local trying out, and tests).
-import { useMemo, useReducer, useRef } from 'react';
+import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { localDay } from '../lib/dates';
 import { normalizeInviteCode, sampleInviteCode } from '../lib/inviteCode';
+import { checkAddGames, checkNewGame } from './groupGames';
 import { checkRemoveMember, checkStarter, REMOVED_FROM_GROUP } from './members';
 import { checkNewPost } from './posting';
 import { sampleState } from './sampleData';
 import { allGames } from './selectors';
 import type { PostingKeyInfo, Store, StoreActions } from './store';
+import type { CustomGameRule } from '../games/customGame';
 import type { AppState, Group, Post } from './types';
 import { checkDisplayName, checkGroupName, WRONG_INVITE_CODE } from './validation';
 
@@ -17,7 +19,9 @@ export type Action =
   | { type: 'add-group'; group: Group }
   | { type: 'join-group'; groupId: string; memberId: string }
   | { type: 'leave-group'; groupId: string; memberId: string }
-  | { type: 'remove-member'; groupId: string; memberId: string; inviteCode: string };
+  | { type: 'remove-member'; groupId: string; memberId: string; inviteCode: string }
+  | { type: 'add-group-games'; groupId: string; gameIds: string[] }
+  | { type: 'add-custom-game'; groupId: string | null; rule: CustomGameRule };
 
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -71,7 +75,22 @@ export function reducer(state: AppState, action: Action): AppState {
           )
           .filter((g) => g.memberIds.length > 0),
       };
+    case 'add-group-games':
+      return addToGroup(state, action.groupId, action.gameIds);
+    case 'add-custom-game': {
+      const withGame = { ...state, customGames: [...state.customGames, action.rule] };
+      return action.groupId === null ? withGame : addToGroup(withGame, action.groupId, [action.rule.id]);
+    }
   }
+}
+
+function addToGroup(state: AppState, groupId: string, gameIds: string[]): AppState {
+  return {
+    ...state,
+    groups: state.groups.map((g) =>
+      g.id === groupId ? { ...g, gameIds: [...g.gameIds, ...gameIds.filter((id) => !g.gameIds.includes(id))] } : g,
+    ),
+  };
 }
 
 // Stand-in for uploading to storage: a URL that works only in this browser tab.
@@ -84,8 +103,19 @@ export function useSampleStore(initialState?: AppState): Store {
   const postingKey = useRef<PostingKeyInfo | null>(null);
   // Who was removed from which group, kept out of joining again until let back in.
   const removals = useRef<{ groupId: string; memberId: string; removedAt: string }[]>([]);
+  // The state with every change made so far, even before React re-renders. Screens
+  // sometimes make several changes in a row (a new game, then a group with it), and
+  // each needs to see the ones before.
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  }, [state]);
 
   const actions = useMemo<StoreActions>(() => {
+    const apply = (action: Action) => {
+      latest.current = reducer(latest.current, action);
+      dispatch(action);
+    };
     const findByCode = (code: string) => {
       const normalized = normalizeInviteCode(code);
       return normalized ? state.groups.find((g) => g.inviteCode === normalized) : undefined;
@@ -133,11 +163,11 @@ export function useSampleStore(initialState?: AppState): Store {
           name: checked.value,
           inviteCode: sampleInviteCode(),
           memberIds: [me],
-          gameIds: gameIds.filter((id) => allGames(state).some((g) => g.id === id)),
+          gameIds: gameIds.filter((id) => allGames(latest.current).some((g) => g.id === id)),
           createdBy: me,
           joinedAt: { [me]: new Date().toISOString() },
         };
-        dispatch({ type: 'add-group', group });
+        apply({ type: 'add-group', group });
         return { ok: true, groupId: group.id };
       },
       async previewGroup(code) {
@@ -187,6 +217,19 @@ export function useSampleStore(initialState?: AppState): Store {
             removedAt: r.removedAt,
           }));
         return { ok: true, removed };
+      },
+      async addGroupGames(groupId, gameIds) {
+        const check = checkAddGames(latest.current, me, groupId, gameIds);
+        if (!check.ok) return check;
+        apply({ type: 'add-group-games', groupId, gameIds: check.gameIds });
+        return { ok: true };
+      },
+      async addCustomGame(rule, groupId) {
+        const check = checkNewGame(latest.current, me, groupId, rule);
+        if (!check.ok) return check;
+        const id = crypto.randomUUID();
+        apply({ type: 'add-custom-game', groupId, rule: { ...check.rule, id } });
+        return { ok: true, gameId: id };
       },
       async getPostingKey() {
         return { ok: true, postingKey: postingKey.current };

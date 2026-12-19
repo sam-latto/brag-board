@@ -7,6 +7,7 @@ import { parseShare } from '../games/parseShare';
 import type { Direction, ParsedResult } from '../games/types';
 import { addDays, fromDay, localDay } from '../lib/dates';
 import { normalizeInviteCode } from '../lib/inviteCode';
+import { checkAddGames, checkNewGame, NAME_TAKEN } from './groupGames';
 import { checkRemoveMember, checkStarter } from './members';
 import { checkNewPost } from './posting';
 import { allGames } from './selectors';
@@ -50,6 +51,7 @@ interface GameRow {
   match_text: string;
   score_index: number;
   puzzle_index: number | null;
+  created_at: string;
 }
 
 const FAILED_TO_SAVE = 'Couldn’t save. Check your connection and try again.';
@@ -62,7 +64,7 @@ const UNIQUE_VIOLATION = '23505';
  */
 function friendlyError(error: PostgrestError | null, fallback = FAILED_TO_SAVE): string {
   const message = error?.message ?? '';
-  return /Too many tries|Only today|possible score|possible puzzle|another day|can be failed|up to \d+ (groups|games)|You were removed|Only the person who started|can’t remove the person|not in this group/.test(
+  return /Too many tries|Only today|possible score|possible puzzle|another day|can be failed|up to \d+ (new )?(groups|games)|already a game called|letters, numbers and spaces|You were removed|Only the person who started|can’t remove the person|not in this group/.test(
     message,
   )
     ? message
@@ -95,7 +97,10 @@ async function load(userId: string): Promise<AppState> {
     supabase
       .from('groups')
       .select('id, name, invite_code, created_by, group_members(member_id, joined_at), group_games(game_id, position)'),
-    supabase.from('games').select('id, name, direction, match_text, score_index, puzzle_index').eq('kind', 'custom'),
+    supabase
+      .from('games')
+      .select('id, name, direction, match_text, score_index, puzzle_index, created_at')
+      .eq('kind', 'custom'),
     supabase
       .from('posts')
       .select('id, member_id, game_id, puzzle_id, day, value, failed, text, screenshot_path, posted_at')
@@ -104,7 +109,9 @@ async function load(userId: string): Promise<AppState> {
   const error = profiles.error ?? groups.error ?? games.error ?? posts.error;
   if (error) throw error;
 
-  const customGames: CustomGameRule[] = (games.data as GameRow[]).map((g) => ({
+  // Oldest first, so the library lists games in the order they were added.
+  const gameRows = [...(games.data as GameRow[])].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const customGames: CustomGameRule[] = gameRows.map((g) => ({
     id: g.id,
     name: g.name,
     direction: g.direction,
@@ -316,6 +323,35 @@ export function useSupabaseStore(userId: string): Store {
           ok: true,
           removed: rows.map((r) => ({ memberId: r.member_id, name: r.display_name ?? '', removedAt: r.removed_at })),
         };
+      },
+
+      async addGroupGames(groupId, gameIds) {
+        if (!state) return { ok: false, error: FAILED_TO_SAVE };
+        const check = checkAddGames(state, userId, groupId, gameIds);
+        if (!check.ok) return check;
+        if (check.gameIds.length === 0) return { ok: true };
+        const { error } = await db.rpc('add_group_games', { target_group: groupId, game_ids: check.gameIds });
+        if (error) return { ok: false, error: friendlyError(error) };
+        await reload();
+        return { ok: true };
+      },
+
+      async addCustomGame(rule, groupId) {
+        if (!state) return { ok: false, error: FAILED_TO_SAVE };
+        const check = checkNewGame(state, userId, groupId, rule);
+        if (!check.ok) return check;
+        const { data, error } = await db.rpc('add_custom_game', {
+          target_group: groupId,
+          game_name: check.rule.name,
+          game_direction: check.rule.direction,
+          match: check.rule.matchText,
+          score_index: check.rule.scoreIndex,
+          puzzle_index: check.rule.puzzleIndex,
+        });
+        if (error?.code === UNIQUE_VIOLATION) return { ok: false, error: NAME_TAKEN };
+        if (error || typeof data !== 'string') return { ok: false, error: friendlyError(error) };
+        await reload();
+        return { ok: true, gameId: data };
       },
 
       async getPostingKey() {

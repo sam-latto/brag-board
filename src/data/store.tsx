@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import type { NewCustomGame } from '../games/customGame';
 import type { ParsedResult } from '../games/types';
 import { useSampleStore } from './sampleStore';
 import { supabase } from './supabaseClient';
@@ -58,6 +59,13 @@ export interface StoreActions {
   letBackIn(groupId: string, memberId: string): Promise<SaveResult>;
   /** The people removed from a group, newest first. Only its starter can see them. */
   getRemovedMembers(groupId: string): Promise<Saved<{ removed: RemovedMember[] }>>;
+  /** Adds games from the shared library to the end of a group's list. */
+  addGroupGames(groupId: string, gameIds: string[]): Promise<SaveResult>;
+  /**
+   * Adds a new paste-and-tap game to the shared library, and to the group unless
+   * groupId is null (while creating a group, which doesn't exist yet).
+   */
+  addCustomGame(rule: NewCustomGame, groupId: string | null): Promise<Saved<{ gameId: string }>>;
   /** Your posting key's details, or null if you haven't made one. */
   getPostingKey(): Promise<Saved<{ postingKey: PostingKeyInfo | null }>>;
   /** Saves a new posting key (made on the phone), replacing the old one. */

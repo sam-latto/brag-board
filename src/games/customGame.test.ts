@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { customGame, findNumbers, suggestMatchText, type CustomGameRule } from './customGame';
+import {
+  customGame,
+  draftMatchText,
+  findNumbers,
+  MAX_MATCH_TEXT,
+  splitAtNumbers,
+  suggestGameName,
+  suggestMatchText,
+  type CustomGameRule,
+} from './customGame';
 import { parseShare } from './parseShare';
 
 const SAMPLE = 'Quordle #1,042\n7️⃣ 5️⃣\nScore: 1:05 seconds 88';
@@ -11,6 +20,10 @@ describe('findNumbers', () => {
       ['1:05', 65],
       ['12.5', 12.5],
     ]);
+  });
+
+  it('skips the digits of keycap emoji, so they stay whole', () => {
+    expect(findNumbers('Quordle #1,042\n6️⃣ 5️⃣\n7\u20e3 🟥\nTotal 27').map((t) => t.text)).toEqual(['1,042', '27']);
   });
 
   it('stops after a reasonable number of tokens', () => {
@@ -38,7 +51,7 @@ describe('customGame', () => {
     name: 'Quordle',
     direction: 'lower',
     matchText: 'Quordle #',
-    scoreIndex: 3, // "1:05": numbers are 1,042 / 7 / 5 (keycap emoji digits) / 1:05 / 88
+    scoreIndex: 1, // "1:05": numbers are 1,042 / 1:05 / 88 (keycap emoji digits are skipped)
     puzzleIndex: 0,
   };
 
@@ -75,5 +88,29 @@ describe('customGame', () => {
   it('labels the rule by direction', () => {
     expect(customGame(rule).ruleLabel).toBe('Lowest score');
     expect(customGame({ ...rule, direction: 'higher' }).ruleLabel).toBe('Highest score');
+  });
+});
+
+describe('paste-and-tap helpers', () => {
+  it('drafts match text no longer than the server stores', () => {
+    expect(draftMatchText(SAMPLE)).toBe('Quordle #');
+    expect(draftMatchText(`${'Long name '.repeat(10)}1`)).toHaveLength(MAX_MATCH_TEXT - 1);
+    expect(draftMatchText('12 / 30')).toBeNull();
+  });
+
+  it('suggests a name without trailing symbols', () => {
+    expect(suggestGameName('Quordle #')).toBe('Quordle');
+    expect(suggestGameName('Daily Quordle')).toBe('Daily Quordle');
+    expect(suggestGameName('Bandle 2')).toBe('Bandle 2');
+  });
+
+  it('splits a sample into text and numbers that join back exactly', () => {
+    const pieces = splitAtNumbers(SAMPLE, findNumbers(SAMPLE));
+    expect(pieces.map((p) => p.text).join('')).toBe(SAMPLE);
+    expect(pieces.filter((p) => p.number !== undefined).map((p) => [p.number, p.text])).toEqual([
+      [0, '1,042'],
+      [1, '1:05'],
+      [2, '88'],
+    ]);
   });
 });

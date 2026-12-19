@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkNewPost } from '../data/posting';
-import { allGames } from '../data/selectors';
+import { postableGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
 import { MAX_SHARE_LENGTH, parseShare } from '../games/parseShare';
 import { canReadClipboard, readClipboardText } from '../lib/copiedResult';
@@ -49,7 +49,7 @@ export function PostScoreSheet({ initialText, copiedResult, onSetUpShareMenu, on
     };
   }, [copiedResult]);
 
-  const games = useMemo(() => allGames(state), [state]);
+  const games = useMemo(() => postableGames(state), [state]);
   const outcome = parseShare(text, games);
   const game = outcome.ok ? games.find((g) => g.id === outcome.result.gameId) : undefined;
   const check =

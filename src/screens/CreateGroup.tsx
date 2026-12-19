@@ -1,12 +1,13 @@
 import { useState } from 'react';
+import { GamePicker } from '../components/GamePicker';
 import { Chevron } from '../components/Icons';
-import { BUILTIN_GAMES } from '../games/builtins';
+import { NewGameFlow } from '../components/NewGameFlow';
+import { usePickedGames } from '../components/usePickedGames';
 import { allGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
-import { MAX_GROUP_NAME } from '../data/validation';
+import { MAX_GROUP_GAMES, MAX_GROUP_NAME } from '../data/validation';
 
 const NAME_IDEAS = ['Family', 'Work friends', 'Book Club', 'Roommates'];
-const builtinIds = new Set(BUILTIN_GAMES.map((g) => g.id));
 
 interface Props {
   onCreated: (groupId: string) => void;
@@ -16,33 +17,42 @@ interface Props {
 /** Two steps: name the group, then pick its games from the shared library. */
 export function CreateGroup({ onCreated, onCancel }: Props) {
   const state = useAppState();
-  const { createGroup } = useStoreActions();
+  const { createGroup, addCustomGame } = useStoreActions();
   const [step, setStep] = useState<'name' | 'games'>('name');
   const [name, setName] = useState('');
-  const [search, setSearch] = useState('');
-  const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showAddHint, setShowAddHint] = useState(false);
 
-  const query = search.trim().toLowerCase();
-  const matches = allGames(state).filter((g) => g.name.toLowerCase().includes(query));
-  const sections = [
-    { label: 'Built-in', games: matches.filter((g) => builtinIds.has(g.id)) },
-    { label: 'Added by other groups', games: matches.filter((g) => !builtinIds.has(g.id)) },
-  ].filter((s) => s.games.length > 0);
-
-  function toggle(id: string) {
-    setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
-  }
+  const library = allGames(state);
+  const games = usePickedGames(state, library);
 
   async function create() {
     setBusy(true);
     setError(null);
-    const created = await createGroup(name, picked);
+    // New games go into the library first, since the group doesn't exist yet. One that
+    // fails stops here and stays ticked; ones that saved become ordinary picks.
+    const ids = [...games.picked];
+    for (const [i, rule] of games.newGames.entries()) {
+      const saved = await addCustomGame(rule, null);
+      if (!saved.ok) {
+        games.setPicked(ids);
+        games.setNewGames(games.newGames.slice(i));
+        setBusy(false);
+        setError(`${rule.name}: ${saved.error}`);
+        return;
+      }
+      ids.push(saved.gameId);
+    }
+    games.setPicked(ids);
+    games.setNewGames([]);
+    const created = await createGroup(name, ids);
     setBusy(false);
     if (created.ok) onCreated(created.groupId);
     else setError(created.error);
+  }
+
+  if (games.settingUp) {
+    return <NewGameFlow {...games.newGameProps} groupName={name.trim() || null} inGroup={games.picked} />;
   }
 
   if (step === 'name') {
@@ -107,50 +117,7 @@ export function CreateGroup({ onCreated, onCancel }: Props) {
         Choose the games <b>{name.trim()}</b> plays. You can add more later.
       </p>
       <div className="screen-body">
-        <label className="field-label" htmlFor="game-search">
-          Search games
-        </label>
-        <input
-          id="game-search"
-          className="input"
-          type="search"
-          placeholder="Game name"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-
-        {sections.map((section) => (
-          <section key={section.label}>
-            <h2 className="section-label">{section.label}</h2>
-            <ul className="pick-list">
-              {section.games.map((game) => {
-                const on = picked.includes(game.id);
-                return (
-                  <li key={game.id}>
-                    <label className="pick">
-                      <input type="checkbox" checked={on} onChange={() => toggle(game.id)} />
-                      <span className="name">
-                        {game.name}
-                        <small>{game.ruleLabel}</small>
-                      </span>
-                      {on && <span className="added">Added</span>}
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-        {sections.length === 0 && <p className="hint">No saved game matches “{search.trim()}”.</p>}
-
-        <button type="button" className="textbtn" onClick={() => setShowAddHint(true)}>
-          + Add a game that isn’t listed
-        </button>
-        {showAddHint && (
-          <p className="hint">
-            Coming soon: paste a result from any game and tap its score to add it. For now, pick from the list.
-          </p>
-        )}
+        <GamePicker {...games.pickerProps} library={library} full={games.count >= MAX_GROUP_GAMES} />
 
         {error && (
           <p className="error" role="alert">
@@ -160,8 +127,8 @@ export function CreateGroup({ onCreated, onCancel }: Props) {
         <button type="button" className="primary" disabled={busy} onClick={create}>
           {busy
             ? 'Creating…'
-            : picked.length
-              ? `Create group with ${picked.length} game${picked.length === 1 ? '' : 's'}`
+            : games.count
+              ? `Create group with ${games.count} game${games.count === 1 ? '' : 's'}`
               : 'Create group'}
         </button>
       </div>

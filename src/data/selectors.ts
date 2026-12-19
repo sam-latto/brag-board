@@ -1,5 +1,6 @@
 import { BUILTIN_GAMES } from '../games/builtins';
-import { customGame } from '../games/customGame';
+import { customGame, type CustomGameRule } from '../games/customGame';
+import { parseShare } from '../games/parseShare';
 import type { GameDefinition } from '../games/types';
 import { rankResults, type Placement } from '../ranking/rank';
 import type { AppState, Group, Member, Post } from './types';
@@ -7,6 +8,36 @@ import type { AppState, Group, Member, Post } from './types';
 /** Every game the app knows: built-in ones plus those groups have added. */
 export function allGames(state: Pick<AppState, 'customGames'>): GameDefinition[] {
   return [...BUILTIN_GAMES, ...state.customGames.map(customGame)];
+}
+
+const mostSpecificFirst = (rules: CustomGameRule[]) =>
+  [...rules].sort((a, b) => b.matchText.length - a.matchText.length);
+
+/**
+ * The games a result you post is read against: built-in games first, then the
+ * custom games your groups play, the most specific match text first. Other
+ * groups' custom games are left out, so nobody can add a broadly matching game
+ * to the library and take over results meant for yours.
+ */
+export function postableGames(state: AppState): GameDefinition[] {
+  const played = new Set(myGroups(state).flatMap((g) => g.gameIds));
+  return [...BUILTIN_GAMES, ...mostSpecificFirst(state.customGames.filter((r) => played.has(r.id))).map(customGame)];
+}
+
+/**
+ * The library game a sample for a new game is already from, if any. A custom game
+ * counts only if it's at least as specific as the new one would be (its match text
+ * is as long), so a broad game someone else added can't stop a new one being set up.
+ */
+export function knownGameFor(
+  state: Pick<AppState, 'customGames'>,
+  sample: string,
+  matchText: string | null,
+): GameDefinition | undefined {
+  const specific = state.customGames.filter((r) => r.matchText.length >= (matchText?.length ?? 0));
+  const games = [...BUILTIN_GAMES, ...mostSpecificFirst(specific).map(customGame)];
+  const outcome = parseShare(sample, games);
+  return outcome.ok ? games.find((g) => g.id === outcome.result.gameId) : undefined;
 }
 
 /** A group's games, in the group's order. */

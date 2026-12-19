@@ -300,11 +300,9 @@ describe('games library', () => {
     }
     const all = [...library.map((g) => g.id), ...extra];
     const g = groups[0]!.id;
-    for (const id of all) await t.as(ana, 'insert into group_games (group_id, game_id) values ($1, $2)', [g, id]);
+    for (const id of all) await t.as(ana, 'select add_group_games($1, $2)', [g, [id]]);
     await t.admin(`insert into games (id, name, direction, kind) values ('one-more', 'One more', 'lower', 'builtin')`);
-    await expect(t.as(ana, `insert into group_games (group_id, game_id) values ($1, 'one-more')`, [g])).rejects.toThrow(
-      /up to 50 games/,
-    );
+    await expect(t.as(ana, `select add_group_games($1, array['one-more'])`, [g])).rejects.toThrow(/up to 50 games/);
   });
 
   it('games can’t be changed or deleted', async () => {

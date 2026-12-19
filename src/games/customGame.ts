@@ -17,6 +17,11 @@ export interface CustomGameRule {
   puzzleIndex: number | null;
 }
 
+/** A rule set up with paste-and-tap, before the library gives it an id. */
+export type NewCustomGame = Omit<CustomGameRule, 'id'>;
+
+export const ruleLabelFor = (direction: Direction) => (direction === 'higher' ? 'Highest score' : 'Lowest score');
+
 export interface NumberToken {
   /** The number exactly as it appears in the text. */
   text: string;
@@ -26,12 +31,15 @@ export interface NumberToken {
   start: number;
 }
 
-const MAX_TOKENS = 200;
+/** findNumbers stops after this many; the schema allows score and puzzle indexes below it. */
+export const MAX_TOKENS = 200;
 
-/** Finds the numbers in a shared result, in reading order. */
+/** Finds the numbers in a shared result, in reading order, skipping keycap emoji. */
 export function findNumbers(text: string): NumberToken[] {
   const tokens: NumberToken[] = [];
-  for (const m of text.matchAll(/\d+(?::\d{2})+|\d+(?:,\d{3})*(?:\.\d+)?/g)) {
+  // A digit that's part of a keycap emoji such as 6️⃣ (6, U+FE0F, U+20E3) isn't a number:
+  // splitting it out would break the emoji.
+  for (const m of text.matchAll(/(?<!\d)(?:\d+(?::\d{2})+|\d+(?:,\d{3})*(?:\.\d+)?)(?![\d\uFE0F\u20E3])/g)) {
     const raw = m[0];
     const value = raw.includes(':')
       ? raw.split(':').reduce((total, part) => total * 60 + Number(part), 0)
@@ -61,7 +69,7 @@ export function customGame(rule: CustomGameRule): GameDefinition {
     id: rule.id,
     name: rule.name,
     direction: rule.direction,
-    ruleLabel: rule.direction === 'higher' ? 'Highest score' : 'Lowest score',
+    ruleLabel: ruleLabelFor(rule.direction),
     // Without a puzzle number, the puzzle id is the day it was posted.
     puzzleDate: rule.puzzleIndex === null ? (puzzleId) => puzzleId : undefined,
     parse(text, today) {
@@ -81,4 +89,34 @@ export function customGame(rule: CustomGameRule): GameDefinition {
       };
     },
   };
+}
+
+/** Shortest and longest text a game is recognized by (games.match_text in the schema). */
+export const MIN_MATCH_TEXT = 2;
+export const MAX_MATCH_TEXT = 60;
+
+/** The text to recognize a game by, from a sample, cut to what the server stores. */
+export function draftMatchText(sample: string): string | null {
+  const suggested = suggestMatchText(sample);
+  return suggested && suggested.slice(0, MAX_MATCH_TEXT).trim();
+}
+
+/** A name from the match text: "Quordle #" becomes "Quordle". */
+export function suggestGameName(matchText: string): string {
+  return matchText.replace(/[^\p{L}\p{N}]+$/u, '');
+}
+
+export type SamplePiece = { text: string; number?: undefined } | { text: string; number: number };
+
+/** Splits a sample into plain text and its numbers (by index), for showing the numbers as buttons. */
+export function splitAtNumbers(sample: string, numbers: NumberToken[]): SamplePiece[] {
+  const pieces: SamplePiece[] = [];
+  let at = 0;
+  numbers.forEach((token, index) => {
+    if (token.start > at) pieces.push({ text: sample.slice(at, token.start) });
+    pieces.push({ text: token.text, number: index });
+    at = token.start + token.text.length;
+  });
+  if (at < sample.length) pieces.push({ text: sample.slice(at) });
+  return pieces;
 }

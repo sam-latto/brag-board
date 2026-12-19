@@ -43,6 +43,13 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - No arrows beside the game names on the grid (frames 1 and 2 are dropped), and no link in the Post sheet (frame 5 is dropped).
 - **2026-12-18: A tie is written with T: 1st, T2nd, T2nd, 4th.** This replaces "=2nd". The place after a tie still skips. Applies to the grid and game detail.
 
+- **2026-12-18: Any member can add games to a group that already exists.** Reference: `add-game.md`, `mockups/add-game.html`.
+  - Who: anyone in the group (frame 4). Frame 13, creator only, is dropped. (Removing people is the group creator's job; adding games isn't.)
+  - Where: a **+ Add a game** row on the group's settings page, which the "remove someone from a group" work adds. Frames 1 to 3 are replaced by that.
+  - Picking: the create-group list, with games already in the group greyed and marked "In group" (frame 4).
+  - New games by paste-and-tap (frames 5 to 8). After setting one up, you go back to the list with it ticked and marked "New", and one tap adds everything ticked (frame 9). Frame 10 is dropped. The same flow replaces "Coming soon" when creating a group.
+  - Wording: "+ Add a game", "+ Add a game that isn't listed", and "Lower is better" / "Higher is better".
+
 - **2026-12-18: The person who started a group can remove someone from it.** Reference: `remove-member.md`, `mockups/remove-member.html`. Nobody can remove the person who started the group.
   - Tapping the current group in the group menu, or its "People and invite" row (which replaces "Invite friends to …"), opens one page for the group: the invite link and code, then a **People** list. Each row shows the name with "Joined Nov 30. Last posted Dec 9." so people with the same name can be told apart, and "Started the group" under the starter. Only the starter sees **Remove**; everyone else sees "Only Maya, who started Lunch Crew, can remove people." (The layout of frames 1 and 2, on the group page instead of the Invite screen.)
   - Removing is confirmed in a panel from the bottom that names the person and says what happens, with **Remove Leo** and **Keep Leo**, and an optional "Also make a new invite link" tick (frame 6).

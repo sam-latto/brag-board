@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Add a game to a group (options)</title>
+<style>
+  /* Add a game to an existing group. See docs/design/add-game.md. Status: Proposed.
+     Tally in Slate blue, same tokens as src/styles.css. No web font is loaded here: it shows Archivo
+     if it is installed, otherwise the system font. The real app ships Archivo. */
+  .light {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f3f6; --line: #d5dae1;
+    --text: #1a2230; --muted: #5a6472; --accent: #34495e; --on-accent: #ffffff;
+    --wash: #d7e3f0; --on-wash: #1f3147; --wash-line: #34495e;
+    --mine: #f0f4f8; --mine-line: #34495e; --fail: #c0141b;
+    color-scheme: light;
+  }
+  .dark {
+    --bg: #15181c; --surface: #1c2026; --surface-2: #252a31; --line: #383e47;
+    --text: #e8edf2; --muted: #a6afbb; --accent: #b8c8da; --on-accent: #141b24;
+    --wash: #33475e; --on-wash: #e2ebf5; --wash-line: #33475e;
+    --mine: #1b2028; --mine-line: #b8c8da; --fail: #ff7b72;
+    color-scheme: dark;
+  }
+
+  /* Presentation page (not part of the design) */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: #5d6169; font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .intro { max-width: 1640px; margin: 0 auto 20px; color: #fff; }
+  .intro h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro p { margin: 0 0 6px; max-width: 860px; font-size: 14px; line-height: 1.5; color: #e7e9ed; }
+  .frames { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-size: 13px; margin: 0 0 8px; max-width: 375px; line-height: 1.4; }
+  figcaption b { font-size: 15px; display: block; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .app { width: 375px; height: 812px; overflow: hidden auto; position: relative; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text); font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px; line-height: 1.35; border-radius: 28px; scrollbar-width: none; }
+  .app a { color: inherit; text-decoration: none; }
+  svg { display: block; flex: none; }
+
+  /* Header */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; }
+  .brand { font-size: 17px; font-weight: 800; font-stretch: 75%; }
+  .me { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-weight: 800; font-size: 17px; }
+  .switcher { display: block; margin: 4px 16px 0; min-height: 44px; position: relative; }
+  .switcher .name { display: inline-flex; align-items: center; gap: 10px; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -0.01em; }
+  .switcher .count { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; color: var(--muted); }
+
+  /* Switcher menu (frame 2) */
+  .menu { position: absolute; z-index: 30; top: 104px; left: 16px; right: 16px; background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 0 0 8px 8px; padding: 4px; margin: 0; list-style: none; }
+  .menu a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 12px; border-radius: 6px; font-size: 16px; font-weight: 700; }
+  .menu a[aria-current] { background: var(--surface-2); }
+  .menu .sub { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .menu .new { border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; }
+  .menu .new, .menu .action { color: var(--accent) !important; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .menu .mark { margin-left: 8px; font-size: 12px; font-weight: 700; color: var(--on-wash); background: var(--wash); padding: 2px 6px; border-radius: 4px; text-decoration: none; display: inline-block; }
+  .dimmed { opacity: .35; }
+
+  /* Day bar */
+  .daybar { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 0; padding: 0 4px; border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); }
+  .step { width: 48px; height: 48px; display: grid; place-items: center; color: var(--text); }
+  .step[aria-disabled] { color: var(--line); }
+  .daybar .day { display: flex; align-items: baseline; gap: 8px; }
+  .daybar .day b { font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .daybar .day span { color: var(--muted); font-weight: 500; }
+
+  /* Grid */
+  .grid-wrap { overflow-x: auto; scrollbar-width: none; }
+  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  th, td { padding: 0; }
+  thead th { padding: 12px 6px 8px; min-width: 82px; font-size: 15px; font-weight: 700; font-stretch: 75%; text-align: center; vertical-align: bottom; white-space: nowrap; border-bottom: 2px solid var(--accent); }
+  thead th.you { background: var(--accent); color: var(--on-accent); border-radius: 6px 6px 0 0; }
+  thead th.corner { position: sticky; left: 0; z-index: 2; background: var(--bg); text-align: left; padding-left: 16px; color: var(--muted); font-weight: 600; font-stretch: 100%; }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; min-width: 118px; border-bottom: 1px solid var(--line); }
+  .gname { display: block; padding: 8px 8px 8px 16px; min-height: 70px; }
+  .gname .g { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .gname .rule { display: block; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  tbody td { height: 70px; min-width: 82px; text-align: center; vertical-align: middle; border-bottom: 1px solid var(--line); }
+  tbody td.you { background: var(--mine); }
+  tr.fresh th, tr.fresh td { border-bottom: 2px solid var(--accent); }
+  .c { position: relative; isolation: isolate; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; }
+  .sc { font-size: 26px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .sc small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .pl { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .pod .pl { font-weight: 700; color: var(--text); }
+  .win .c::before { content: ""; position: absolute; inset: 0 -2px; z-index: -1; background: var(--wash); transform: skewX(-8deg); border-radius: 2px; }
+  .win .c, .win .c .pl { color: var(--on-wash); }
+  .win .c small { color: inherit; opacity: .8; }
+  .dash { color: var(--muted); font-size: 17px; line-height: 1; }
+  .wait { font-size: 13px; color: var(--muted); }
+  .add { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; padding: 0 12px; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-size: 15px; font-weight: 800; }
+
+  /* Entry A: a line under the last game */
+  .addrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px; min-height: 56px; border-bottom: 1px solid var(--line); }
+  .addrow a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 700; color: var(--accent) !important; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .addrow span { font-size: 13px; color: var(--muted); }
+
+  .note { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
+  .postbar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 12px 16px 22px; background: var(--bg); border-top: 2px solid var(--accent); }
+  .post { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 8px; background: var(--wash); border: 2px solid var(--wash-line); color: var(--on-wash) !important; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .post[aria-disabled] { opacity: .45; }
+  .post-hint { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+
+  /* Screens */
+  .stop { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; }
+  .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; font-size: 16px; font-weight: 700; }
+  .steplabel { padding-right: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .title { margin: 4px 16px 0; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -0.01em; }
+  .lede { margin: 8px 16px 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+  .lede b { color: var(--text); }
+  .body { padding: 0 16px; }
+  .field { display: flex; justify-content: space-between; margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .input { display: flex; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 17px; }
+  .input.focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .input.ph { color: var(--muted); }
+  .ta { width: 100%; min-height: 150px; padding: 10px 12px; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--text); font: 15px/1.3 Archivo, system-ui, sans-serif; white-space: pre-wrap; margin: 0; }
+  .ta.ph { color: var(--muted); }
+  .rowbtns { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 2px solid var(--accent); border-radius: 6px; font-size: 15px; font-weight: 700; }
+  .textlink { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 700; color: var(--accent) !important; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .seclabel { margin: 22px 0 8px; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+
+  /* Game picker */
+  .count-line { display: flex; justify-content: space-between; margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+  .count-line b { color: var(--text); }
+  .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .pick { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+  .box { width: 22px; height: 22px; flex: none; border: 2px solid var(--muted); border-radius: 4px; display: grid; place-items: center; }
+  .pick.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .pick.on .box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .pick.in { background: var(--surface-2); border-color: var(--line); }
+  .pick.in .box { background: var(--muted); border-color: var(--muted); color: var(--bg); }
+  .pick .nm { flex: 1; font-weight: 700; }
+  .pick .nm small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
+  .pick .tag { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .pick .tag.new { color: var(--on-wash); background: var(--wash); padding: 2px 6px; border-radius: 4px; }
+  .full { margin: 12px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); background: var(--surface-2); font-size: 14px; line-height: 1.45; }
+  .full b { display: block; font-size: 15px; }
+
+  /* Paste and tap */
+  .prompt { margin: 14px 0 0; padding: 0 0 0 12px; border-left: 3px solid var(--accent); font-size: 17px; font-weight: 700; line-height: 1.3; }
+  .prompt small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .sample { margin: 10px 0 0; padding: 10px 12px; background: var(--surface-2); border-radius: 4px; font: 15px/52px Archivo, system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sample .plain { line-height: 1.3; display: inline-block; }
+  .num { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; vertical-align: middle; border: 2px solid var(--accent); border-radius: 6px; background: var(--surface); color: var(--text) !important; font-size: 20px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; }
+  .num i { font-style: normal; font-size: 12px; font-weight: 700; font-stretch: 100%; }
+  .num.score { background: var(--accent); color: var(--on-accent) !important; }
+  .num.puzzle { background: var(--wash); border-color: var(--wash-line); color: var(--on-wash) !important; }
+  .num.off { border-color: var(--line); color: var(--muted) !important; }
+  dl.picked { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 14px 0 0; font-size: 15px; }
+  dl.picked dt { color: var(--muted); }
+  dl.picked dd { margin: 0; font-weight: 700; }
+  dl.picked dd.none { color: var(--muted); font-weight: 500; }
+  .nopuzzle { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 10px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; font-weight: 700; }
+  .nopuzzle .box { width: 20px; height: 20px; }
+
+  /* Which wins */
+  .choice { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .opt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  .radio { width: 22px; height: 22px; flex: none; border: 2px solid var(--muted); border-radius: 50%; display: grid; place-items: center; }
+  .opt.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .opt.on .radio { border-color: var(--accent); }
+  .opt.on .radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .opt b { display: block; font-size: 16px; }
+  .opt small { display: block; font-size: 13px; color: var(--muted); }
+
+  /* Preview */
+  .preview { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .preview .line { padding: 10px 12px; font-size: 16px; font-weight: 700; border-bottom: 1px solid var(--line); }
+  .preview .line span { font-weight: 500; color: var(--muted); }
+  .preview table { width: 100%; }
+  .preview tbody th { position: static; }
+  .smallprint { margin: 10px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .smallprint q { color: var(--text); font-weight: 700; }
+
+  /* Messages */
+  .notice { margin: 16px 0 0; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 8px; background: var(--surface); }
+  .notice.bad { border-color: var(--fail); }
+  .notice b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .notice.bad b { color: var(--fail); }
+  .notice p { margin: 0; font-size: 15px; line-height: 1.45; }
+  .notice p + p { margin-top: 8px; }
+  .toast { margin: 10px 16px 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .toast a { font-weight: 700; color: var(--accent) !important; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
+
+  /* Invite page (frame 3) */
+  .bigbtn { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 8px; background: var(--wash); border: 2px solid var(--wash-line); color: var(--on-wash) !important; font-size: 20px; font-weight: 800; font-stretch: 75%; margin-top: 16px; }
+  .code { margin-top: 8px; padding: 14px; border-radius: 6px; background: var(--surface-2); text-align: center; font-size: 30px; font-weight: 800; font-stretch: 75%; letter-spacing: .04em; }
+  .gamelist { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .gamelist li { display: flex; justify-content: space-between; min-height: 44px; align-items: center; border-bottom: 1px solid var(--line); font-weight: 700; }
+  .gamelist li span { font-weight: 500; color: var(--muted); font-size: 13px; }
+
+  /* Wording panel */
+  .panel { width: 375px; border-radius: 20px; padding: 16px; background: var(--bg); color: var(--text); font-family: Archivo, system-ui, sans-serif; }
+  .panel h3 { margin: 0 0 4px; font-size: 20px; font-weight: 800; font-stretch: 75%; }
+  .panel p { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .panel .w { padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+  .panel .w b { display: block; font-size: 15px; }
+  .panel .w em { font-style: normal; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Add a game to a group</h1>
+  <p>Frames 1 to 3 are three places the way in could live. Frame 4 picks games from the library. Frames 5 to 7 set up a new game by pasting a result and tapping its numbers. Frames 8 and 9 are two ways to finish. Frames 10 to 12 are the cases where things don't go to plan. Frame 13 shows what people would see if only the group's creator may add games, and frame 14 lists word choices.</p>
+  <p>The sample results are made up for this mockup. Pasted text is always shown as plain text: only the numbers become buttons. Status: <b>Proposed</b>.</p>
+</div>
+
+<div class="frames">
+
+<!-- ============ 1. Entry A: under the grid ============ -->
+<figure>
+<figcaption><b>1. Way in A (Recommended): a line under the last game</b>Scrolled to the bottom of the grid. "+ Add a game" sits right where the games end, so it's found where people think about games. It's quiet ink text, not a button, so it doesn't compete with Post. It says how many games the group has.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#" aria-label="Current group: Lunch Crew. Switch group">
+    <span class="name">Lunch Crew <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+    <span class="count">5 people</span>
+  </a>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <div class="grid-wrap" tabindex="0" aria-label="Scores, scroll sideways for more people">
+    <table>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">PaintSwirl</span><span class="rule">Highest, of 300</span></a></th>
+          <td class="you"><a class="add" href="#">Play</a></td>
+          <td><span class="c"><span class="sc">143<small>/300</small></span><span class="pl">3rd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">221<small>/300</small></span><span class="pl">1st</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">198<small>/300</small></span><span class="pl">2nd</span></span></td></tr>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></a></th>
+          <td class="you pod"><span class="c"><span class="sc">365<small> km</small></span><span class="pl">3rd</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">412<small> km</small></span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="sc">290<small> km</small></span><span class="pl">4th</span></span></td>
+          <td class="win"><span class="c"><span class="sc">438<small> km</small></span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></a></th>
+          <td class="you pod"><span class="c"><span class="sc">24</span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">41</span><span class="pl">3rd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">17</span><span class="pl">1st</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="addrow"><a href="#f4">+ Add a game</a><span>7 games</span></div>
+  <p class="note">Swipe sideways for more people. Tap a game for its full board.</p>
+  <div class="postbar"><a class="post" href="#">+ Post a score</a><p class="post-hint">Paste a result or share it straight from the game</p></div>
+</div>
+</figure>
+
+<!-- ============ 2. Entry B: group menu ============ -->
+<figure>
+<figcaption><b>2. Way in B: in the group menu</b>Tap the group's name, as for switching or inviting. "Add games to Lunch Crew" sits under "Invite friends". Keeps the grid clean, but it's hidden: people may not think to look there.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#" aria-expanded="true" aria-label="Current group: Lunch Crew. Switch group">
+    <span class="name">Lunch Crew <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 11.5L9 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+    <span class="count">5 people</span>
+  </a>
+  <ul class="menu">
+    <li><a href="#" aria-current="true">Lunch Crew <span class="sub">5 people, current</span></a></li>
+    <li><a href="#">Family <span class="sub">4 people</span></a></li>
+    <li><a class="new" href="#">Invite friends to Lunch Crew</a></li>
+    <li><a class="action" href="#f4">Add games to Lunch Crew</a></li>
+    <li><a class="action" href="#">+ Create or join a group</a></li>
+  </ul>
+  <div class="dimmed" aria-hidden="true">
+    <nav class="daybar"><span class="step"></span><div class="day"><b>Today</b><span>Fri, Dec 18</span></div><span class="step"></span></nav>
+    <div style="height: 420px;"></div>
+  </div>
+  <div class="postbar"><a class="post" href="#">+ Post a score</a></div>
+</div>
+</figure>
+
+<!-- ============ 3. Entry C: the invite page grows into the group's page ============ -->
+<figure>
+<figcaption><b>3. Way in C: on the group's invite page</b>The invite page becomes the group's page: invite link and code, then the group's games with "+ Add games". Good home for future group settings, but two taps away from the grid, and "Invite" is an odd place to look for games.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="title">Lunch Crew</h1>
+  <p class="lede">5 people. Anyone with the invite link can join, so share it only with your group.</p>
+  <div class="body">
+    <a class="bigbtn" href="#">Share invite link</a>
+    <p class="seclabel">Or give them the code</p>
+    <div class="code">7KQ2-M9XD-4HPT</div>
+    <p class="seclabel">Games</p>
+    <ul class="gamelist">
+      <li>Wordle <span>Fewest guesses</span></li>
+      <li>NYT Mini <span>Fastest time</span></li>
+      <li>Krillion <span>Highest score</span></li>
+      <li>… and 4 more <span></span></li>
+    </ul>
+    <a class="textlink" href="#f4" style="margin-top: 4px;">+ Add games</a>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 4. Pick from the library ============ -->
+<figure id="f4">
+<figcaption><b>4. Pick games from the library</b>The same list as creating a group. Games already in Lunch Crew are greyed with a filled tick and "In group", and can't be unticked here. Newly ticked games say "Adding". The count shows the 50-game limit. The button names how many are being added.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="title">Add games</h1>
+  <p class="lede">Pick more games for <b>Lunch Crew</b>. Everyone in the group will see them.</p>
+  <div class="body">
+    <label class="field" for="q4">Search games</label>
+    <div class="input ph" id="q4">Game name</div>
+    <p class="count-line" aria-live="polite"><span><b>2 picked</b></span><span>7 of 50 in the group</span></p>
+
+    <p class="seclabel">Built-in</p>
+    <ul class="picks">
+      <li><div class="pick in" role="checkbox" aria-checked="true" aria-disabled="true"><span class="box"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><span class="nm">Wordle<small>Fewest guesses</small></span><span class="tag">In group</span></div></li>
+      <li><div class="pick in" role="checkbox" aria-checked="true" aria-disabled="true"><span class="box"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><span class="nm">NYT Mini<small>Fastest time</small></span><span class="tag">In group</span></div></li>
+      <li><div class="pick in" role="checkbox" aria-checked="true" aria-disabled="true"><span class="box"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><span class="nm">Krillion<small>Highest score</small></span><span class="tag">In group</span></div></li>
+      <li><div class="pick in" role="checkbox" aria-checked="true" aria-disabled="true"><span class="box"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><span class="nm">… 4 more in group<small>Closest2thePin, PaintSwirl, Farflung, Contexto</small></span></div></li>
+    </ul>
+
+    <p class="seclabel">Added by other groups</p>
+    <ul class="picks">
+      <li><div class="pick on" role="checkbox" aria-checked="true"><span class="box"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><span class="nm">Connections<small>Lowest score</small></span><span class="tag">Adding</span></div></li>
+      <li><div class="pick on" role="checkbox" aria-checked="true"><span class="box"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><span class="nm">Bandle<small>Lowest score</small></span><span class="tag">Adding</span></div></li>
+      <li><div class="pick" role="checkbox" aria-checked="false"><span class="box"></span><span class="nm">Squaredle<small>Highest score</small></span></div></li>
+    </ul>
+    <a class="textlink" href="#f5" style="margin-top: 8px;">+ Add a game that isn't listed</a>
+  </div>
+  <div class="postbar" style="margin-top: 16px;"><a class="post" href="#">Add 2 games</a></div>
+</div>
+</figure>
+
+<!-- ============ 5. New game: paste ============ -->
+<figure id="f5">
+<figcaption><b>5. New game, step 1: paste a result</b>Replaces "Coming soon" in create-group too. Play the game once, tap its Share or Copy button, then paste. The search text, if any, isn't used as the name yet: the name comes from the result in step 3.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#f4"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Games</a><span class="steplabel">Step 1 of 3</span></div>
+  <h1 class="title">Add a new game</h1>
+  <p class="lede">Play it once, tap the game's Share or Copy button, then paste the result here.</p>
+  <div class="body">
+    <label class="field" for="p5">A shared result</label>
+    <div class="ta ph" id="p5">Paste here</div>
+    <div class="rowbtns"><a class="secondary" href="#">Paste</a></div>
+    <p class="hint">Next you'll tap the number that's the score. Nothing is posted.</p>
+  </div>
+  <div class="postbar"><a class="post" href="#f6" aria-disabled="true">Next</a></div>
+</div>
+</figure>
+
+<!-- ============ 6. New game: tap the score (dark) ============ -->
+<figure id="f6">
+<figcaption><b>6. Step 2: tap the score, dark</b>The result is shown as it was pasted, with every number as a button, in reading order. Maya tapped 27: it fills with ink and says "score", and the list below says it in words too. The prompt moves on to the puzzle number.</figcaption>
+<div class="app dark">
+  <div class="stop"><a class="back" href="#f5"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Back</a><span class="steplabel">Step 2 of 3</span></div>
+  <h1 class="title">Tap the numbers</h1>
+  <div class="body">
+    <p class="prompt">Now tap the puzzle number<small>The number that changes each day, if there is one. Tap 27 again to change the score.</small></p>
+    <pre class="sample" aria-label="Your pasted result. Numbers are buttons.">Quordle #<a class="num" href="#" aria-pressed="false" aria-label="1,042, number 1 of 6">1,042</a>
+Boards <a class="num" href="#" aria-label="6, number 2 of 6">6</a> <a class="num" href="#" aria-label="7, number 3 of 6">7</a> <a class="num" href="#" aria-label="5, number 4 of 6">5</a> <a class="num" href="#" aria-label="9, number 5 of 6">9</a>
+Total <a class="num score" href="#" aria-pressed="true" aria-label="27, the score">27<i>score</i></a>
+<span class="plain">🟩🟩🟩🟩 🟩🟩🟩🟩
+🟨⬛🟩🟩 ⬛🟩🟩🟩</span>
+quordle.com</pre>
+    <dl class="picked">
+      <dt>Score</dt><dd>27</dd>
+      <dt>Puzzle number</dt><dd class="none">not picked yet</dd>
+    </dl>
+    <a class="nopuzzle" href="#"><span class="box"></span>No puzzle number: use the date</a>
+  </div>
+  <div class="postbar"><a class="post" href="#f7" aria-disabled="true">Next</a></div>
+</div>
+</figure>
+
+<!-- ============ 7. New game: puzzle number picked ============ -->
+<figure id="f7">
+<figcaption><b>7. Step 2, done: score and puzzle number</b>1,042 is the puzzle number: it gets the pale wash and the word "puzzle". The other numbers fade but can still be tapped to switch. Next is ready. "No puzzle number" would clear the puzzle pick and use the day it's posted.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#f5"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Back</a><span class="steplabel">Step 2 of 3</span></div>
+  <h1 class="title">Tap the numbers</h1>
+  <div class="body">
+    <p class="prompt">All set<small>Tap a number again to change it.</small></p>
+    <pre class="sample" aria-label="Your pasted result. Numbers are buttons.">Quordle #<a class="num puzzle" href="#" aria-pressed="true" aria-label="1,042, the puzzle number">1,042<i>puzzle</i></a>
+Boards <a class="num off" href="#">6</a> <a class="num off" href="#">7</a> <a class="num off" href="#">5</a> <a class="num off" href="#">9</a>
+Total <a class="num score" href="#" aria-pressed="true" aria-label="27, the score">27<i>score</i></a>
+<span class="plain">🟩🟩🟩🟩 🟩🟩🟩🟩
+🟨⬛🟩🟩 ⬛🟩🟩🟩</span>
+quordle.com</pre>
+    <dl class="picked">
+      <dt>Score</dt><dd>27</dd>
+      <dt>Puzzle number</dt><dd>1,042</dd>
+    </dl>
+    <a class="nopuzzle" href="#"><span class="box"></span>No puzzle number: use the date</a>
+  </div>
+  <div class="postbar"><a class="post" href="#f8">Next</a></div>
+</div>
+</figure>
+
+<!-- ============ 8. New game: name, which wins, preview ============ -->
+<figure id="f8">
+<figcaption><b>8. Step 3: name it and say which score wins</b>The name is filled in from the result's first line ("Quordle #" becomes "Quordle"). Both choices are written out; neither is pre-picked, so nobody adds a game backwards by accident. The preview shows the grid row and a sentence. The small print says what can't be undone.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#f7"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Back</a><span class="steplabel">Step 3 of 3</span></div>
+  <h1 class="title">Name and rules</h1>
+  <div class="body">
+    <label class="field" for="n8">Game name <span aria-hidden="true">7 / 40</span></label>
+    <div class="input" id="n8">Quordle</div>
+    <p class="field" style="margin-top: 16px;">Which score wins?</p>
+    <ul class="choice" role="radiogroup" aria-label="Which score wins?">
+      <li><div class="opt on" role="radio" aria-checked="true"><span class="radio"></span><span><b>Lower is better</b><small>Like guesses or seconds</small></span></div></li>
+      <li><div class="opt" role="radio" aria-checked="false"><span class="radio"></span><span><b>Higher is better</b><small>Like points</small></span></div></li>
+    </ul>
+    <p class="field" style="margin-top: 16px;">Preview</p>
+    <div class="preview">
+      <p class="line" style="margin:0;">Quordle: score 27, lower wins <span>Puzzle 1,042</span></p>
+      <table><tbody><tr>
+        <th scope="row"><span class="gname"><span class="g">Quordle</span><span class="rule">Lowest score</span></span></th>
+        <td class="win" style="border-bottom:0;"><span class="c"><span class="sc">27</span><span class="pl">1st</span></span></td>
+        <td style="border-bottom:0;"><span class="c"><span class="sc">31</span><span class="pl">2nd</span></span></td>
+      </tr></tbody></table>
+    </div>
+    <p class="smallprint">Brag Board will spot results that start with <q>Quordle #</q>. Quordle goes into the shared library, so any group can pick it, and it can't be changed later.</p>
+  </div>
+  <div class="postbar" style="margin-top: 12px;"><a class="post" href="#f9">Add Quordle</a></div>
+</div>
+</figure>
+
+<!-- ============ 9. Finish A: back to the list ============ -->
+<figure id="f9">
+<figcaption><b>9. Finish A (Recommended): back to the list, ticked</b>Quordle is at the top of the list, ticked and marked "New", next to anything already picked. One more tap adds them all. Works the same in create-group, where the group doesn't exist yet.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="title">Add games</h1>
+  <p class="lede">Pick more games for <b>Lunch Crew</b>. Everyone in the group will see them.</p>
+  <div class="body">
+    <p class="count-line" aria-live="polite" style="margin-top: 16px;"><span><b>3 picked</b></span><span>7 of 50 in the group</span></p>
+    <p class="seclabel">Just added</p>
+    <ul class="picks">
+      <li><div class="pick on" role="checkbox" aria-checked="true"><span class="box"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><span class="nm">Quordle<small>Lowest score</small></span><span class="tag new">New</span></div></li>
+    </ul>
+    <p class="seclabel">Added by other groups</p>
+    <ul class="picks">
+      <li><div class="pick on" role="checkbox" aria-checked="true"><span class="box"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><span class="nm">Connections<small>Lowest score</small></span><span class="tag">Adding</span></div></li>
+      <li><div class="pick on" role="checkbox" aria-checked="true"><span class="box"><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="3"/></svg></span><span class="nm">Bandle<small>Lowest score</small></span><span class="tag">Adding</span></div></li>
+    </ul>
+  </div>
+  <div class="postbar"><a class="post" href="#">Add 3 games</a></div>
+</div>
+</figure>
+
+<!-- ============ 10. Finish B: straight to the grid ============ -->
+<figure>
+<figcaption><b>10. Finish B: straight to the grid</b>"Add Quordle" adds it to Lunch Crew at once and goes home. Quordle is the last row; Maya's cell says "+ Add" (custom games have no link). Faster for one game, but anything ticked in the list before is lost, and create-group still needs Finish A.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#"><span class="name">Lunch Crew <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span><span class="count">5 people</span></a>
+  <p class="toast" role="status">Quordle added to Lunch Crew <a href="#">Undo</a></p>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <div class="grid-wrap">
+    <table>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></a></th>
+          <td class="you pod"><span class="c"><span class="sc">365<small> km</small></span><span class="pl">3rd</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">412<small> km</small></span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="sc">290<small> km</small></span><span class="pl">4th</span></span></td>
+          <td class="win"><span class="c"><span class="sc">438<small> km</small></span><span class="pl">1st</span></span></td></tr>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></a></th>
+          <td class="you pod"><span class="c"><span class="sc">24</span><span class="pl">2nd</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td class="pod"><span class="c"><span class="sc">41</span><span class="pl">3rd</span></span></td>
+          <td class="win"><span class="c"><span class="sc">17</span><span class="pl">1st</span></span></td></tr>
+        <tr class="fresh"><th scope="row"><a class="gname" href="#"><span class="g">Quordle</span><span class="rule">Lowest score</span></a></th>
+          <td class="you"><a class="add" href="#" aria-label="Add your Quordle score">+ Add</a></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td>
+          <td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="addrow"><a href="#f4">+ Add a game</a><span>8 games</span></div>
+  <div class="postbar"><a class="post" href="#">+ Post a score</a></div>
+</div>
+</figure>
+
+<!-- ============ 11. Can't tell the game (dark) ============ -->
+<figure>
+<figcaption><b>11. Can't add: no name before the first number, dark</b>This result starts with "27", so there's nothing to recognise it by. Said plainly, with what to try. Next stays off. The pasted text stays so it can be fixed or replaced.</figcaption>
+<div class="app dark">
+  <div class="stop"><a class="back" href="#f4"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Games</a><span class="steplabel">Step 1 of 3</span></div>
+  <h1 class="title">Add a new game</h1>
+  <div class="body">
+    <label class="field" for="p11">A shared result</label>
+    <pre class="ta" id="p11">27 guesses today!
+🟩🟩🟩🟩 🟩🟩🟩🟩
+🟨⬛🟩🟩 ⬛🟩🟩🟩</pre>
+    <div class="rowbtns"><a class="secondary" href="#">Paste again</a><a class="secondary" href="#">Clear</a></div>
+    <div class="notice bad" role="alert">
+      <b>This game can't be added</b>
+      <p>Brag Board recognises a game by the words at the start of its result, before any number. This one starts with a number, so there's nothing to go on.</p>
+      <p>Try copying it again from the game's Share button. If it always starts with a number, this game can't be added for now.</p>
+    </div>
+  </div>
+  <div class="postbar"><a class="post" href="#" aria-disabled="true">Next</a></div>
+</div>
+</figure>
+
+<!-- ============ 12. Already in the library ============ -->
+<figure>
+<figcaption><b>12. It's a game Brag Board already knows</b>Before step 2, the paste is checked against every library game. This is Wordle, so there's nothing to set up: one button adds it (or says it's already in the group). Stops duplicate Wordles from piling up in the library.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#f4"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Games</a><span class="steplabel">Step 1 of 3</span></div>
+  <h1 class="title">Add a new game</h1>
+  <div class="body">
+    <label class="field" for="p12">A shared result</label>
+    <pre class="ta" id="p12">Wordle 1,642 4/6
+
+⬛⬛🟨⬛⬛
+🟨🟩⬛⬛⬛
+⬛🟩🟩🟩⬛
+🟩🟩🟩🟩🟩</pre>
+    <div class="notice" role="status">
+      <b>That's Wordle</b>
+      <p>Brag Board already knows it, and it's already in Lunch Crew. There's nothing to set up.</p>
+    </div>
+    <div class="rowbtns"><a class="secondary" href="#f4">Back to games</a><a class="secondary" href="#">Paste a different game</a></div>
+    <p class="hint">If Wordle weren't in the group yet, the button would say "Add Wordle to Lunch Crew".</p>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 13. Who may add: only the creator ============ -->
+<figure>
+<figcaption><b>13. If only the group's creator may add games</b>What Jonas sees when Sam made the group. He can see the games, but the list and "+ Add" are replaced by one line. Groups have no creator today, so this needs a new rule (and a plan for when Sam leaves). Not recommended.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="title">Games</h1>
+  <p class="lede"><b>Lunch Crew</b> plays 7 games.</p>
+  <div class="body">
+    <div class="full"><b>Only Sam can add games</b>Sam made Lunch Crew. Ask Sam if you'd like a game added.</div>
+    <p class="seclabel">In the group</p>
+    <ul class="gamelist">
+      <li>Wordle <span>Fewest guesses</span></li>
+      <li>NYT Mini <span>Fastest time</span></li>
+      <li>Krillion <span>Highest score</span></li>
+      <li>Closest2thePin <span>Highest, of 300</span></li>
+      <li>PaintSwirl <span>Highest, of 300</span></li>
+      <li>Farflung <span>Highest, of 500 km</span></li>
+      <li>Contexto <span>Fewest guesses</span></li>
+    </ul>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 14. Group full + wording choices ============ -->
+<figure>
+<figcaption><b>14. The 50-game limit, and word choices</b>Top: what the list says when a group has 50 games. Below: the words to choose between.</figcaption>
+<div class="panel light">
+  <h3>When the group is full</h3>
+  <p>Shown at the top of the list. Every unticked game is greyed out and can't be ticked.</p>
+  <div class="full" style="margin: 0 0 14px;"><b>Lunch Crew has 50 games</b>That's the most a group can have. New games can't be added.</div>
+
+  <h3>Words to choose</h3>
+  <p>Option 1 in each is recommended and is what the frames use.</p>
+  <div class="w"><b>The way in (frame 1)</b>1. "+ Add a game" <em>(matches "+ Post a score")</em><br>2. "+ Add games" <em>(hints you can pick several)</em><br>3. "Edit games" <em>(suggests removing too, which isn't designed yet)</em></div>
+  <div class="w"><b>Which score wins (frame 8)</b>1. "Lower is better" / "Higher is better"<br>2. "Lowest wins" / "Highest wins"<br>3. "Fewer is better" / "More is better"</div>
+  <div class="w"><b>The rule line in the grid (frames 9, 10)</b>1. "Lowest score" / "Highest score" <em>(what the app says now)</em><br>2. "Lowest wins" / "Highest wins"</div>
+  <div class="w"><b>New-game button (frame 4)</b>1. "+ Add a game that isn't listed"<br>2. "+ Set up a new game"</div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>
