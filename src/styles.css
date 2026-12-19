@@ -141,15 +141,32 @@ textarea {
 .switcher[open] summary .chevron {
   transform: rotate(180deg);
 }
+/* Under the group name: how many people, and the button to the group's settings. */
+.group-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .count {
-  flex-basis: 100%;
-  margin-top: 4px;
   font-size: 15px;
   font-weight: 500;
-  font-stretch: 100%;
-  letter-spacing: 0;
   line-height: 1.35;
   color: var(--muted);
+}
+.group-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-right: -2px;
+  padding: 0 2px 0 8px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
 }
 .menu {
   position: absolute;
@@ -193,9 +210,6 @@ textarea {
   border-top: 1px solid var(--line);
   border-radius: 0;
   margin-top: 4px;
-}
-.menu .new,
-.menu .action {
   color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -1499,6 +1513,31 @@ fieldset.opts legend {
 }
 .settings-row .chevron {
   color: var(--muted);
+}
+.settings-row .go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+.settings-row .go .chevron {
+  color: inherit;
+}
+
+/* Group settings: the games line, and leaving at the bottom. */
+.group-games {
+  margin: 0 0 4px;
+  line-height: 1.4;
+}
+.leave-group {
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.leave-group p {
+  margin: 0;
 }
 
 /* The group page's people list, and the sheet that confirms removing someone. */

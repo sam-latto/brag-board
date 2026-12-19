@@ -51,7 +51,7 @@ function renderGrid(
         onGroupChange={noop}
         onOpenGame={opts.onOpenGame ?? noop}
         onOpenProfile={noop}
-        onInvite={noop}
+        onOpenGroupSettings={noop}
         onCreateOrJoin={noop}
         onPost={opts.onPost ?? noop}
       />

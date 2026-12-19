@@ -51,12 +51,18 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - Wording: "+ Add a game", "+ Add a game that isn't listed", and "Lower is better" / "Higher is better".
 
 - **2026-12-18: The person who started a group can remove someone from it.** Reference: `remove-member.md`, `mockups/remove-member.html`. Nobody can remove the person who started the group.
-  - Tapping the current group in the group menu, or its "People and invite" row (which replaces "Invite friends to …"), opens one page for the group: the invite link and code, then a **People** list. Each row shows the name with "Joined Nov 30. Last posted Dec 9." so people with the same name can be told apart, and "Started the group" under the starter. Only the starter sees **Remove**; everyone else sees "Only Maya, who started Lunch Crew, can remove people." (The layout of frames 1 and 2, on the group page instead of the Invite screen.)
+  - Tapping the current group in the group menu, or its "People and invite" row (which replaces "Invite friends to …"), opens one page for the group: the invite link and code, then a **People** list. Each row shows the name with "Joined Nov 30. Last posted Dec 9." so people with the same name can be told apart, and "Started the group" under the starter. Only the starter sees **Remove**; everyone else sees "Only Maya, who started Lunch Crew, can remove people." (The layout of frames 1 and 2, on the group page instead of the Invite screen.) The way in was replaced on 2026-12-18 by the Group settings button: see the entry below.
   - Removing is confirmed in a panel from the bottom that names the person and says what happens, with **Remove Leo** and **Keep Leo**, and an optional "Also make a new invite link" tick (frame 6).
   - The removed person's scores leave that group's board, today and past days. They stay theirs and still show in their other groups (frame 9). No grey "removed" column (frame 12 is dropped).
   - A removed person can't rejoin with the link or code unless the starter taps **Let back in** under a "Removed" list on the group page (frames 8, 11).
   - The removed person isn't told: the group just disappears from their menu (frame 10 is dropped). Everyone else sees no message either.
   - Left for later: if the person who started the group leaves, nobody can remove people, and anyone they removed stays out unless the starter rejoins (which gives them back the power to remove).
+
+- **2026-12-18: Switching groups and reaching a group's settings are two separate controls (option A).** Reference: `group-nav.md`, `mockups/group-nav.html` (frames A1, A3, A4). This replaces the 2026-12-18 rule that tapping the current group in the menu, or "People and invite", opens the group page.
+  - Tapping the group name only switches groups. It opens a dropdown under the name, as today (not the bottom sheet in frame A2), listing your groups and "+ Create or join a group". Tapping the current group just closes the menu.
+  - A "Group settings" button with a small gear sits on the "5 people" line under the group name. The button and the page it opens are both called "Group settings". The page holds the invite, the people, the games with "+ Add a game", and leaving the group.
+  - The "M" profile tile stays as it is and opens your profile.
+  - "Leave" moves from the profile to the bottom of each group's settings page. The profile is only about you: each row under My groups opens that group's settings, and its separate "Invite" and "Leave" links go.
 
 ## Waiting on the user
 

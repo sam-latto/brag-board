@@ -1,13 +1,13 @@
-import { useState } from 'react';
 import { Chevron } from '../components/Icons';
 import { groupGames, myGroups } from '../data/selectors';
-import { useAppState, useStoreActions } from '../data/store';
+import { useAppState } from '../data/store';
+import { plural } from '../lib/plural';
 
 interface Props {
   backLabel: string;
   onBack: () => void;
   onEditName: () => void;
-  onInvite: (groupId: string) => void;
+  onOpenGroupSettings: (groupId: string) => void;
   onCreateOrJoin: () => void;
   /** iPhone only, when the Shortcut is available. */
   onShareMenu?: () => void;
@@ -15,30 +15,18 @@ interface Props {
   shareMenuSetUp?: boolean;
 }
 
-/** Display name, and groups to invite friends to or leave. */
+/** Your display name, your groups (each opens its settings), and posting. */
 export function Profile({
   backLabel,
   onBack,
   onEditName,
-  onInvite,
+  onOpenGroupSettings,
   onCreateOrJoin,
   onShareMenu,
   shareMenuSetUp = false,
 }: Props) {
   const state = useAppState();
-  const { leaveGroup } = useStoreActions();
   const me = state.members.find((m) => m.id === state.currentMemberId);
-  const [confirmLeave, setConfirmLeave] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState(false);
-
-  async function leave(groupId: string) {
-    setLeaving(true);
-    const left = await leaveGroup(groupId);
-    setLeaving(false);
-    setConfirmLeave(null);
-    setError(left.ok ? null : left.error);
-  }
 
   return (
     <main className="app screen">
@@ -62,53 +50,31 @@ export function Profile({
 
         <h2 className="section-label">My groups</h2>
         <ul className="list">
-          {myGroups(state).map((group) => {
-            const lastOne = group.memberIds.length === 1;
-            return (
-              <li key={group.id}>
+          {myGroups(state).map((group) => (
+            <li key={group.id}>
+              <button
+                type="button"
+                className="settings-row"
+                aria-label={`${group.name} group settings`}
+                onClick={() => onOpenGroupSettings(group.id)}
+              >
                 <span className="name">
                   {group.name}
                   <small>
-                    {group.memberIds.length} {group.memberIds.length === 1 ? 'person' : 'people'},{' '}
+                    {plural(group.memberIds.length, 'person', 'people')},{' '}
                     {plural(groupGames(state, group).length, 'game')}
                   </small>
                 </span>
-                {confirmLeave === group.id ? (
-                  <span>
-                    <button type="button" className="textbtn danger" disabled={leaving} onClick={() => leave(group.id)}>
-                      {lastOne ? 'Leave (you’re the last one)' : 'Yes, leave'}
-                    </button>{' '}
-                    <button type="button" className="textbtn" onClick={() => setConfirmLeave(null)}>
-                      Keep
-                    </button>
-                  </span>
-                ) : (
-                  <span>
-                    <button type="button" className="textbtn" onClick={() => onInvite(group.id)}>
-                      Invite
-                    </button>{' '}
-                    <button
-                      type="button"
-                      className="textbtn"
-                      aria-label={`Leave ${group.name}`}
-                      onClick={() => setConfirmLeave(group.id)}
-                    >
-                      Leave
-                    </button>
-                  </span>
-                )}
-              </li>
-            );
-          })}
+                <span className="go">
+                  Group settings <Chevron dir="right" size={14} />
+                </span>
+              </button>
+            </li>
+          ))}
         </ul>
         <button type="button" className="textbtn" onClick={onCreateOrJoin}>
           + Create or join a group
         </button>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
 
         {onShareMenu && (
           <>
@@ -136,5 +102,3 @@ export function Profile({
     </main>
   );
 }
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;

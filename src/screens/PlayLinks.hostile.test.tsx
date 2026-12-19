@@ -51,7 +51,7 @@ describe('hostile game links never render', () => {
           onGroupChange={noop}
           onOpenGame={noop}
           onOpenProfile={noop}
-          onInvite={noop}
+          onOpenGroupSettings={noop}
           onCreateOrJoin={noop}
           onPost={noop}
         />

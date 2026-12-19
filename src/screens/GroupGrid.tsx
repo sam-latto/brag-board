@@ -1,5 +1,6 @@
 import { DayBar } from '../components/DayBar';
 import { GroupSwitcher } from '../components/GroupSwitcher';
+import { GearIcon } from '../components/Icons';
 import { PlayLink } from '../components/PlayLink';
 import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
 import { gameBoard, groupGames, groupMembers, myGroups } from '../data/selectors';
@@ -8,6 +9,7 @@ import type { Group } from '../data/types';
 import { gameLink } from '../games/links';
 import type { GameDefinition } from '../games/types';
 import { shortDate } from '../lib/dates';
+import { plural } from '../lib/plural';
 
 /** The first letter of a member's name, shown on the profile button. */
 const initial = (name: string) => name.slice(0, 1).toUpperCase();
@@ -47,7 +49,7 @@ interface Props {
   onGroupChange: (groupId: string) => void;
   onOpenGame: (gameId: string) => void;
   onOpenProfile: () => void;
-  onInvite: () => void;
+  onOpenGroupSettings: () => void;
   onCreateOrJoin: () => void;
   onPost: () => void;
 }
@@ -61,7 +63,7 @@ export function GroupGrid({
   onGroupChange,
   onOpenGame,
   onOpenProfile,
-  onInvite,
+  onOpenGroupSettings,
   onCreateOrJoin,
   onPost,
 }: Props) {
@@ -83,9 +85,15 @@ export function GroupGrid({
           groups={myGroups(state)}
           current={group}
           onSelect={onGroupChange}
-          onOpenGroupPage={onInvite}
           onCreateOrJoin={onCreateOrJoin}
         />
+        <div className="group-meta">
+          <span className="count">{plural(group.memberIds.length, 'person', 'people')}</span>
+          <button type="button" className="group-settings" onClick={onOpenGroupSettings}>
+            <GearIcon />
+            Group settings
+          </button>
+        </div>
       </header>
 
       <DayBar day={day} today={today} onChange={onDayChange} />

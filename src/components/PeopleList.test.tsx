@@ -9,7 +9,7 @@ import { sampleState } from '../data/sampleData';
 import { StoreProvider, useAppState } from '../data/store';
 import type { AppState } from '../data/types';
 import { localDay } from '../lib/dates';
-import { Invite } from '../screens/Invite';
+import { GroupSettings } from '../screens/GroupSettings';
 
 vi.mock('../data/supabaseClient', () => ({ supabase: null }));
 
@@ -25,7 +25,7 @@ const click = async (el: HTMLElement) => {
 /** The group page, reading the group from the store so it updates after changes. */
 function GroupPage({ groupId }: { groupId: string }) {
   const group = useAppState().groups.find((g) => g.id === groupId);
-  return group ? <Invite group={group} onDone={() => {}} /> : <p>Gone</p>;
+  return group ? <GroupSettings group={group} onDone={() => {}} onLeft={() => {}} /> : <p>Gone</p>;
 }
 
 async function renderPage(groupId: string, state: AppState = sampleState(TODAY)) {
@@ -171,9 +171,8 @@ describe('in the app', () => {
     );
     const headers = () => screen.getAllByRole('columnheader').map((h) => h.textContent ?? '');
     expect(headers().some((h) => h.includes('Jonas'))).toBe(true);
-    // Tapping the current group in the menu opens its page.
-    await click(screen.getByRole('button', { name: /^Lunch Crew/ }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Invite to Lunch Crew');
+    await click(screen.getByRole('button', { name: 'Group settings' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Group settings');
     await removeVia('Jonas');
     await click(screen.getByRole('button', { name: 'Lunch Crew' }));
     expect(screen.getByRole('table')).toBeInTheDocument();
@@ -190,8 +189,9 @@ describe('in the app', () => {
       </AuthProvider>,
     );
     await click(screen.getByRole('button', { name: /^Family/ }));
-    await click(screen.getByRole('button', { name: 'People and invite' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Invite to Family');
+    await click(screen.getByRole('button', { name: 'Group settings' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Group settings');
+    expect(screen.getByText('Family. Started by Rosa.')).toBeInTheDocument();
     expect(removeButtons()).toEqual([]);
     expect(screen.getByText('Only Rosa, who started Family, can remove people.')).toBeInTheDocument();
   });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Chevron } from '../components/Icons';
 import { useStoreActions, type GroupPreview } from '../data/store';
 import { WRONG_INVITE_CODE } from '../data/validation';
+import { plural } from '../lib/plural';
 
 interface Props {
   /** From an invite link, if the person opened one. */
@@ -55,9 +56,7 @@ export function JoinGroup({ initialCode = '', myGroupIds, onJoined, onCancel }: 
         <div className="screen-body">
           <div className="group-card">
             <b>{preview.name}</b>
-            <span>
-              {preview.memberCount} {preview.memberCount === 1 ? 'person' : 'people'}
-            </span>
+            <span>{plural(preview.memberCount, 'person', 'people')}</span>
           </div>
           {alreadyIn ? (
             <>

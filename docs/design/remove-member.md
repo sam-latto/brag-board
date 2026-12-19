@@ -1,6 +1,6 @@
 # Remove someone from a group
 
-Status: **Confirmed 2026-12-18** (see `decisions.md`): a group page from the group menu with people and invite, a confirm sheet, scores leave the board, removed people kept out unless let back in, and no note to the removed person.
+Status: **Confirmed 2026-12-18** (see `decisions.md`): a group page with people and invite (since 2026-12-18 it's the Group settings page, opened from its own button: see `group-nav.md`), a confirm sheet, scores leave the board, removed people kept out unless let back in, and no note to the removed person.
 
 Mockup: `mockups/remove-member.html` (12 frames, Tally in Slate blue, light and dark).
 

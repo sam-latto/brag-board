@@ -43,7 +43,7 @@ function renderGrid(state: AppState) {
         onGroupChange={noop}
         onOpenGame={noop}
         onOpenProfile={noop}
-        onInvite={noop}
+        onOpenGroupSettings={noop}
         onCreateOrJoin={noop}
         onPost={noop}
       />

@@ -1,17 +1,17 @@
 import { useRef } from 'react';
 import { Chevron } from './Icons';
 import type { Group } from '../data/types';
+import { plural } from '../lib/plural';
 
 interface Props {
   groups: Group[];
   current: Group;
   onSelect: (groupId: string) => void;
-  /** Opens the current group's page: its people and the invite. */
-  onOpenGroupPage: () => void;
   onCreateOrJoin: () => void;
 }
 
-export function GroupSwitcher({ groups, current, onSelect, onOpenGroupPage, onCreateOrJoin }: Props) {
+/** The group name, which opens a menu that only switches groups (or makes or joins one). */
+export function GroupSwitcher({ groups, current, onSelect, onCreateOrJoin }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
 
   function close() {
@@ -20,46 +20,34 @@ export function GroupSwitcher({ groups, current, onSelect, onOpenGroupPage, onCr
 
   return (
     <details className="switcher" ref={details}>
-      <summary aria-label={`Current group: ${current.name}. Switch group`}>
+      <summary aria-label={`Switch group. Showing ${current.name}`}>
         {current.name} <Chevron dir="down" size={18} />
-        <span className="count">{current.memberIds.length} people</span>
       </summary>
       <ul className="menu">
-        {groups.map((group) => (
-          <li key={group.id}>
-            <button
-              type="button"
-              aria-current={group.id === current.id}
-              onClick={() => {
-                close();
-                // The current group opens its page: its people and the invite.
-                if (group.id === current.id) onOpenGroupPage();
-                else onSelect(group.id);
-              }}
-            >
-              {group.name}
-              <span className="sub">
-                {group.memberIds.length} people{group.id === current.id && ', current'}
-              </span>
-            </button>
-          </li>
-        ))}
+        {groups.map((group) => {
+          const isCurrent = group.id === current.id;
+          return (
+            <li key={group.id}>
+              <button
+                type="button"
+                aria-current={isCurrent}
+                onClick={() => {
+                  close();
+                  if (!isCurrent) onSelect(group.id);
+                }}
+              >
+                {group.name}
+                <span className="sub">
+                  {isCurrent ? '✓ Showing now' : plural(group.memberIds.length, 'person', 'people')}
+                </span>
+              </button>
+            </li>
+          );
+        })}
         <li>
           <button
             type="button"
             className="new"
-            onClick={() => {
-              close();
-              onOpenGroupPage();
-            }}
-          >
-            People and invite
-          </button>
-        </li>
-        <li>
-          <button
-            type="button"
-            className="action"
             onClick={() => {
               close();
               onCreateOrJoin();

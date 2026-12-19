@@ -11,7 +11,7 @@ import { CreateGroup } from './screens/CreateGroup';
 import { DisplayName } from './screens/DisplayName';
 import { GameDetail } from './screens/GameDetail';
 import { GroupGrid } from './screens/GroupGrid';
-import { Invite } from './screens/Invite';
+import { GroupSettings } from './screens/GroupSettings';
 import { JoinGroup } from './screens/JoinGroup';
 import { Profile } from './screens/Profile';
 import { ShareMenuSetup } from './screens/ShareMenuSetup';
@@ -23,7 +23,7 @@ type View =
   | { screen: 'choose' }
   | { screen: 'create' }
   | { screen: 'join'; code?: string }
-  | { screen: 'invite'; groupId: string; justCreated?: boolean }
+  | { screen: 'group-settings'; groupId: string; justCreated?: boolean }
   | { screen: 'profile' }
   | { screen: 'edit-name' }
   | { screen: 'share-menu' }
@@ -103,7 +103,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           onCancel={() => setView({ screen: 'choose' })}
           onCreated={(id) => {
             setGroupId(id);
-            setView({ screen: 'invite', groupId: id, justCreated: true });
+            setView({ screen: 'group-settings', groupId: id, justCreated: true });
           }}
         />
       );
@@ -116,15 +116,16 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           onCancel={toGrid}
         />
       );
-    case 'invite': {
-      const inviteGroup = view.screen === 'invite' && groups.find((g) => g.id === view.groupId);
-      if (!inviteGroup) break;
+    case 'group-settings': {
+      const settingsGroup = view.screen === 'group-settings' && groups.find((g) => g.id === view.groupId);
+      if (!settingsGroup) break;
       return (
-        <Invite
-          group={inviteGroup}
+        <GroupSettings
+          group={settingsGroup}
           justCreated={view.justCreated}
-          onDone={() => openGroup(inviteGroup.id)}
-          onAddGames={() => setView({ screen: 'add-games', groupId: inviteGroup.id })}
+          onDone={() => openGroup(settingsGroup.id)}
+          onAddGames={() => setView({ screen: 'add-games', groupId: settingsGroup.id })}
+          onLeft={toGrid}
         />
       );
     }
@@ -134,7 +135,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           backLabel={group?.name ?? 'Back'}
           onBack={toGrid}
           onEditName={() => setView({ screen: 'edit-name' })}
-          onInvite={(id) => setView({ screen: 'invite', groupId: id })}
+          onOpenGroupSettings={(id) => setView({ screen: 'group-settings', groupId: id })}
           onCreateOrJoin={() => setView({ screen: 'choose' })}
           onShareMenu={offersShareMenu ? () => setView({ screen: 'share-menu' }) : undefined}
           shareMenuSetUp={hasPostingKey}
@@ -147,7 +148,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
         <AddGames
           groupId={addTo.id}
           onDone={() => openGroup(addTo.id)}
-          onCancel={() => setView({ screen: 'invite', groupId: addTo.id })}
+          onCancel={() => setView({ screen: 'group-settings', groupId: addTo.id })}
         />
       );
     }
@@ -197,7 +198,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           onGroupChange={openGroup}
           onOpenGame={(gameId) => setView({ screen: 'game', gameId })}
           onOpenProfile={() => setView({ screen: 'profile' })}
-          onInvite={() => setView({ screen: 'invite', groupId: group.id })}
+          onOpenGroupSettings={() => setView({ screen: 'group-settings', groupId: group.id })}
           onCreateOrJoin={() => setView({ screen: 'choose' })}
           onPost={startPost}
         />

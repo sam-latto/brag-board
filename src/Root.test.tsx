@@ -292,25 +292,79 @@ describe('creating a group', () => {
   });
 });
 
-describe('invite', () => {
-  it('shows the group’s code, from the group menu', async () => {
+describe('group settings', () => {
+  const openSettings = () => click(screen.getByRole('button', { name: 'Group settings' }));
+
+  it('opens from its own button, not the group menu, and shows the code', async () => {
     renderApp();
-    await click(screen.getByRole('button', { name: 'People and invite' }));
-    expect(heading()).toHaveTextContent('Invite to Lunch Crew');
+    const menu = screen.getByLabelText('Switch group. Showing Lunch Crew').closest('details');
+    expect(menu?.textContent).not.toContain('Invite');
+    await openSettings();
+    expect(heading()).toHaveTextContent('Group settings');
+    expect(screen.getByText('Lunch Crew. You started it.')).toBeInTheDocument();
     expect(screen.getByText('7KQ2-M9XD-4HPT')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
     await click(screen.getByRole('button', { name: 'Lunch Crew' }));
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
+  it('tapping the current group in the menu only closes it', async () => {
+    renderApp();
+    await click(screen.getByRole('button', { name: /^Lunch Crew/ }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByText('Group settings', { selector: 'h1' })).not.toBeInTheDocument();
+  });
+
   it('copies a link that opens Join with the same code', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderApp();
-    await click(screen.getByRole('button', { name: 'People and invite' }));
+    await openSettings();
     await click(screen.getByRole('button', { name: 'Copy link' }));
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/?join=7KQ2-M9XD-4HPT`);
     expect(screen.getByRole('button', { name: 'Link copied' })).toBeInTheDocument();
+  });
+
+  it('leaving asks first; Keep cancels', async () => {
+    renderApp();
+    await openSettings();
+    await click(screen.getByRole('button', { name: 'Leave Lunch Crew' }));
+    expect(screen.getByRole('button', { name: 'Yes, leave' })).toBeInTheDocument();
+    await click(screen.getByRole('button', { name: 'Keep' }));
+    expect(screen.queryByRole('button', { name: 'Yes, leave' })).not.toBeInTheDocument();
+  });
+
+  it('leaving the group I’m looking at switches to my other group', async () => {
+    renderApp();
+    await openSettings();
+    await click(screen.getByRole('button', { name: 'Leave Lunch Crew' }));
+    await click(screen.getByRole('button', { name: 'Yes, leave' }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByLabelText('Switch group. Showing Family')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Lunch Crew/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(1 + 3); // Family's games
+    expect(columnHeaders().some((h) => h.includes('Jonas'))).toBe(false);
+  });
+
+  it('leaving my last group shows Welcome', async () => {
+    renderApp();
+    for (let i = 0; i < 2; i++) {
+      await openSettings();
+      await click(screen.getByRole('button', { name: /^Leave / }));
+      await click(screen.getByRole('button', { name: 'Yes, leave' }));
+    }
+    expect(heading()).toHaveTextContent('Welcome!');
+  });
+
+  it('warns when I’m the last person in a group', async () => {
+    const s = sampleState(TODAY);
+    renderApp({
+      ...s,
+      groups: s.groups.map((g) => (g.id === 'lunch-crew' ? { ...g, memberIds: ['maya'] } : g)),
+    });
+    await openSettings();
+    await click(screen.getByRole('button', { name: 'Leave Lunch Crew' }));
+    expect(screen.getByRole('button', { name: 'Leave (you’re the last one)' })).toBeInTheDocument();
   });
 });
 
@@ -322,57 +376,16 @@ describe('profile', () => {
   }
   const groupList = () => within(screen.getByRole('list')).getAllByRole('listitem');
 
-  it('lists my groups, and leaving asks first; Keep cancels', async () => {
+  it('lists my groups, each opening its group settings, with no Leave', async () => {
     await openProfile();
     expect(groupList().map((li) => li.textContent)).toEqual([
       expect.stringContaining('Lunch Crew'),
       expect.stringContaining('Family'),
     ]);
-    await click(screen.getByRole('button', { name: 'Leave Family' }));
-    expect(screen.getByRole('button', { name: 'Yes, leave' })).toBeInTheDocument();
-    await click(screen.getByRole('button', { name: 'Keep' }));
-    expect(screen.queryByRole('button', { name: 'Yes, leave' })).not.toBeInTheDocument();
-    expect(groupList()).toHaveLength(2);
-  });
-
-  it('confirming leaves the group, and it’s gone from the grid’s group menu', async () => {
-    await openProfile();
-    await click(screen.getByRole('button', { name: 'Leave Family' }));
-    await click(screen.getByRole('button', { name: 'Yes, leave' }));
-    expect(groupList()).toHaveLength(1);
-    expect(groupList()[0]).toHaveTextContent('Lunch Crew');
-    await click(screen.getByRole('button', { name: 'Lunch Crew' }));
-    expect(screen.queryByRole('button', { name: /^Family/ })).not.toBeInTheDocument();
-  });
-
-  it('leaving the group I’m looking at switches to my other group', async () => {
-    await openProfile();
-    await click(screen.getByRole('button', { name: 'Leave Lunch Crew' }));
-    await click(screen.getByRole('button', { name: 'Yes, leave' }));
-    await click(screen.getByRole('button', { name: 'Family' }));
-    expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(1 + 3); // Family's games
-    expect(columnHeaders().some((h) => h.includes('Jonas'))).toBe(false);
-  });
-
-  it('leaving my last group shows Welcome', async () => {
-    await openProfile();
-    for (const name of ['Lunch Crew', 'Family']) {
-      await click(screen.getByRole('button', { name: `Leave ${name}` }));
-      await click(screen.getByRole('button', { name: 'Yes, leave' }));
-    }
-    await click(screen.getByRole('button', { name: 'Back' }));
-    expect(heading()).toHaveTextContent('Welcome!');
-  });
-
-  it('warns when I’m the last person in a group', async () => {
-    const s = sampleState(TODAY);
-    await openProfile({
-      ...s,
-      groups: s.groups.map((g) => (g.id === 'family' ? { ...g, memberIds: ['maya'] } : g)),
-    });
-    await click(screen.getByRole('button', { name: 'Leave Family' }));
-    expect(screen.getByRole('button', { name: 'Leave (you’re the last one)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Leave/ })).not.toBeInTheDocument();
+    await click(screen.getByRole('button', { name: 'Family group settings' }));
+    expect(heading()).toHaveTextContent('Group settings');
+    expect(screen.getByText('Family. Started by Rosa.')).toBeInTheDocument();
   });
 
   it('edits my display name', async () => {

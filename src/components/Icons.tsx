@@ -15,6 +15,16 @@ export function Chevron({ dir, size = 16 }: { dir: keyof typeof PATHS; size?: nu
   );
 }
 
+/** The small gear beside "Group settings". Decorative: the button carries the words. */
+export function GearIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="2.6 3.37" />
+      <circle cx="10" cy="10" r="5" fill="none" stroke="currentColor" strokeWidth="2.6" />
+    </svg>
+  );
+}
+
 /** The "X" on the post sheet's close button. Decorative: the button has its own label. */
 export function CloseIcon({ size = 18 }: { size?: number }) {
   return (
