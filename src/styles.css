@@ -1,6 +1,6 @@
 /* Tally, in Slate blue. See docs/design/restyle.md (direction 3) and docs/design/decisions.md.
    Layout and type: docs/design/mockups/restyle-3-tally.html. Colours: mockups/restyle-3-tally-soft.html (Slate blue).
-   --ink is the structure colour (heavy rules, your name tab, "Play" / "+ Add", links); --wash marks each game's winner
+   --ink is the structure colour (heavy rules, your name tab, "Play" / "Post", links); --wash marks each game's winner
    and fills the Post button. Only the winner is marked: every place is also written out. */
 @import '@fontsource-variable/archivo/wdth.css';
 
@@ -97,6 +97,21 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+/* "+ Post" on the top line, beside your tile: the one filled button on the board. */
+.post-top {
+  margin-left: auto;
+  min-width: 76px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 6px;
+  border: 2px solid var(--wash-line);
+  background: var(--wash);
+  color: var(--on-wash);
+  font-size: 18px;
+  font-weight: 800;
+  font-stretch: 75%;
+  cursor: pointer;
 }
 .brand {
   font-size: 17px;
@@ -414,7 +429,7 @@ textarea {
   font-size: 13px;
   color: var(--muted);
 }
-/* Your empty cell for today: the "Play" link or the "+ Add" button. Keep it working for both. */
+/* Your empty cell for today: the "Play" link or the "Post" button. Keep it working for both. */
 .add {
   display: inline-flex;
   align-items: center;
@@ -437,15 +452,6 @@ textarea {
   color: var(--muted);
   padding: 12px 16px 0;
   margin: 0;
-}
-.postbar {
-  position: sticky;
-  bottom: 0;
-  z-index: 10;
-  margin-top: auto;
-  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
-  background: var(--bg);
-  border-top: 2px solid var(--accent);
 }
 .primary {
   display: flex;

@@ -39,7 +39,7 @@ function myCell(gameName: string): HTMLElement {
 }
 
 describe('hostile game links never render', () => {
-  it('the grid falls back to "+ Add" and no href has an unsafe scheme', () => {
+  it('the grid falls back to "Post" and no href has an unsafe scheme', () => {
     const s = state();
     const { container } = render(
       <StoreProvider initialState={s}>
@@ -60,7 +60,7 @@ describe('hostile game links never render', () => {
     for (const name of ['Wordle', 'Contexto', 'NYT Mini', 'Krillion', 'PaintSwirl']) {
       const cell = myCell(name);
       expect(within(cell).queryByRole('link')).toBeNull();
-      expect(within(cell).getByRole('button', { name: `Add your ${name} score` })).toBeInTheDocument();
+      expect(within(cell).getByRole('button', { name: `Post your ${name} score` })).toBeInTheDocument();
     }
     const hrefs = [...container.querySelectorAll('[href]')].map((a) => a.getAttribute('href') ?? '');
     expect(hrefs.length).toBeGreaterThan(0); // the untouched games still link

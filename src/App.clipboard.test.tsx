@@ -27,7 +27,7 @@ function renderApp() {
 
 async function openPostSheet() {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: '+ Post a score' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Post a score' }));
   });
   return screen.getByRole('dialog', { name: 'Post a score' });
 }
@@ -101,13 +101,13 @@ describe('a recognized copied result with markup appended', () => {
   });
 });
 
-describe('tapping + Post a score while the paste prompt is open', () => {
+describe('tapping + Post while the paste prompt is open', () => {
   it('reads the clipboard once and opens one sheet', async () => {
     let answer: (text: string) => void = () => {};
     const readText = vi.fn(() => new Promise<string>((resolve) => (answer = resolve)));
     Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
     renderApp();
-    const button = screen.getByRole('button', { name: '+ Post a score' });
+    const button = screen.getByRole('button', { name: 'Post a score' });
     await act(async () => {
       fireEvent.click(button);
       fireEvent.click(button);
@@ -169,5 +169,29 @@ describe('the post sheet doesn’t wait for iPhone’s Paste button', () => {
     expect(paste.readText).toHaveBeenCalledTimes(2);
     await act(async () => paste.answer(RESULT, 1));
     expect(within(again).getByRole('textbox')).toHaveValue(RESULT);
+  });
+});
+
+describe('the top "+ Post" button in the full app', () => {
+  it('starts the clipboard read inside the tap, then opens the post sheet filled in', async () => {
+    const result = `Wordle ${wordleNumber(localDay()).toLocaleString('en-US')} 3/6`;
+    let answer: (text: string) => void = () => {};
+    const readText = vi.fn(() => new Promise<string>((resolve) => (answer = resolve)));
+    Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
+    const { container } = renderApp();
+    const button = screen.getByRole('button', { name: 'Post a score' });
+    expect(button).toHaveTextContent(/^\+ Post$/);
+    expect(button).toHaveClass('post-top');
+    expect(button.closest('.app-header')).not.toBeNull();
+    expect(container.querySelector('.postbar')).toBeNull();
+    expect(screen.queryByText('+ Post a score')).toBeNull();
+
+    // No act/await between the tap and this check: iPhone only allows a read that starts in the tap itself.
+    fireEvent.click(button);
+    expect(readText).toHaveBeenCalledTimes(1);
+
+    await act(async () => answer(result));
+    const dialog = screen.getByRole('dialog', { name: 'Post a score' });
+    expect(within(dialog).getByLabelText('Your shared result')).toHaveValue(result);
   });
 });

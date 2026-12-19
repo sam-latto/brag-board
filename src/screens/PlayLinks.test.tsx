@@ -118,15 +118,15 @@ describe('grid Play link', () => {
     expect(onOpenGame).toHaveBeenCalledWith('contexto');
   });
 
-  it('a custom game with no link keeps "+ Add", which opens the post sheet and not the detail', () => {
+  it('a custom game with no link says "Post", which opens the post sheet and not the detail', () => {
     const onOpenGame = vi.fn();
     const onPost = vi.fn();
     renderGrid(emptyState(), { onOpenGame, onPost });
     const cell = myCell('Quordle');
     expect(within(cell).queryByRole('link')).toBeNull();
-    const add = within(cell).getByRole('button', { name: 'Add your Quordle score' });
-    expect(add).toHaveTextContent('+ Add');
-    fireEvent.click(add);
+    const post = within(cell).getByRole('button', { name: 'Post your Quordle score' });
+    expect(post).toHaveTextContent('Post');
+    fireEvent.click(post);
     expect(onPost).toHaveBeenCalledTimes(1);
     expect(onOpenGame).not.toHaveBeenCalled();
   });
@@ -134,7 +134,7 @@ describe('grid Play link', () => {
   it('other members and past days get no Play link', () => {
     const { container } = renderGrid(emptyState(), { day: addDays(TODAY, -1) });
     expect(container.querySelectorAll('tbody a')).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: /^Add your/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Post your/ })).toBeNull();
   });
 });
 

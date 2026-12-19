@@ -1,6 +1,6 @@
 # Links to the games
 
-Status: **Decided 2026-12-18**, see `decisions.md`. The user chose a "Play" button in your own empty cell for today (in place of "+ Add") and the frame 3 button on the game page, with no icon. Options A (grid arrows) and C (Post sheet line) and both arrow icons were not chosen; the notes below on them are kept for the record.
+Status: **Decided 2026-12-18**, see `decisions.md`. The user chose a "Play" button in your own empty cell for today (in place of "+ Add") and the frame 3 button on the game page, with no icon. Options A (grid arrows) and C (Post sheet line) and both arrow icons were not chosen; the notes below on them are kept for the record. Since 2026-12-18, "+ Post a score" is "+ Post" on the top line and custom games say "Post" instead of "+ Add" (see `post-button.md`).
 
 Mockup: `mockups/game-links.html` (six frames at 375px, in Tally / Slate blue, light and dark).
 

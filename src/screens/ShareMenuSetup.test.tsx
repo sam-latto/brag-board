@@ -75,7 +75,7 @@ describe('finding it', () => {
 
   it('is suggested in the post sheet once a score is in, until “Not now”', async () => {
     renderApp();
-    await click('+ Post a score');
+    await click('Post a score');
     const sheet = screen.getByRole('dialog', { name: 'Post a score' });
     expect(within(sheet).queryByText(/Faster next time/)).toBeNull();
     fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: WORDLE } });
@@ -86,7 +86,7 @@ describe('finding it', () => {
 
   it('“Set it up” in the post sheet opens the setup page', async () => {
     renderApp();
-    await click('+ Post a score');
+    await click('Post a score');
     const sheet = screen.getByRole('dialog', { name: 'Post a score' });
     fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: WORDLE } });
     await click('Set it up', sheet);

@@ -38,7 +38,7 @@ Mockup: `mockups/add-game.html` (14 frames at 375px, Tally in Slate blue, light 
 - Small print: the match text in quotes, that the game goes into the shared library for every group, and that it can't be changed later (as `backend-requirements.md` says).
 - The button says "Add Quordle". It saves the rule to the library, then goes to the finish (open decision: frame 9 or 10).
 
-In the grid, a custom game has no web link, so your empty cell keeps "+ Add" (frame 10), as already decided.
+In the grid, a custom game has no web link, so your empty cell keeps "+ Add" (frame 10), as already decided. (Now "Post": see `post-button.md`.)
 
 ## Settled points (not matters of taste)
 

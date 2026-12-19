@@ -22,7 +22,7 @@ All three use system fonts and CSS only, and all three support light and dark mo
    - Rows = the group's games, in the order the group set. Each row header shows the game name and how it scores ("Fewest guesses", "Fastest time", "Highest, of 300"), so ranking is never a mystery.
    - The game column is sticky on the left; members scroll sideways. A note under the grid says "Swipe sideways for more people".
    - Tapping a row opens that game's detail view for the day (see `game-detail.md`).
-5. **Post a score**: a full-width sticky button at the bottom (56px), plus a "Play" button in your own empty cells for today, which opens the game itself ("+ Add" for a game with no link).
+5. **Post a score**: a small **+ Post** button on the top line beside your tile (the full-width bottom bar was replaced 2026-12-18, see `post-button.md`), plus a "Play" button in your own empty cells for today, which opens the game itself ("Post" for a game with no link).
 
 ## Cell contents
 
@@ -36,7 +36,7 @@ Each cell has two lines: the score (large, tabular numbers) and the place (small
 | Contexto give-up    | `Gave up`                                             | ranked below everyone who solved                                                             |
 | Hard mode           | `4/6*` (the `*` from the share text is kept)          | ties with a normal `4/6` (**Proposed**; hard mode is not a tiebreaker)                       |
 | Not posted (others) | `—`                                                   | "not yet"                                                                                    |
-| Not posted (you)    | "Play" link to the game (44px tall); "+ Add" if none  |                                                                                              |
+| Not posted (you)    | "Play" link to the game (44px tall); "Post" if none   |                                                                                              |
 
 Score formatting to fit a ~78px column: the "out of" part is shown small (`186`<small>`/300`</small>), and Farflung drops "/500" from the cell (`365 km`) because the row header already says "of 500 km".
 

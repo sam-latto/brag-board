@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_GAMES } from '../games/builtins';
 import { parseShare } from '../games/parseShare';
-import { allGames, gameBoard, groupGames, groupMembers, myGroups } from './selectors';
+import { allGames, gameBoard, groupGames, groupMembers, hasRecentPost, myGroups } from './selectors';
 import { reducer } from './sampleStore';
 import { sampleState } from './sampleData';
 import type { AppState, Post } from './types';
@@ -162,5 +162,29 @@ describe('sample data', () => {
     const s = sampleState(DAY);
     const keys = s.posts.map((p) => `${p.memberId}|${p.result.gameId}|${p.result.puzzleId}`);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe('hasRecentPost', () => {
+  it('is false with no posts', () => {
+    expect(hasRecentPost(state())).toBe(false);
+  });
+
+  it('is false when only other members have posted, even someone outside my groups', () => {
+    expect(hasRecentPost(state([post('1', 'a', 'Wordle 2,007 4/6'), post('2', 'out', 'Wordle 2,007 1/6')]))).toBe(
+      false,
+    );
+  });
+
+  it('is true once one of the posts is mine, on any loaded day', () => {
+    expect(
+      hasRecentPost(state([post('1', 'a', 'Wordle 2,007 4/6'), post('2', 'me', 'Wordle 2,006 3/6', '2026-12-16')])),
+    ).toBe(true);
+  });
+
+  it('follows the signed-in member, not whoever posted', () => {
+    const s = state([post('1', 'a', 'Wordle 2,007 4/6')]);
+    expect(hasRecentPost({ ...s, currentMemberId: 'a' })).toBe(true);
+    expect(hasRecentPost({ ...s, currentMemberId: 'b' })).toBe(false);
   });
 });

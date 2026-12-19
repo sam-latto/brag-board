@@ -6,7 +6,7 @@ A shared leaderboard for friend groups' daily phone games. People sign up, join 
 
 - React + TypeScript web app, phone-first, saved to the home screen (PWA)
 - Supabase for auth and the database
-- Posting scores: Web Share Target on Android. On iPhone, Copy in the game, then "+ Post a score" reads the copied result (only if it's a recognized result), or the optional "Add to Brag Board" Apple Shortcut posts from the Share menu to `/api/share` with a personal posting key (it never opens Safari, so it posts as the right account). See `docs/design/iphone-shortcut.md`.
+- Posting scores: Web Share Target on Android. On iPhone, Copy in the game, then "+ Post" at the top of the board reads the copied result (only if it's a recognized result), or the optional "Add to Brag Board" Apple Shortcut posts from the Share menu to `/api/share` with a personal posting key (it never opens Safari, so it posts as the right account). See `docs/design/iphone-shortcut.md`.
 - A native app (via Expo) is a possible later step, not the plan now
 
 ## Key product rules

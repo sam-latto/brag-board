@@ -42,7 +42,7 @@ function renderApp(
 
 async function openPostSheet() {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: '+ Post a score' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Post a score' }));
   });
   return screen.getByRole('dialog', { name: 'Post a score' });
 }
@@ -113,7 +113,7 @@ describe('posting a copied result (iPhone has no share into the app)', () => {
     Reflect.deleteProperty(navigator, 'clipboard');
   });
 
-  it('fills the sheet with a copied game result when + Post a score is tapped', async () => {
+  it('fills the sheet with a copied game result when + Post is tapped', async () => {
     const readText = copied('PaintSwirl #21 — 250/300\n🟩 90   🟥 80   🟨 80');
     renderApp();
     const dialog = await openPostSheet();
@@ -135,7 +135,7 @@ describe('posting a copied result (iPhone has no share into the app)', () => {
     const readText = vi.fn(() => new Promise<string>((resolve) => (answer = resolve)));
     Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
     renderApp();
-    const post = screen.getByRole('button', { name: '+ Post a score' });
+    const post = screen.getByRole('button', { name: 'Post a score' });
     fireEvent.click(post);
     fireEvent.click(post);
     expect(readText).toHaveBeenCalledTimes(1);

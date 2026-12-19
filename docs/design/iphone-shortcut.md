@@ -20,7 +20,7 @@ Mockup: `mockups/iphone-shortcut.html` (390px, light/dark toggle, Scoreboard tok
 
 ## Why
 
-- iPhone can't share into a home-screen web app. Today: Copy in the game, open Brag Board, "+ Post a score", tap iPhone's Paste bubble.
+- iPhone can't share into a home-screen web app. Today: Copy in the game, open Brag Board, "+ Post" (the bottom "+ Post a score" bar until 2026-12-18), tap iPhone's Paste bubble.
 - With the Shortcut: finish the game, **Share**, **Add to Brag Board**, done. A notification confirms. Brag Board never opens.
 - The Shortcut sends the text straight to the server and never opens Safari, so the Safari vs home-screen account split doesn't matter. It works the same whether the person uses the home-screen app or Safari.
 
@@ -65,7 +65,7 @@ Steps, a real `<ol>`, same step rows as `add-to-home-screen.html`:
 - "Game only has **Copy**? Copy the result, then tap **Add to Brag Board** in the Shortcuts app or on your Home Screen. It posts what you copied."
 - "iPhone asks to allow the connection and the paste the first time. Tap **Always Allow**."
 
-**Fallback** stays: "+ Post a score" with Paste still works for everyone.
+**Fallback** stays: "+ Post" with Paste still works for everyone.
 
 ## 3. Key management (frames 6, 7, 8, 11)
 

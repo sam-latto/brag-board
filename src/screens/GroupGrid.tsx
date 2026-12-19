@@ -3,7 +3,7 @@ import { GroupSwitcher } from '../components/GroupSwitcher';
 import { GearIcon } from '../components/Icons';
 import { PlayLink } from '../components/PlayLink';
 import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
-import { gameBoard, groupGames, groupMembers, myGroups } from '../data/selectors';
+import { gameBoard, groupGames, groupMembers, hasRecentPost, myGroups } from '../data/selectors';
 import { useAppState } from '../data/store';
 import type { Group } from '../data/types';
 import { gameLink } from '../games/links';
@@ -15,10 +15,11 @@ import { plural } from '../lib/plural';
 const initial = (name: string) => name.slice(0, 1).toUpperCase();
 
 /**
- * Your own empty cell for today: "Play" opens the game itself, so you can play
- * and then post. A game without a link (custom games) offers "+ Add" instead.
+ * Your own empty cell for today: "Play" opens the game itself (then post with
+ * "+ Post" up top). A game without a link (custom games) shows "Post", which
+ * opens the post sheet.
  */
-function PlayOrAdd({ game, onPost }: { game: GameDefinition; onPost: () => void }) {
+function PlayOrPost({ game, onPost }: { game: GameDefinition; onPost: () => void }) {
   if (gameLink(game)) {
     return (
       <PlayLink game={game} className="add">
@@ -30,13 +31,13 @@ function PlayOrAdd({ game, onPost }: { game: GameDefinition; onPost: () => void 
     <button
       type="button"
       className="add"
-      aria-label={`Add your ${game.name} score`}
+      aria-label={`Post your ${game.name} score`}
       onClick={(e) => {
         e.stopPropagation();
         onPost();
       }}
     >
-      + Add
+      Post
     </button>
   );
 }
@@ -71,12 +72,17 @@ export function GroupGrid({
   const me = state.members.find((m) => m.id === state.currentMemberId);
   const members = groupMembers(state, group);
   const games = groupGames(state, group);
+  // Until you've posted in the loaded history, the note under the grid says how to post.
+  const hasPosted = hasRecentPost(state);
 
   return (
     <>
       <header className="app-header">
         <div className="top">
           <span className="brand">Brag Board</span>
+          <button type="button" className="post-top" aria-label="Post a score" onClick={onPost}>
+            + Post
+          </button>
           <button type="button" className="me" aria-label={`Your profile, ${me?.name ?? ''}`} onClick={onOpenProfile}>
             {me && initial(me.name)}
           </button>
@@ -140,7 +146,7 @@ export function GroupGrid({
                           <PlaceBadge placement={placement} />
                         </span>
                       ) : isMe && day === today ? (
-                        <PlayOrAdd game={game} onPost={onPost} />
+                        <PlayOrPost game={game} onPost={onPost} />
                       ) : (
                         <span className="cell">
                           <span className="dash" aria-hidden="true">
@@ -157,14 +163,15 @@ export function GroupGrid({
           </tbody>
         </table>
       </div>
-      <p className="note">Swipe sideways for more people. Tap a game for its full board. * = Wordle hard mode.</p>
-
-      <div className="postbar">
-        <button type="button" className="primary" onClick={onPost}>
-          + Post a score
-        </button>
-        <p className="post-hint">Paste a result or share it straight from the game</p>
-      </div>
+      <p className="note">
+        {hasPosted ? (
+          'Swipe sideways for more people. Tap a game for its full board. * = Wordle hard mode.'
+        ) : (
+          <>
+            Played? Tap Copy in the game, then <b>+ Post</b>.
+          </>
+        )}
+      </p>
     </>
   );
 }

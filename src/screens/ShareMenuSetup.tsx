@@ -208,7 +208,7 @@ export function ShareMenuSetup({ onBack }: Props) {
         )}
 
         <p className="hint">
-          You can always post in the app too: Copy in the game, then <b>+ Post a score</b>.
+          You can always post in the app too: Copy in the game, then tap <b>+ Post</b> at the top of the board.
         </p>
       </div>
     </main>

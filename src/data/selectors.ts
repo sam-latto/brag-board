@@ -83,3 +83,8 @@ export function gameBoard(state: AppState, group: Group, game: GameDefinition, d
     placement: placements.get(member.id),
   }));
 }
+
+/** Whether you have a post in the loaded history (the last HISTORY_DAYS days), not ever. */
+export function hasRecentPost(state: AppState): boolean {
+  return state.posts.some((p) => p.memberId === state.currentMemberId);
+}

@@ -14,7 +14,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-17: Typed invite codes are 12 characters in three groups of 4, e.g. `7KQ2-M9XD-4HPT`.** They use a 32-character alphabet without I, L, O or U, and ignore capitals, spaces and dashes. That's 60 random bits, and guessing is locked out after 10 wrong tries an hour. This replaces the 28-character proposal. Sharing the invite link stays the main way to invite.
 - **2026-12-17: The profile opens as its own page from the avatar.** Reference: `mockups/profile.html` (frame 1).
 - **2026-12-17: No email or password for now: sign up by picking a name.** It makes an anonymous account saved on that phone, and friends join groups through the invite link. Losing the phone or deleting the app means starting a new account. This replaces the emailed 6-digit code. A "Save my account" option may come later.
-- **2026-12-17, replaced 2026-12-18: On iPhone, scores are posted by copy and paste, plus an optional Apple Shortcut.** Tapping "+ Post a score" reads a copied game result (iPhone asks to allow the paste) and fills the sheet. Originally there was no Shortcut, because one that opened Safari would post from Safari's account, which on iPhone is separate from the home-screen app's. A friend suggested a Shortcut that never opens Safari: see the next entry. Copy and paste stays for everyone.
+- **2026-12-17, replaced 2026-12-18: On iPhone, scores are posted by copy and paste, plus an optional Apple Shortcut.** Tapping "+ Post a score" reads a copied game result (iPhone asks to allow the paste) and fills the sheet. (Since 2026-12-18 the button is "+ Post" on the top line: see the post button entry.) Originally there was no Shortcut, because one that opened Safari would post from Safari's account, which on iPhone is separate from the home-screen app's. A friend suggested a Shortcut that never opens Safari: see the next entry. Copy and paste stays for everyone.
 - **2026-12-17: In a phone browser, an "Add to Home Screen" step comes before picking a name.** Reference: `add-to-home-screen.md`, `mockups/add-to-home-screen.html`.
   - From an invite link on iPhone: the step shows the invite code with **Copy invite**; the first open from the icon offers **Paste invite** (frames 2, 6, 7). Before sign-up there is no account, so the group's name can't be shown yet (the server only shows it to signed-in people); it appears on the Join screen after the name.
   - A full step with "Continue in Safari instead"; on iPhone that asks to confirm, because the account would stay in Safari (frames 1, 5).
@@ -31,13 +31,13 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 
 - **2026-12-18: The visual direction changes from Scoreboard to Tally, in Slate blue.** This replaces the 2026-12-17 Scoreboard decision. Reference: `restyle.md` (direction 3), `mockups/restyle-3-tally.html` for layout and type, and `mockups/restyle-3-tally-soft.html` (Slate blue) for colours. Directions Scorecard and Quiet are dropped, and so are the black-and-yellow, bold-colour and the other soft colours (sage, dusty rose, warm stone).
   - Font: Archivo, the narrow width for numbers and titles.
-  - Colours: a soft grey-blue ink for the name tab, heavy rules and "+ Add", and a pale blue wash for each game's winner and the Post button (a deep slate fill in dark mode). No black and yellow, nothing loud.
+  - Colours: a soft grey-blue ink for the name tab, heavy rules and "Play" / "Post", and a pale blue wash for each game's winner and the Post button (a deep slate fill in dark mode). No black and yellow, nothing loud.
   - Only the winner in each game gets a mark (the slanted wash). Every place is still written out.
   - Column heads show names only, with no letter circles.
   - Light or dark follows the phone's setting.
 
 - **2026-12-18: Each built-in game links to the game itself.** Reference: `game-links.md`, `mockups/game-links.html`.
-  - On the main grid, your own empty cell for today says **Play** instead of "+ Add", and tapping it opens the game (in Safari, or the game's app). After playing, you post with "+ Post a score". A game with no link (custom games) keeps "+ Add".
+  - On the main grid, your own empty cell for today says **Play** instead of "+ Add", and tapping it opens the game (in Safari, or the game's app). After playing, you post with "+ Post a score". A game with no link (custom games) keeps "+ Add". (Since 2026-12-18 posting is "+ Post" on the top line and custom games say "Post": see the post button entry below.)
   - Each game's own page has a **Play Wordle** button at the top right, opposite the back link (frame 3).
   - The wording is "Play" plus the game's name. No arrow or other icon marks the link.
   - No arrows beside the game names on the grid (frames 1 and 2 are dropped), and no link in the Post sheet (frame 5 is dropped).
@@ -63,6 +63,11 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - A "Group settings" button with a small gear sits on the "5 people" line under the group name. The button and the page it opens are both called "Group settings". The page holds the invite, the people, the games with "+ Add a game", and leaving the group.
   - The "M" profile tile stays as it is and opens your profile.
   - "Leave" moves from the profile to the bottom of each group's settings page. The profile is only about you: each row under My groups opens that group's settings, and its separate "Invite" and "Leave" links go.
+
+- **2026-12-18: The bottom "+ Post a score" bar goes, and posting moves to a small button on the top line, between "Brag Board" and the M tile (option A).** Reference: `post-button.md`, `mockups/post-button.html` (frames A1, A2). Tapping it opens the post sheet and reads the copied result, as the bar did.
+  - Your own empty cell keeps "Play" all day: it doesn't turn into "Post" after you play (option B is dropped).
+  - No floating button (option C is dropped), and posting doesn't move to the profile: it stays one tap from the board.
+  - The button says **+ Post**, with the pale blue fill and outline the old bar had. It's the one bold thing on the board.
 
 ## Waiting on the user
 
