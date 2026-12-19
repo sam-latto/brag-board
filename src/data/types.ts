@@ -14,6 +14,10 @@ export interface Group {
   memberIds: string[];
   /** Games shown in this group's grid, in order: built-in ids or custom rule ids. */
   gameIds: string[];
+  /** Who started the group. Only they can remove people. Missing if their account is gone. */
+  createdBy?: string;
+  /** When each member joined (ISO time), by member id. */
+  joinedAt?: Record<string, string>;
 }
 
 /** One member's result for one puzzle. It shows in every group the member belongs to. */

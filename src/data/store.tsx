@@ -28,6 +28,13 @@ export interface GroupPreview {
   memberCount: number;
 }
 
+/** Someone the group's starter removed. They can't rejoin until let back in. */
+export interface RemovedMember {
+  memberId: string;
+  name: string;
+  removedAt: string;
+}
+
 /**
  * Everything screens can change. All of it is async and can fail, and screens
  * never talk to Supabase directly, so the sample store and the Supabase store
@@ -42,6 +49,15 @@ export interface StoreActions {
   previewGroup(code: string): Promise<Saved<{ preview: GroupPreview | null }>>;
   joinGroup(code: string): Promise<Saved<{ groupId: string }>>;
   leaveGroup(groupId: string): Promise<SaveResult>;
+  /**
+   * Takes someone out of a group (only its starter can) and keeps them from
+   * rejoining with the code. With `newInviteCode`, the old link and code stop working.
+   */
+  removeMember(groupId: string, memberId: string, newInviteCode: boolean): Promise<SaveResult>;
+  /** Lets a removed person rejoin with the link or code. It doesn't add them back. */
+  letBackIn(groupId: string, memberId: string): Promise<SaveResult>;
+  /** The people removed from a group, newest first. Only its starter can see them. */
+  getRemovedMembers(groupId: string): Promise<Saved<{ removed: RemovedMember[] }>>;
   /** Your posting key's details, or null if you haven't made one. */
   getPostingKey(): Promise<Saved<{ postingKey: PostingKeyInfo | null }>>;
   /** Saves a new posting key (made on the phone), replacing the old one. */

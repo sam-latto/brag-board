@@ -43,6 +43,14 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - No arrows beside the game names on the grid (frames 1 and 2 are dropped), and no link in the Post sheet (frame 5 is dropped).
 - **2026-12-18: A tie is written with T: 1st, T2nd, T2nd, 4th.** This replaces "=2nd". The place after a tie still skips. Applies to the grid and game detail.
 
+- **2026-12-18: The person who started a group can remove someone from it.** Reference: `remove-member.md`, `mockups/remove-member.html`. Nobody can remove the person who started the group.
+  - Tapping the current group in the group menu, or its "People and invite" row (which replaces "Invite friends to …"), opens one page for the group: the invite link and code, then a **People** list. Each row shows the name with "Joined Nov 30. Last posted Dec 9." so people with the same name can be told apart, and "Started the group" under the starter. Only the starter sees **Remove**; everyone else sees "Only Maya, who started Lunch Crew, can remove people." (The layout of frames 1 and 2, on the group page instead of the Invite screen.)
+  - Removing is confirmed in a panel from the bottom that names the person and says what happens, with **Remove Leo** and **Keep Leo**, and an optional "Also make a new invite link" tick (frame 6).
+  - The removed person's scores leave that group's board, today and past days. They stay theirs and still show in their other groups (frame 9). No grey "removed" column (frame 12 is dropped).
+  - A removed person can't rejoin with the link or code unless the starter taps **Let back in** under a "Removed" list on the group page (frames 8, 11).
+  - The removed person isn't told: the group just disappears from their menu (frame 10 is dropped). Everyone else sees no message either.
+  - Left for later: if the person who started the group leaves, nobody can remove people, and anyone they removed stays out unless the starter rejoins (which gives them back the power to remove).
+
 ## Waiting on the user
 
 _None._

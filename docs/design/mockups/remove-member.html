@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Remove someone from a group (options)</title>
+<style>
+  /* Remove a member. See docs/design/remove-member.md. Status: Proposed.
+     Tally in Slate blue, same tokens as src/styles.css. No web font is loaded here: it shows Archivo
+     if it is installed, otherwise the system font. The real app ships Archivo. */
+  .light {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f3f6; --line: #d5dae1;
+    --text: #1a2230; --muted: #5a6472; --accent: #34495e; --on-accent: #ffffff;
+    --wash: #d7e3f0; --on-wash: #1f3147; --wash-line: #34495e;
+    --mine: #f0f4f8; --mine-line: #34495e; --fail: #c0141b;
+    color-scheme: light;
+  }
+  .dark {
+    --bg: #15181c; --surface: #1c2026; --surface-2: #252a31; --line: #383e47;
+    --text: #e8edf2; --muted: #a6afbb; --accent: #b8c8da; --on-accent: #141b24;
+    --wash: #33475e; --on-wash: #e2ebf5; --wash-line: #33475e;
+    --mine: #1b2028; --mine-line: #b8c8da; --fail: #ff7b72;
+    color-scheme: dark;
+  }
+
+  /* Presentation page (not part of the design) */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: #5d6169; font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .intro { max-width: 1640px; margin: 0 auto 20px; color: #fff; }
+  .intro h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro p { margin: 0 0 6px; max-width: 820px; font-size: 14px; line-height: 1.5; color: #e7e9ed; }
+  .frames { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-size: 13px; margin: 0 0 8px; max-width: 375px; line-height: 1.4; }
+  figcaption b { font-size: 15px; display: block; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .app { width: 375px; height: 812px; overflow: hidden auto; position: relative; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text); font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px; line-height: 1.35; border-radius: 28px; scrollbar-width: none; }
+  .app a { color: inherit; text-decoration: none; }
+  svg { display: block; flex: none; }
+
+  /* Screens (Profile, Invite) */
+  .screen-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 8px; min-height: 64px; }
+  .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; margin-left: -8px; font-size: 16px; font-weight: 700; }
+  .screen-title { margin: 8px 16px 0; font-size: 40px; font-weight: 800; font-stretch: 75%; letter-spacing: -0.01em; line-height: 1.05; }
+  .lede { margin: 10px 16px 0; color: var(--muted); font-size: 16px; line-height: 1.45; }
+  .lede b { color: var(--text); }
+  .body { padding: 20px 16px 24px; }
+  .section-label { margin: 24px 0 8px; font-size: 22px; font-weight: 800; font-stretch: 75%; display: flex; justify-content: space-between; align-items: baseline; }
+  .section-label small { font-size: 14px; font-weight: 500; font-stretch: 100%; color: var(--muted); }
+  .hint { font-size: 14px; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
+  .button-row { display: flex; gap: 8px; margin-top: 12px; }
+  .button-row > * { flex: 1; }
+  .primary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 8px; border: 2px solid var(--wash-line); background: var(--wash); color: var(--on-wash) !important; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 14px; border: 2px solid var(--accent); border-radius: 8px; font-size: 16px; font-weight: 700; }
+  .code { margin-top: 8px; padding: 14px; border-radius: 6px; background: var(--surface-2); text-align: center; font-size: 34px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; line-height: 1.2; }
+  .textbtn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 2px; color: var(--accent) !important; font-weight: 700; font-size: 15px; text-decoration: underline !important; text-decoration-thickness: 2px !important; text-underline-offset: 3px; white-space: nowrap; }
+  .textbtn.danger { color: var(--fail) !important; }
+  .me-name { font-size: 32px; font-weight: 800; font-stretch: 75%; }
+  .me-sub { color: var(--muted); font-size: 14px; }
+
+  .list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--accent); }
+  .list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 60px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .list .name { font-weight: 700; font-size: 16px; }
+  .list .name small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
+  .list .tag { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .list .acts { display: inline-flex; gap: 10px; flex: none; }
+  .list li.confirm { flex-wrap: wrap; background: var(--surface-2); margin: 0 -16px; padding: 8px 16px; }
+  .list li.confirm .q { flex-basis: 100%; font-size: 14px; color: var(--muted); }
+  .list li.confirm .q b { color: var(--text); }
+  .list li.gone .name { color: var(--muted); }
+
+  .status { margin: 12px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); background: var(--surface-2); border-radius: 0 4px 4px 0; font-size: 14px; }
+  .status b { font-weight: 700; }
+
+  /* Header and switcher */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; }
+  .brand { font-size: 17px; font-weight: 800; font-stretch: 75%; }
+  .me { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-weight: 800; font-size: 17px; }
+  .switcher { display: block; margin: 4px 16px 0; min-height: 44px; position: relative; }
+  .switcher .name { display: inline-flex; align-items: center; gap: 10px; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -0.01em; }
+  .switcher .count { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .menu { position: absolute; z-index: 30; left: 16px; right: 16px; top: 128px; background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 0 0 8px 8px; padding: 4px; margin: 0; list-style: none; box-shadow: 0 10px 24px rgba(20, 27, 36, 0.18); }
+  .menu a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 12px; border-radius: 6px; font-size: 16px; font-weight: 700; }
+  .menu a[aria-current] { background: var(--surface-2); }
+  .menu .sub { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .menu .new { border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; }
+  .menu .link { color: var(--accent) !important; text-decoration: underline !important; text-decoration-thickness: 2px !important; text-underline-offset: 3px; }
+  .menu .newtag { font-size: 12px; font-weight: 700; color: var(--muted); text-decoration: none; border: 1px solid var(--muted); border-radius: 4px; padding: 1px 5px; }
+
+  /* Day bar and grid */
+  .daybar { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 0; padding: 0 4px; border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); }
+  .step { width: 48px; height: 48px; display: grid; place-items: center; color: var(--text); }
+  .step[aria-disabled] { color: var(--line); }
+  .daybar .day { display: flex; align-items: baseline; gap: 8px; }
+  .daybar .day b { font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .daybar .day span { color: var(--muted); font-weight: 500; }
+  .grid-wrap { overflow-x: auto; scrollbar-width: none; }
+  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  th, td { padding: 0; }
+  thead th { padding: 12px 6px 8px; min-width: 82px; font-size: 15px; font-weight: 700; font-stretch: 75%; text-align: center; vertical-align: bottom; white-space: nowrap; border-bottom: 2px solid var(--accent); }
+  thead th.you { background: var(--accent); color: var(--on-accent); border-radius: 6px 6px 0 0; }
+  thead th.left { color: var(--muted); font-weight: 600; }
+  thead th.corner { position: sticky; left: 0; z-index: 2; background: var(--bg); text-align: left; padding-left: 16px; color: var(--muted); font-weight: 600; font-stretch: 100%; }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; min-width: 118px; border-bottom: 1px solid var(--line); }
+  .gname { display: block; padding: 8px 8px 8px 16px; min-height: 70px; }
+  .gname .g { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .gname .rule { display: block; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  tbody td { height: 70px; min-width: 82px; text-align: center; vertical-align: middle; border-bottom: 1px solid var(--line); }
+  tbody td.you { background: var(--mine); }
+  .c { position: relative; isolation: isolate; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; }
+  .sc { font-size: 26px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .sc small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .sc.word { font-size: 17px; }
+  .sc.fail { color: var(--fail); }
+  .pl { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .pod .pl { font-weight: 700; color: var(--text); }
+  .fw { color: var(--fail); font-weight: 700; margin-left: 4px; }
+  .win .c::before { content: ""; position: absolute; inset: 0 -2px; z-index: -1; background: var(--wash); transform: skewX(-8deg); border-radius: 2px; }
+  .win .c, .win .c .pl { color: var(--on-wash); }
+  .win .c small { color: inherit; opacity: .8; }
+  td.leftcol .sc { color: var(--muted); }
+  .dash { color: var(--muted); font-size: 17px; line-height: 1; }
+  .wait { font-size: 13px; color: var(--muted); }
+  .add { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; padding: 0 12px; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-size: 15px; font-weight: 800; }
+  .note { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
+  .postbar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; padding: 12px 16px 22px; background: var(--bg); border-top: 2px solid var(--accent); }
+  .post { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 8px; background: var(--wash); border: 2px solid var(--wash-line); color: var(--on-wash) !important; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .post-hint { margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+
+  /* One-time note for the removed person */
+  .banner { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 0; padding: 10px 8px 10px 16px; background: var(--surface-2); border-bottom: 2px solid var(--accent); font-size: 14px; line-height: 1.4; }
+  .banner b { display: block; font-size: 16px; }
+  .banner .textbtn { margin-top: -8px; }
+
+  /* Confirm sheet */
+  .dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.6); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface); border-radius: 14px 14px 0 0; padding: 18px 16px 24px; }
+  .sheet h2 { margin: 0; font-size: 34px; font-weight: 800; font-stretch: 75%; line-height: 1.05; }
+  .sheet .who { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+  .sheet ul { margin: 14px 0 0; padding: 0 0 0 18px; font-size: 15px; line-height: 1.45; }
+  .sheet li + li { margin-top: 6px; }
+  .tick { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; padding: 12px 14px; min-height: 56px; border: 1px solid var(--line); border-radius: 6px; }
+  .tick .box { flex: none; width: 22px; height: 22px; margin-top: 1px; border: 2px solid var(--muted); border-radius: 4px; }
+  .tick b { display: block; font-size: 16px; }
+  .tick span { font-size: 13px; color: var(--muted); }
+  .danger-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 16px; border-radius: 8px; border: 2px solid var(--fail); color: var(--fail) !important; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .sheet .secondary { width: 100%; margin-top: 8px; }
+
+  /* Join screen (blocked) */
+  .card { margin-top: 16px; padding: 16px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+  .card b { display: block; font-size: 30px; font-weight: 800; font-stretch: 75%; }
+  .card span { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Remove someone from a group: options</h1>
+  <p>The person who started a group can take someone out of it. Nobody can remove the person who started it. Sample story: Leo got a new phone, so Lunch Crew now has two "Leo" columns. Maya started the group and removes the old one. Frames 9 to 11 show the same rules in another group (Book Club, started by Theo, where Ana is removed).</p>
+  <p><b>Where it lives:</b> A puts a people list on the Invite screen (frames 1, 2). B adds a separate People screen to the group menu (frames 3, 4). C puts it in the Profile's group row (frame 5). <b>How it's confirmed:</b> a sheet (frame 6) or a yes/keep line in the row (frame 7). Then come what happens after (frames 8 to 11) and the "keep their old scores" option (frame 12).</p>
+</div>
+
+<div class="frames">
+
+<!-- ============ 1. Option A: Invite screen with a People list, creator, light ============ -->
+<figure>
+<figcaption><b>1. Option A: people on the Invite screen (Recommended), light</b>The group menu's "Invite friends to Lunch Crew" opens this screen as before. A People list is added under the code. Only Maya, who started the group, sees Remove. The two Leos are told apart by when they joined and last posted.</figcaption>
+<div class="app light">
+  <div class="screen-top"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="screen-title">Invite to Lunch Crew</h1>
+  <p class="lede">Send your friends the invite link. Anyone with it can join, so share it only with your group.</p>
+  <div class="body">
+    <div class="button-row"><a class="primary" href="#">Share invite link</a><a class="secondary" href="#">Copy link</a></div>
+    <h2 class="section-label">Or give them the code</h2>
+    <p class="code">7KQ2-M9XD-4HPT</p>
+    <h2 class="section-label">People <small>6 in Lunch Crew</small></h2>
+    <ul class="list">
+      <li><span class="name">Maya (you)<small>Started the group</small></span></li>
+      <li><span class="name">Jonas<small>Joined Nov 30. Posted today.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Jonas">Remove</a></span></li>
+      <li><span class="name">Priya<small>Joined Nov 30. Posted today.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Priya">Remove</a></span></li>
+      <li><span class="name">Ana<small>Joined Dec 1. Posted today.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Ana">Remove</a></span></li>
+      <li><span class="name">Leo<small>Joined Nov 30. Last posted Dec 9.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Leo, joined Nov 30">Remove</a></span></li>
+      <li><span class="name">Leo<small>Joined Dec 16. Posted today.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Leo, joined Dec 16">Remove</a></span></li>
+    </ul>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 2. Option A: what everyone else sees, dark ============ -->
+<figure>
+<figcaption><b>2. Option A: what everyone else sees, dark</b>Jonas opens the same screen. The same list, with no Remove buttons, and "Started the group" next to Maya. The group menu also says who started it (frame 3).</figcaption>
+<div class="app dark">
+  <div class="screen-top"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="screen-title">Invite to Lunch Crew</h1>
+  <p class="lede">Send your friends the invite link. Anyone with it can join, so share it only with your group.</p>
+  <div class="body">
+    <div class="button-row"><a class="primary" href="#">Share invite link</a><a class="secondary" href="#">Copy link</a></div>
+    <h2 class="section-label">Or give them the code</h2>
+    <p class="code">7KQ2-M9XD-4HPT</p>
+    <h2 class="section-label">People <small>6 in Lunch Crew</small></h2>
+    <ul class="list">
+      <li><span class="name">Maya<small>Started the group</small></span></li>
+      <li><span class="name">Jonas (you)<small>Joined Nov 30</small></span></li>
+      <li><span class="name">Priya<small>Joined Nov 30</small></span></li>
+      <li><span class="name">Ana<small>Joined Dec 1</small></span></li>
+      <li><span class="name">Leo<small>Joined Nov 30. Last posted Dec 9.</small></span></li>
+      <li><span class="name">Leo<small>Joined Dec 16</small></span></li>
+    </ul>
+    <p class="hint">Only Maya, who started Lunch Crew, can remove people.</p>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 3. Option B: group menu with a People row, light ============ -->
+<figure>
+<figcaption><b>3. Option B: a People row in the group menu, light</b>The menu under the group name gets a new row, "People in Lunch Crew", above the invite row. The line under the name says who started it (shown in every option).</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#" aria-label="Current group: Lunch Crew. Switch group">
+    <span class="name">Lunch Crew <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="transform:rotate(180deg)"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+    <span class="count">6 people, started by you</span>
+  </a>
+  <ul class="menu">
+    <li><a href="#" aria-current="true">Lunch Crew<span class="sub">6 people, current</span></a></li>
+    <li><a href="#">Family<span class="sub">4 people</span></a></li>
+    <li><a class="new link" href="#">People in Lunch Crew</a></li>
+    <li><a class="link" href="#">Invite friends to Lunch Crew</a></li>
+    <li><a class="link" href="#">+ Create or join a group</a></li>
+  </ul>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <div class="grid-wrap">
+    <table>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Ana</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></a></th><td class="you pod"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">T2nd</span></span></td><td class="win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td><td><span class="c"><span class="sc fail">X<small>/6</small></span><span class="pl">5th<span class="fw">fail</span></span></span></td><td class="pod"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">T2nd</span></span></td></tr>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></a></th><td class="you pod"><span class="c"><span class="sc">0:34</span><span class="pl">2nd</span></span></td><td><span class="c"><span class="sc">1:12</span><span class="pl">4th</span></span></td><td class="pod"><span class="c"><span class="sc">0:51</span><span class="pl">3rd</span></span></td><td class="win"><span class="c"><span class="sc">0:29</span><span class="pl">1st</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 4. Option B: People screen, creator, dark ============ -->
+<figure>
+<figcaption><b>4. Option B: its own People screen, dark</b>The same list as frame 1, on a screen of its own, with a link to invite at the bottom. Easier to find for removing, but it's one more screen.</figcaption>
+<div class="app dark">
+  <div class="screen-top"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="screen-title">People in Lunch Crew</h1>
+  <p class="lede">You started Lunch Crew, so you can remove people. They'll stop seeing this group, and their scores leave its board.</p>
+  <div class="body">
+    <ul class="list">
+      <li><span class="name">Maya (you)<small>Started the group</small></span></li>
+      <li><span class="name">Jonas<small>Joined Nov 30. Posted today.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Jonas">Remove</a></span></li>
+      <li><span class="name">Priya<small>Joined Nov 30. Posted today.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Priya">Remove</a></span></li>
+      <li><span class="name">Ana<small>Joined Dec 1. Posted today.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Ana">Remove</a></span></li>
+      <li><span class="name">Leo<small>Joined Nov 30. Last posted Dec 9.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Leo, joined Nov 30">Remove</a></span></li>
+      <li><span class="name">Leo<small>Joined Dec 16. Posted today.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Remove Leo, joined Dec 16">Remove</a></span></li>
+    </ul>
+    <a class="textbtn" href="#" style="margin-top:8px">Invite friends to Lunch Crew</a>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 5. Option C: from the Profile group row, light ============ -->
+<figure>
+<figcaption><b>5. Option C: a People link in the Profile, light</b>Groups you started get a third link, People, next to Invite and Leave. It opens the list from frame 4. Nothing changes on the group menu, but removing is tucked away where few people look.</figcaption>
+<div class="app light">
+  <div class="screen-top"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="screen-title">Profile</h1>
+  <div class="body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+      <div><div class="me-name">Maya</div><div class="me-sub">Shown on your groups' boards</div></div>
+      <a class="textbtn" href="#">Edit name</a>
+    </div>
+    <h2 class="section-label">My groups</h2>
+    <ul class="list">
+      <li><span class="name">Lunch Crew<small>6 people, 7 games. You started it.</small></span><span class="acts"><a class="textbtn" href="#">People</a><a class="textbtn" href="#">Invite</a><a class="textbtn" href="#" aria-label="Leave Lunch Crew">Leave</a></span></li>
+      <li><span class="name">Family<small>4 people, 3 games</small></span><span class="acts"><a class="textbtn" href="#">Invite</a><a class="textbtn" href="#" aria-label="Leave Family">Leave</a></span></li>
+    </ul>
+    <a class="textbtn" href="#">+ Create or join a group</a>
+    <h2 class="section-label">Account</h2>
+    <p class="hint">Your account is saved on this phone, with no email or password. If you get a new phone or delete the app, you'll start a new account and can rejoin your groups with their invite links.</p>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 6. Confirm 1: a sheet, light ============ -->
+<figure>
+<figcaption><b>6. Confirm with a sheet (Recommended), light</b>Tapping Remove opens this. It names the person, repeats how to tell them apart, and says what will happen. The optional tick makes a new invite link, for when the link has spread too far.</figcaption>
+<div class="app light">
+  <div class="screen-top"><a class="back" href="#">Lunch Crew</a></div>
+  <h1 class="screen-title">Invite to Lunch Crew</h1>
+  <div class="dim" aria-hidden="true"></div>
+  <div class="sheet" role="dialog" aria-labelledby="s6">
+    <h2 id="s6">Remove Leo?</h2>
+    <p class="who">The Leo who joined Nov 30 and last posted Dec 9.</p>
+    <ul>
+      <li>Leo stops seeing Lunch Crew.</li>
+      <li>Leo's scores leave Lunch Crew's board, today and on past days. Leo's other groups aren't affected.</li>
+      <li>Leo can't rejoin with the invite link unless you let them back in.</li>
+    </ul>
+    <label class="tick"><span class="box" aria-hidden="true"></span><span><b>Also make a new invite link</b><span>The old link and code stop working for anyone who hasn't joined yet. Everyone in the group stays in.</span></span></label>
+    <a class="danger-btn" href="#">Remove Leo</a>
+    <a class="secondary" href="#">Keep Leo</a>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 7. Confirm 2: inline, dark ============ -->
+<figure>
+<figcaption><b>7. Confirm in the row, dark</b>Like Leave on the Profile today: the row turns into one line of warning with "Yes, remove" and "Keep". Smaller and quicker, but there is no room for the new-link choice.</figcaption>
+<div class="app dark">
+  <div class="screen-top"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="screen-title">Invite to Lunch Crew</h1>
+  <div class="body">
+    <h2 class="section-label">Or give them the code</h2>
+    <p class="code">7KQ2-M9XD-4HPT</p>
+    <h2 class="section-label">People <small>6 in Lunch Crew</small></h2>
+    <ul class="list">
+      <li><span class="name">Maya (you)<small>Started the group</small></span></li>
+      <li><span class="name">Jonas<small>Joined Nov 30. Posted today.</small></span><span class="acts"><a class="textbtn" href="#">Remove</a></span></li>
+      <li><span class="name">Priya<small>Joined Nov 30. Posted today.</small></span><span class="acts"><a class="textbtn" href="#">Remove</a></span></li>
+      <li><span class="name">Ana<small>Joined Dec 1. Posted today.</small></span><span class="acts"><a class="textbtn" href="#">Remove</a></span></li>
+      <li class="confirm"><span class="name">Leo<small>Joined Nov 30. Last posted Dec 9.</small></span><span class="acts"><a class="textbtn danger" href="#">Yes, remove</a><a class="textbtn" href="#">Keep</a></span><span class="q"><b>Remove Leo?</b> Their scores leave this board, and they can't rejoin with the link.</span></li>
+      <li><span class="name">Leo<small>Joined Dec 16. Posted today.</small></span><span class="acts"><a class="textbtn" href="#">Remove</a></span></li>
+    </ul>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 8. After removing: the creator's list, light ============ -->
+<figure>
+<figcaption><b>8. After removing, light</b>A short note confirms it. If removed people are kept out, they're listed under "Removed" with "Let back in", so a mistake can be undone. If the new-link tick was used, the code here is already the new one.</figcaption>
+<div class="app light">
+  <div class="screen-top"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="screen-title">Invite to Lunch Crew</h1>
+  <div class="body">
+    <p class="status" role="status"><b>Leo was removed.</b> Their scores no longer show in Lunch Crew.</p>
+    <h2 class="section-label">Or give them the code</h2>
+    <p class="code">7KQ2-M9XD-4HPT</p>
+    <h2 class="section-label">People <small>5 in Lunch Crew</small></h2>
+    <ul class="list">
+      <li><span class="name">Maya (you)<small>Started the group</small></span></li>
+      <li><span class="name">Jonas<small>Joined Nov 30. Posted today.</small></span><span class="acts"><a class="textbtn" href="#">Remove</a></span></li>
+      <li><span class="name">Priya<small>Joined Nov 30. Posted today.</small></span><span class="acts"><a class="textbtn" href="#">Remove</a></span></li>
+      <li><span class="name">Ana<small>Joined Dec 1. Posted today.</small></span><span class="acts"><a class="textbtn" href="#">Remove</a></span></li>
+      <li><span class="name">Leo<small>Joined Dec 16. Posted today.</small></span><span class="acts"><a class="textbtn" href="#">Remove</a></span></li>
+    </ul>
+    <h2 class="section-label">Removed</h2>
+    <ul class="list">
+      <li class="gone"><span class="name">Leo<small>Removed today. Joined Nov 30.</small></span><span class="acts"><a class="textbtn" href="#" aria-label="Let Leo back in">Let back in</a></span></li>
+    </ul>
+    <p class="hint">Letting someone back in doesn't add them. They can join again with the invite link.</p>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 9. What other members see: the grid, light ============ -->
+<figure>
+<figcaption><b>9. Everyone else: the board, light</b>In Book Club, Theo removed Ana. Priya opens the app: Ana's column is simply gone, on today and on past days, and places are worked out again without her (Priya moves from 2nd to 1st in Wordle). Nobody gets a message. The line under the group name says who started it.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Priya">P</a></div>
+  <a class="switcher" href="#" aria-label="Current group: Book Club. Switch group">
+    <span class="name">Book Club <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+    <span class="count">3 people, started by Theo</span>
+  </a>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <div class="grid-wrap">
+    <table>
+      <caption class="sr">Book Club scores for Friday December 18.</caption>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Priya (you)</th><th scope="col">Theo</th><th scope="col">Sam</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></a></th><td class="you win"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">1st</span></span></td><td class="pod"><span class="c"><span class="sc">5<small>/6</small></span><span class="pl">2nd</span></span></td><td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">not yet</span></span></td></tr>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></a></th><td class="you pod"><span class="c"><span class="sc">41</span><span class="pl">2nd</span></span></td><td class="win"><span class="c"><span class="sc">19</span><span class="pl">1st</span></span></td><td class="pod"><span class="c"><span class="sc word">Gave up</span><span class="pl">3rd</span></span></td></tr>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></a></th><td class="you"><a class="add" href="#">Play</a></td><td class="win"><span class="c"><span class="sc">402<small> km</small></span><span class="pl">1st</span></span></td><td class="pod"><span class="c"><span class="sc">377<small> km</small></span><span class="pl">2nd</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Tap a game for its full board.</p>
+  <div class="postbar"><a class="post" href="#">+ Post a score</a><p class="post-hint">Paste a result or share it straight from the game</p></div>
+</div>
+</figure>
+
+<!-- ============ 10. The removed person: a one-time note, dark ============ -->
+<figure>
+<figcaption><b>10. The removed person: a one-time note (Recommended), dark</b>Ana opens the app. Book Club is gone from her group menu, and the first time she opens it afterwards she sees this note above her other group. OK hides it for good. It doesn't say who removed her. If Book Club was her only group, the same note sits on the welcome screen.</figcaption>
+<div class="app dark">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Ana">A</a></div>
+  <a class="switcher" href="#" aria-label="Current group: Lunch Crew. Switch group">
+    <span class="name">Lunch Crew <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+    <span class="count">5 people, started by Maya</span>
+  </a>
+  <p class="banner" role="status" style="margin-top:12px"><span><b>You're no longer in Book Club</b>Your scores are still yours and still show in your other groups.</span><a class="textbtn" href="#">OK</a></p>
+  <nav class="daybar" aria-label="Choose day" style="margin-top:0;border-top:0">
+    <a class="step" href="#" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Fri, Dec 18</span></div>
+    <span class="step" aria-disabled="true" aria-label="Next day (not available)"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <div class="grid-wrap">
+    <table>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Ana (you)</th><th scope="col">Maya</th><th scope="col">Jonas</th><th scope="col">Priya</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></a></th><td class="you pod"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">T2nd</span></span></td><td class="pod"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">T2nd</span></span></td><td class="win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td><td><span class="c"><span class="sc fail">X<small>/6</small></span><span class="pl">5th<span class="fw">fail</span></span></span></td></tr>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></a></th><td class="you win"><span class="c"><span class="sc">0:29</span><span class="pl">1st</span></span></td><td class="pod"><span class="c"><span class="sc">0:34</span><span class="pl">2nd</span></span></td><td><span class="c"><span class="sc">1:12</span><span class="pl">4th</span></span></td><td class="pod"><span class="c"><span class="sc">0:51</span><span class="pl">3rd</span></span></td></tr>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></a></th><td class="you"><a class="add" href="#">Play</a></td><td class="pod"><span class="c"><span class="sc">24</span><span class="pl">2nd</span></span></td><td><span class="c"><span class="sc word">Gave up</span><span class="pl">4th</span></span></td><td class="pod"><span class="c"><span class="sc">41</span><span class="pl">3rd</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="postbar"><a class="post" href="#">+ Post a score</a><p class="post-hint">Paste a result or share it straight from the game</p></div>
+</div>
+</figure>
+
+<!-- ============ 11. The removed person tries the old link, light ============ -->
+<figure>
+<figcaption><b>11. The removed person opens the old link, light</b>Only if removed people are kept out. Ana taps the Book Club invite link again. Instead of the usual Join screen she sees this. Under "they can simply rejoin", she would see the normal Join screen instead.</figcaption>
+<div class="app light">
+  <div class="screen-top"><a class="back" href="#"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="screen-title">You can't rejoin this group</h1>
+  <p class="lede">You were removed from Book Club, so this invite doesn't work for you. If that was a mistake, ask <b>Theo</b>, who started the group, to let you back in.</p>
+  <div class="body">
+    <div class="card"><b>Book Club</b><span>3 people, 3 games</span></div>
+    <a class="secondary" href="#" style="width:100%;margin-top:16px">Go to Lunch Crew</a>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 12. Option: keep old scores, dark ============ -->
+<figure>
+<figcaption><b>12. Not recommended: keep their old scores, dark</b>Looking back at Dec 9 in Lunch Crew. The removed old Leo still has a column for days before he was removed, marked "Leo (removed)" in grey. More work to build, and it shows someone who isn't in the group any more. Today's board would not show him.</figcaption>
+<div class="app dark">
+  <div class="top"><span class="brand">Brag Board</span><a class="me" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#"><span class="name">Lunch Crew <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span><span class="count">5 people, started by you</span></a>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Wed</b><span>Dec 9</span></div>
+    <a class="step" href="#" aria-label="Next day"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+  </nav>
+  <div class="grid-wrap">
+    <table>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th class="left" scope="col">Leo (removed)</th><th scope="col">Ana</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></a></th><td class="you"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">3rd</span></span></td><td class="win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">T1st</span></span></td><td><span class="c"><span class="sc">5<small>/6</small></span><span class="pl">4th</span></span></td><td class="leftcol win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">T1st</span></span></td><td><span class="c"><span class="dash" aria-hidden="true">—</span><span class="wait">didn't play</span></span></td></tr>
+        <tr><th scope="row"><a class="gname" href="#"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></a></th><td class="you win"><span class="c"><span class="sc">0:41</span><span class="pl">1st</span></span></td><td><span class="c"><span class="sc">1:30</span><span class="pl">4th</span></span></td><td class="pod"><span class="c"><span class="sc">0:58</span><span class="pl">2nd</span></span></td><td class="leftcol pod"><span class="c"><span class="sc">1:05</span><span class="pl">3rd</span></span></td><td><span class="c"><span class="sc">1:44</span><span class="pl">5th</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">"Leo (removed)" isn't in Lunch Crew any more. Scores from before Dec 18 are kept.</p>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

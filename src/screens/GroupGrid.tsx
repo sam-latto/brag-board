@@ -83,7 +83,7 @@ export function GroupGrid({
           groups={myGroups(state)}
           current={group}
           onSelect={onGroupChange}
-          onInvite={onInvite}
+          onOpenGroupPage={onInvite}
           onCreateOrJoin={onCreateOrJoin}
         />
       </header>

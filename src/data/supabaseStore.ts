@@ -7,6 +7,7 @@ import { parseShare } from '../games/parseShare';
 import type { Direction, ParsedResult } from '../games/types';
 import { addDays, fromDay, localDay } from '../lib/dates';
 import { normalizeInviteCode } from '../lib/inviteCode';
+import { checkRemoveMember, checkStarter } from './members';
 import { checkNewPost } from './posting';
 import { allGames } from './selectors';
 import type { Store, StoreActions } from './store';
@@ -37,6 +38,7 @@ interface GroupRow {
   id: string;
   name: string;
   invite_code: string;
+  created_by: string | null;
   group_members: { member_id: string; joined_at: string }[];
   group_games: { game_id: string; position: number }[];
 }
@@ -54,10 +56,13 @@ const FAILED_TO_SAVE = 'Couldn’t save. Check your connection and try again.';
 const LOAD_FAILED = 'Couldn’t load your groups. Check your connection and try again.';
 const UNIQUE_VIOLATION = '23505';
 
-/** Passes on the server's own messages meant for people (lockout, posting day); hides the rest. */
+/**
+ * Passes on the server's own messages meant for people (lockout, posting day,
+ * removing people: see members.ts); hides the rest.
+ */
 function friendlyError(error: PostgrestError | null, fallback = FAILED_TO_SAVE): string {
   const message = error?.message ?? '';
-  return /Too many tries|Only today|possible score|possible puzzle|another day|can be failed|up to \d+ (groups|games)/.test(
+  return /Too many tries|Only today|possible score|possible puzzle|another day|can be failed|up to \d+ (groups|games)|You were removed|Only the person who started|can’t remove the person|not in this group/.test(
     message,
   )
     ? message
@@ -89,7 +94,7 @@ async function load(userId: string): Promise<AppState> {
     supabase.from('profiles').select('id, display_name'),
     supabase
       .from('groups')
-      .select('id, name, invite_code, group_members(member_id, joined_at), group_games(game_id, position)'),
+      .select('id, name, invite_code, created_by, group_members(member_id, joined_at), group_games(game_id, position)'),
     supabase.from('games').select('id, name, direction, match_text, score_index, puzzle_index').eq('kind', 'custom'),
     supabase
       .from('posts')
@@ -126,6 +131,8 @@ async function load(userId: string): Promise<AppState> {
       inviteCode: g.invite_code,
       memberIds: [...g.group_members].sort((a, b) => a.joined_at.localeCompare(b.joined_at)).map((m) => m.member_id),
       gameIds: [...g.group_games].sort((a, b) => a.position - b.position).map((x) => x.game_id),
+      createdBy: g.created_by ?? undefined,
+      joinedAt: Object.fromEntries(g.group_members.map((m) => [m.member_id, m.joined_at])),
     })),
     customGames,
     posts: postRows.map((row): Post => ({
@@ -273,6 +280,42 @@ export function useSupabaseStore(userId: string): Store {
         if (error) return { ok: false, error: friendlyError(error) };
         await reload();
         return { ok: true };
+      },
+
+      async removeMember(groupId, memberId, newInviteCode) {
+        if (!state) return { ok: false, error: FAILED_TO_SAVE };
+        const check = checkRemoveMember(state, userId, groupId, memberId);
+        if (!check.ok) return { ok: false, error: check.error };
+        const { error } = await db.rpc('remove_member', {
+          target_group: groupId,
+          target_member: memberId,
+          new_code: newInviteCode,
+        });
+        if (error) return { ok: false, error: friendlyError(error) };
+        await reload();
+        return { ok: true };
+      },
+
+      async letBackIn(groupId, memberId) {
+        if (!state) return { ok: false, error: FAILED_TO_SAVE };
+        const check = checkStarter(state, userId, groupId);
+        if (!check.ok) return check;
+        const { error } = await db.rpc('let_back_in', { target_group: groupId, target_member: memberId });
+        return error ? { ok: false, error: friendlyError(error) } : { ok: true };
+      },
+
+      async getRemovedMembers(groupId) {
+        if (!state) return { ok: false, error: LOAD_FAILED };
+        const check = checkStarter(state, userId, groupId);
+        if (!check.ok) return check;
+        const { data, error } = await db.rpc('removed_members', { target_group: groupId });
+        if (error) return { ok: false, error: friendlyError(error, LOAD_FAILED) };
+        // The shape removed_members() returns (migration 20261218000400_remove_members.sql).
+        const rows = (data ?? []) as { member_id: string; display_name: string | null; removed_at: string }[];
+        return {
+          ok: true,
+          removed: rows.map((r) => ({ memberId: r.member_id, name: r.display_name ?? '', removedAt: r.removed_at })),
+        };
       },
 
       async getPostingKey() {

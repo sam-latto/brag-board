@@ -1301,3 +1301,78 @@ dialog::backdrop {
 .settings-row .chevron {
   color: var(--muted);
 }
+
+/* The group page's people list, and the sheet that confirms removing someone. */
+.people-status {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 4px 4px 0;
+  background: var(--surface-2);
+  font-size: 14px;
+}
+.list li.gone .name {
+  color: var(--muted);
+}
+.remove-sheet .who {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.remove-sheet ul {
+  margin: 14px 0 0;
+  padding: 0 0 0 18px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.remove-sheet li + li {
+  margin-top: 6px;
+}
+.remove-sheet .tick {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 56px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.remove-sheet .tick input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+.remove-sheet .tick b {
+  display: block;
+  font-size: 16px;
+}
+.remove-sheet .tick span span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.remove-sheet .danger-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 16px;
+  border: 2px solid var(--fail);
+  border-radius: 8px;
+  background: none;
+  color: var(--fail);
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: 75%;
+  cursor: pointer;
+}
+.remove-sheet .secondary {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+}

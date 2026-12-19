@@ -2,6 +2,7 @@
 import { useMemo, useReducer, useRef } from 'react';
 import { localDay } from '../lib/dates';
 import { normalizeInviteCode, sampleInviteCode } from '../lib/inviteCode';
+import { checkRemoveMember, checkStarter, REMOVED_FROM_GROUP } from './members';
 import { checkNewPost } from './posting';
 import { sampleState } from './sampleData';
 import { allGames } from './selectors';
@@ -15,7 +16,8 @@ export type Action =
   | { type: 'set-name'; memberId: string; name: string }
   | { type: 'add-group'; group: Group }
   | { type: 'join-group'; groupId: string; memberId: string }
-  | { type: 'leave-group'; groupId: string; memberId: string };
+  | { type: 'leave-group'; groupId: string; memberId: string }
+  | { type: 'remove-member'; groupId: string; memberId: string; inviteCode: string };
 
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -42,7 +44,20 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         groups: state.groups.map((g) =>
           g.id === action.groupId && !g.memberIds.includes(action.memberId)
-            ? { ...g, memberIds: [...g.memberIds, action.memberId] }
+            ? {
+                ...g,
+                memberIds: [...g.memberIds, action.memberId],
+                joinedAt: { ...g.joinedAt, [action.memberId]: new Date().toISOString() },
+              }
+            : g,
+        ),
+      };
+    case 'remove-member':
+      return {
+        ...state,
+        groups: state.groups.map((g) =>
+          g.id === action.groupId
+            ? { ...g, inviteCode: action.inviteCode, memberIds: g.memberIds.filter((id) => id !== action.memberId) }
             : g,
         ),
       };
@@ -67,12 +82,15 @@ export function useSampleStore(initialState?: AppState): Store {
   const me = state.currentMemberId;
   // Sample mode has no server: the key's details live here, and it's never "used".
   const postingKey = useRef<PostingKeyInfo | null>(null);
+  // Who was removed from which group, kept out of joining again until let back in.
+  const removals = useRef<{ groupId: string; memberId: string; removedAt: string }[]>([]);
 
   const actions = useMemo<StoreActions>(() => {
     const findByCode = (code: string) => {
       const normalized = normalizeInviteCode(code);
       return normalized ? state.groups.find((g) => g.inviteCode === normalized) : undefined;
     };
+    const isRemoved = (groupId: string) => removals.current.some((r) => r.groupId === groupId && r.memberId === me);
     return {
       async addPost({ text, result, screenshot }) {
         const game = allGames(state).find((g) => g.id === result.gameId);
@@ -116,12 +134,15 @@ export function useSampleStore(initialState?: AppState): Store {
           inviteCode: sampleInviteCode(),
           memberIds: [me],
           gameIds: gameIds.filter((id) => allGames(state).some((g) => g.id === id)),
+          createdBy: me,
+          joinedAt: { [me]: new Date().toISOString() },
         };
         dispatch({ type: 'add-group', group });
         return { ok: true, groupId: group.id };
       },
       async previewGroup(code) {
         const group = findByCode(code);
+        if (group && isRemoved(group.id)) return { ok: false, error: REMOVED_FROM_GROUP };
         return {
           ok: true,
           preview: group ? { groupId: group.id, name: group.name, memberCount: group.memberIds.length } : null,
@@ -130,12 +151,42 @@ export function useSampleStore(initialState?: AppState): Store {
       async joinGroup(code) {
         const group = findByCode(code);
         if (!group) return { ok: false, error: WRONG_INVITE_CODE };
+        if (isRemoved(group.id)) return { ok: false, error: REMOVED_FROM_GROUP };
         dispatch({ type: 'join-group', groupId: group.id, memberId: me });
         return { ok: true, groupId: group.id };
       },
       async leaveGroup(groupId) {
         dispatch({ type: 'leave-group', groupId, memberId: me });
         return { ok: true };
+      },
+      async removeMember(groupId, memberId, newInviteCode) {
+        const check = checkRemoveMember(state, me, groupId, memberId);
+        if (!check.ok) return check;
+        removals.current = [
+          { groupId, memberId, removedAt: new Date().toISOString() },
+          ...removals.current.filter((r) => !(r.groupId === groupId && r.memberId === memberId)),
+        ];
+        const inviteCode = newInviteCode ? sampleInviteCode() : check.group.inviteCode;
+        dispatch({ type: 'remove-member', groupId, memberId, inviteCode });
+        return { ok: true };
+      },
+      async letBackIn(groupId, memberId) {
+        const check = checkStarter(state, me, groupId);
+        if (!check.ok) return check;
+        removals.current = removals.current.filter((r) => !(r.groupId === groupId && r.memberId === memberId));
+        return { ok: true };
+      },
+      async getRemovedMembers(groupId) {
+        const check = checkStarter(state, me, groupId);
+        if (!check.ok) return check;
+        const removed = removals.current
+          .filter((r) => r.groupId === groupId)
+          .map((r) => ({
+            memberId: r.memberId,
+            name: state.members.find((m) => m.id === r.memberId)?.name ?? '',
+            removedAt: r.removedAt,
+          }));
+        return { ok: true, removed };
       },
       async getPostingKey() {
         return { ok: true, postingKey: postingKey.current };

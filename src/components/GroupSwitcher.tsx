@@ -6,11 +6,12 @@ interface Props {
   groups: Group[];
   current: Group;
   onSelect: (groupId: string) => void;
-  onInvite: () => void;
+  /** Opens the current group's page: its people and the invite. */
+  onOpenGroupPage: () => void;
   onCreateOrJoin: () => void;
 }
 
-export function GroupSwitcher({ groups, current, onSelect, onInvite, onCreateOrJoin }: Props) {
+export function GroupSwitcher({ groups, current, onSelect, onOpenGroupPage, onCreateOrJoin }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
 
   function close() {
@@ -31,7 +32,9 @@ export function GroupSwitcher({ groups, current, onSelect, onInvite, onCreateOrJ
               aria-current={group.id === current.id}
               onClick={() => {
                 close();
-                onSelect(group.id);
+                // The current group opens its page: its people and the invite.
+                if (group.id === current.id) onOpenGroupPage();
+                else onSelect(group.id);
               }}
             >
               {group.name}
@@ -47,10 +50,10 @@ export function GroupSwitcher({ groups, current, onSelect, onInvite, onCreateOrJ
             className="new"
             onClick={() => {
               close();
-              onInvite();
+              onOpenGroupPage();
             }}
           >
-            Invite friends to {current.name}
+            People and invite
           </button>
         </li>
         <li>

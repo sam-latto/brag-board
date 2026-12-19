@@ -20,6 +20,10 @@ const members: Member[] = [
 
 const ALL_GAMES = ['wordle', 'nyt-mini', 'krillion', 'closest2thepin', 'paintswirl', 'farflung', 'contexto'];
 
+// Members joined a few days apart, in the order listed.
+const joined = (memberIds: string[]) =>
+  Object.fromEntries(memberIds.map((id, i) => [id, new Date(Date.now() - (30 - i * 3) * 86_400_000).toISOString()]));
+
 const groups: Group[] = [
   {
     id: 'lunch-crew',
@@ -27,6 +31,8 @@ const groups: Group[] = [
     inviteCode: '7KQ2-M9XD-4HPT',
     memberIds: ['maya', 'jonas', 'priya', 'leo', 'ana'],
     gameIds: ALL_GAMES,
+    createdBy: 'maya',
+    joinedAt: joined(['maya', 'jonas', 'priya', 'leo', 'ana']),
   },
   {
     id: 'family',
@@ -34,6 +40,9 @@ const groups: Group[] = [
     inviteCode: 'F4MV-2RTB-9KXQ',
     memberIds: ['maya', 'rosa', 'tomas'],
     gameIds: ['wordle', 'nyt-mini', 'contexto'],
+    // Rosa started it, so here Maya sees the list without Remove.
+    createdBy: 'rosa',
+    joinedAt: joined(['rosa', 'maya', 'tomas']),
   },
   // Maya isn't in this one, so its code can be used to try joining.
   {
@@ -42,6 +51,8 @@ const groups: Group[] = [
     inviteCode: 'B00K-C1VB-2026',
     memberIds: ['rosa', 'jonas'],
     gameIds: ['wordle', 'contexto'],
+    createdBy: 'rosa',
+    joinedAt: joined(['rosa', 'jonas']),
   },
 ];
 

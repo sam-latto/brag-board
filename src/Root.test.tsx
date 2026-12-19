@@ -295,7 +295,7 @@ describe('creating a group', () => {
 describe('invite', () => {
   it('shows the group’s code, from the group menu', async () => {
     renderApp();
-    await click(screen.getByRole('button', { name: 'Invite friends to Lunch Crew' }));
+    await click(screen.getByRole('button', { name: 'People and invite' }));
     expect(heading()).toHaveTextContent('Invite to Lunch Crew');
     expect(screen.getByText('7KQ2-M9XD-4HPT')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument();
@@ -307,7 +307,7 @@ describe('invite', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     renderApp();
-    await click(screen.getByRole('button', { name: 'Invite friends to Lunch Crew' }));
+    await click(screen.getByRole('button', { name: 'People and invite' }));
     await click(screen.getByRole('button', { name: 'Copy link' }));
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/?join=7KQ2-M9XD-4HPT`);
     expect(screen.getByRole('button', { name: 'Link copied' })).toBeInTheDocument();

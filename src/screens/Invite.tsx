@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Chevron } from '../components/Icons';
+import { PeopleList } from '../components/PeopleList';
 import type { Group } from '../data/types';
 import { inviteLink } from '../lib/inviteCode';
 
@@ -8,10 +9,15 @@ interface Props {
   /** True right after creating the group. */
   justCreated?: boolean;
   onDone: () => void;
+  /** Opens adding games to this group. Any member can. Not shown when missing. */
+  onAddGames?: () => void;
 }
 
-/** Invite friends: share the link through the phone's share menu, or read out the code. */
-export function Invite({ group, justCreated = false, onDone }: Props) {
+/**
+ * The group's page: invite friends (share the link or read out the code), and
+ * see who's in it. The person who started it can remove people here.
+ */
+export function Invite({ group, justCreated = false, onDone, onAddGames }: Props) {
   const link = inviteLink(group.inviteCode);
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator.share === 'function';
@@ -65,6 +71,12 @@ export function Invite({ group, justCreated = false, onDone }: Props) {
           {group.inviteCode}
         </p>
         <p className="hint">They can type it under Join a group. Capitals and dashes don’t matter.</p>
+        {!justCreated && <PeopleList group={group} />}
+        {!justCreated && onAddGames && (
+          <button type="button" className="textbtn" onClick={onAddGames}>
+            + Add a game
+          </button>
+        )}
         {justCreated && (
           <button type="button" className="secondary wide" onClick={onDone}>
             Go to {group.name}
