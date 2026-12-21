@@ -2,15 +2,7 @@
 
 Status: **Proposed**. Nothing here is confirmed yet. See `decisions.md`.
 
-Mockups (one per visual direction, all 390px wide, light/dark toggle at the top of each):
-
-| Direction     | File                             | Feel                                                                                                                                 |
-| ------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| A. Scoreboard | `mockups/grid-a-scoreboard.html` | Dark-first stadium scoreboard. Navy, heavy tabular numbers, lime accent, medal pills. Most "brag".                                   |
-| B. Newsprint  | `mockups/grid-b-newsprint.html`  | Light-first newspaper puzzle page. Cream paper, Georgia serif, hairline rules, one ink-red accent, no emoji. Calmest, most grown-up. |
-| C. Pop        | `mockups/grid-c-pop.html`        | Light-first, playful and rounded. Purple accent, a colour tile per game, colourful avatars, filled medal pills. Most "game-like".    |
-
-All three use system fonts and CSS only, and all three support light and dark mode. **Proposed:** follow the phone's system setting, with a manual override in settings.
+The first mockups (three visual directions) were removed; the look is now Tally in Slate blue, see `restyle.md` and `mockups/restyle-3-tally.html`. The app supports light and dark mode. **Proposed:** follow the phone's system setting, with a manual override in settings.
 
 ## Layout, top to bottom
 

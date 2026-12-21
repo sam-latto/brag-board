@@ -1,6 +1,6 @@
 # Game detail (tap a game row)
 
-Status: **Proposed**. Mockup: `mockups/game-detail.html` (drawn in Direction A, Scoreboard; it would be restyled to whichever direction is chosen). The back link returns to `grid-a-scoreboard.html`.
+Status: **Proposed**. Mockup: `mockups/game-detail.html` (drawn in the old Scoreboard look; the app now uses Tally in Slate blue, see `restyle.md`).
 
 ## What it shows
 

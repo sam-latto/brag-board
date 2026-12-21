@@ -1,18 +1,17 @@
-# Restyle: three cleaner directions
+# Restyle: Tally in Slate blue
 
-Status: **Proposed**. Nothing here is confirmed. The current look (Direction A, Scoreboard) stays in place until the user picks one.
+Status: **Confirmed and built** (see `decisions.md`, 2026-12-18). This replaced the first look (Scoreboard: navy and lime). Two other directions, Scorecard and Quiet, were drawn and dropped; their mockups were removed.
 
-Only the look changes. The screens, words, buttons, and what happens when you tap stay the same, and so does the sample data. Each mockup shows four phone screens side by side at 375px: the grid in light mode, the grid in dark mode, the Wordle detail list, and the post sheet.
+Only the look changed. The screens, words, buttons, and what happens when you tap stayed the same. The mockups show four phone screens side by side at 375px: the grid in light mode, the grid in dark mode, the Wordle detail list, and the post sheet.
 
-| #   | Direction | Mockup                             | In one line                                                                          |
-| --- | --------- | ---------------------------------- | ------------------------------------------------------------------------------------ |
-| 1   | Scorecard | `mockups/restyle-1-scorecard.html` | A golf scorecard: a boxed grid on white, blue pen, and the winner circled.           |
-| 2   | Quiet     | `mockups/restyle-2-quiet.html`     | Looks like an app that came with the phone. Your column stands out in white.         |
-| 3   | Tally     | `mockups/restyle-3-tally.html`     | A tally sheet on the fridge: big black numbers and the winner highlighted in yellow. |
+| Mockup                              | What it shows                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `mockups/restyle-3-tally.html`      | Tally's layout, type and shapes (in its first black and yellow colours). |
+| `mockups/restyle-3-tally-soft.html` | The soft colour options; Slate blue is the one chosen.                   |
 
-## What all three avoid
+## What it avoids
 
-The user said the current look "looks like every vibe coded app". All three directions drop the things that cause that:
+The user said the current look "looks like every vibe coded app". The style drops the things that cause that:
 
 - No navy-and-lime, no glow, no colour washes behind the Post button.
 - No small labels in spaced-out capitals ("TODAY", "BRAG BOARD").
@@ -22,111 +21,19 @@ The user said the current look "looks like every vibe coded app". All three dire
 - The same corner rounding isn't used on everything. Each direction has a small set of sizes, and different things get different ones.
 - Words joined with a dot ("4th · fail", "posted 9:03 am · hard mode", "Fewest guesses wins · 4 of 5 posted") keep the same words, but the dot is gone. Layout does the job: "fail" is set in the fail colour next to "4th", the note goes on its own line, and "4 of 5 posted" moves to the right.
 
-Shared rules in all three:
+Rules:
 
 - Every place is written in words, so colour is never the only signal. "You" is always written as "(you)". Fails say "fail" or "Gave up".
 - Numbers use tabular figures, so digits line up down a column.
 - Every tap target is at least 44px.
-- Text contrast meets WCAG AA in light and dark. The lowest is about 4.6:1, for the "+ Add" tint in Quiet. Body and muted text are 5:1 or better.
+- Text contrast meets WCAG AA in light and dark. Body and muted text are 5:1 or better.
 - Avatars stay decorative. The name is always shown.
-
----
-
-## 1. Scorecard (light-first)
-
-**In plain words:** The grid looks like a golf scorecard. It sits in one white box with ruled lines, the names go across the top, and the ink is ballpoint blue. In each game, the best score is circled in pen, the way you'd circle a birdie. It's calm and clear, and the circle is what people will remember.
-
-**Font:** Libre Franklin, weights 400, 600 and 700. It's free on Google Fonts, and you can self-host it with `@fontsource/libre-franklin` (or `@fontsource-variable/libre-franklin`). Franklin Gothic is the classic sports-page typeface, so it fits a results table.
-
-### Tokens
-
-| Token         | Light     | Dark      | Used for                                      |
-| ------------- | --------- | --------- | --------------------------------------------- |
-| `--bg`        | `#f4f6f9` | `#121417` | Page (cool grey, not navy)                    |
-| `--surface`   | `#ffffff` | `#1b1e23` | The scorecard box, cards, sheet               |
-| `--surface-2` | `#eaeef4` | `#252a31` | Pasted result box, secondary buttons          |
-| `--line`      | `#c9d1dd` | `#3a414c` | Ruled grid lines, borders                     |
-| `--text`      | `#14171c` | `#eef0f3` | Text                                          |
-| `--muted`     | `#5a6372` | `#a2a9b4` | Rules under game names, times, "not yet"      |
-| `--accent`    | `#1d3fd1` | `#8fa6ff` | Pen blue: Post button, links, the circle      |
-| `--on-accent` | `#ffffff` | `#0b1240` | Text on blue                                  |
-| `--mine`      | `#edf1ff` | `#1a2140` | Your column's tint                            |
-| `--mine-line` | `#1d3fd1` | `#8fa6ff` | Your column's header fill, your card's border |
-| `--gold`      | `#1d3fd1` | `#8fa6ff` | 1st: the circle and the "1st" text            |
-| `--silver`    | `#14171c` | `#eef0f3` | 2nd and 3rd: plain text, semibold             |
-| `--bronze`    | `#14171c` | `#eef0f3` | Same as silver (only the winner is marked)    |
-| `--fail`      | `#b3261e` | `#ff8f86` | X/6 and "fail"                                |
-
-### Type scale
-
-28 / 700 group name and game title, 24 / 700 score in a detail card, 20 / 700 score in a grid cell, 17 / 700 "Today" and Post, 15–16 / 600 game names and people, 13–14 / 400 muted text, 12 / 600 place under a score.
-
-### Shapes
-
-- 10px corners on the scorecard box, cards and the Post button. 8px on small buttons and inputs. 6px on the "+ Add" box, thumbnails and the pasted result. 16px on the top corners of the sheet.
-- The grid has real ruled lines in both directions, with a double-weight line after the game column, like a scorecard. No shadows.
-
-### How things are drawn
-
-- **Places:** "1st" in blue, and the winning score has a blue pen circle drawn slightly askew around it. "2nd", "=2nd" and "3rd" are plain semibold. 4th and lower are lighter grey.
-- **Fail:** "X/6" in red, and under it "4th" with "fail" in red italics.
-- **You column:** the header cell is filled solid blue with "Maya (you)" in white, and the cells below have a faint blue tint. Column heads show names only, with no letter circles.
-- **Empty "+ Add":** a small solid-outlined blue box, 44px tall, like a box waiting to be filled in.
-- **Day bar:** a plain line, **Today** Fri, Dec 18, with two square back and forward buttons on the right. No pill.
-- **Post button:** a full-width blue button with a 10px radius, on a plain bar with a thin line above it. No glow or fade.
-- **Game picker in detail:** text tabs with a blue underline on the current one, instead of pills.
-
----
-
-## 2. Quiet (feels native)
-
-**In plain words:** It looks like an app Apple or Google made, such as Settings or Health. It uses the phone's own font, a grey background, white sections, thin separators and one blue. Your column is a raised white strip running down the grid, so you can find yourself instantly. It's the calmest and most familiar of the three, and it has no web font to load.
-
-**Font:** the phone's own font: SF Pro on iPhone, Roboto on Android, Segoe UI on Windows (`system-ui`). No download.
-
-### Tokens
-
-| Token         | Light     | Dark      | Used for                                                |
-| ------------- | --------- | --------- | ------------------------------------------------------- |
-| `--bg`        | `#f2f2f7` | `#000000` | Grouped grey background (iOS style), true black in dark |
-| `--surface`   | `#ffffff` | `#1c1c1e` | Cards, your column, text box                            |
-| `--surface-2` | `#e9e9ee` | `#2c2c2e` | Letter circles, selected game, close button             |
-| `--line`      | `#d1d1d6` | `#38383a` | Separators                                              |
-| `--text`      | `#111114` | `#f5f5f7` | Text                                                    |
-| `--muted`     | `#5f5f66` | `#a1a1a6` | Secondary text                                          |
-| `--accent`    | `#0a63d6` | `#4ca2ff` | Blue: buttons, back link, arrows                        |
-| `--on-accent` | `#ffffff` | `#00172e` | Text on blue                                            |
-| `--mine`      | `#ffffff` | `#1c1c1e` | Your raised column                                      |
-| `--mine-line` | `#0a63d6` | `#4ca2ff` | Outline on your card in detail                          |
-| `--gold`      | `#a87b00` | `#e6b422` | Dot next to "1st"                                       |
-| `--silver`    | `#86868b` | `#aeaeb2` | Dot next to "2nd"                                       |
-| `--bronze`    | `#a5612a` | `#d08850` | Dot next to "3rd"                                       |
-| `--fail`      | `#c4251c` | `#ff6961` | X/6 and "fail"                                          |
-
-### Type scale
-
-The iPhone's own sizes: 34 / 700 group name and game title (large title), 22 / 600 score in a detail card, 20 / 600 score in a grid cell, 17 / 600 names, "Today", Post, 15–16 game names and buttons, 13 secondary text and places.
-
-### Shapes
-
-- 12px corners on cards, your column and the Post button. 10px on tinted buttons, inputs and the selected game. 8px on thumbnails. 14px on the top of the sheet, which also has a grabber bar.
-- Thin separators between rows only. No boxes or outlines around the grid, and no shadows.
-
-### How things are drawn
-
-- **Places:** written in small text under the score. 1st, 2nd and 3rd get a small gold, silver or bronze dot before the word, and 1st is semibold. 4th and lower are grey with no dot.
-- **Fail:** "X/6" in red, and "4th" with "fail" in red beside it.
-- **You column:** a white strip with rounded top and bottom that sits above the grey background (in dark mode, dark grey on black). Your letter circle is blue. Everyone else sits on the grey.
-- **Empty "+ Add":** a tinted button (light blue fill, blue text), like the native iPhone tinted buttons.
-- **Day bar:** like the Calendar app header: blue arrows on each side, **Today** in the middle with the date underneath. No box.
-- **Post button:** a full-width blue button with a 12px radius, on a plain bar with a separator above it.
-- **Game picker in detail:** plain words, with the current game in a soft grey rounded box.
 
 ---
 
 ## 3. Tally (bold)
 
-**In plain words:** It's like a tally sheet stuck on the fridge: black ink, big narrow numbers, thick rules, and a yellow highlighter swipe over the winner of each game. It's the loudest and most "brag" of the three. The yellow is used only for winners and the Post button, so it still feels sharp rather than busy.
+**In plain words:** It's like a tally sheet stuck on the fridge: black ink, big narrow numbers, thick rules, and a yellow highlighter swipe over the winner of each game. It's loud and "brag". The yellow is used only for winners and the Post button, so it still feels sharp rather than busy.
 
 **Font:** Archivo, a free Google font with adjustable width. Use the narrow width (75%) for numbers and titles and the normal width for everything else. Weights 400, 500, 600, 700 and 800. Self-host it with `@fontsource-variable/archivo`, using its width-axis file so the narrow width is included.
 
@@ -196,8 +103,8 @@ There is no gold, silver or bronze: only the winner is marked, and 1st to 3rd ar
 
 ---
 
-## Notes for building (whichever is picked)
+## Notes for building
 
 - Only the tokens at the top of `src/styles.css` and the CSS rules change. A few small markup changes are needed: drop the medal emoji in `PlaceBadge`, put "fail" in its own span instead of joining it with " · ", move the note in the detail card onto its own line, and replace the "▾" and "‹ ›" characters with small inline SVG chevrons.
-- Scorecard and Tally hide the letter circles in the column heads. The `Avatar` component can stay and be hidden with CSS, or be removed.
+- Tally hides the letter circles in the column heads. The `Avatar` component can stay and be hidden with CSS, or be removed.
 - The other screens (welcome, create group, invite, join, profile, Add to Home Screen, Share menu setup) follow the same tokens and corner rules. No separate mockups are needed for those unless the user wants them.

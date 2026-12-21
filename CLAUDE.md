@@ -1,6 +1,14 @@
 # Brag Board
 
-A shared leaderboard for friend groups' daily phone games. People sign up, join one or more groups, and post results from each game's Share / Copy button. Each group sees a separate leaderboard for every game; there are no combined points.
+A shared leaderboard for friend groups' daily phone games. People sign up, join one or more groups, and post results from each game's Share / Copy button. Each group sees a separate leaderboard for every game; there are no combined points. The person-facing overview is in `README.md`.
+
+## Getting started
+
+- Two people work on this repo: Sam, who owns and hosts it, and a friend who contributes. Only Sam deploys. The app runs on Vercel and its database is one hosted Supabase project; nobody else runs a copy.
+- Setup is `npm install` (Node 24 or newer), then `npm run dev`. With no `.env.local`, the app uses the sample store: two made-up groups, signed in as Maya, kept in memory. Use this for UI work and to check screens in the browser preview (`.claude/launch.json` has `brag-board` on port 5173 and `brag-board-sample`, forced to sample data, on 5174).
+- A `.env.local` with Sam's Supabase values points the app at the live database, where posts and groups are real and visible to friends. Don't create test data there unless the user asks.
+- Database changes go in a new file in `supabase/migrations/` (never edit an applied one) with tests in `supabase/tests/`; those run on PGlite and need no setup. Sam applies new migrations to the hosted project. Say so when a change includes one.
+- Start by reading `docs/design/decisions.md` (what's confirmed) and `docs/backend-requirements.md` (the rules the server enforces). A design note in `docs/design/` is only a proposal unless `decisions.md` confirms it.
 
 ## Stack
 

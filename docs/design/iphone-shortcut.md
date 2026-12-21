@@ -2,7 +2,7 @@
 
 Status: **Confirmed** (see `decisions.md`, 2026-12-18): Option A for all four decisions. Copy and paste stays as the fallback.
 
-Mockup: `mockups/iphone-shortcut.html` (390px, light/dark toggle, Scoreboard tokens). Frames:
+Mockup: `mockups/iphone-shortcut.html` (390px, light/dark toggle, old Scoreboard look; the app now uses Tally). Frames:
 
 | #   | Frame                                                                     |
 | --- | ------------------------------------------------------------------------- |

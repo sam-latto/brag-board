@@ -6,7 +6,7 @@
 > the invite banner and the profile's Account and Sign out) are not built. The profile says instead that the
 > account is saved on this phone. Kept here in case email sign-in comes back as "Save my account".
 
-Status: **Proposed**. Nothing here is confirmed yet unless it is in `decisions.md`. Everything is drawn in the confirmed Scoreboard direction, using the exact tokens from `mockups/grid-a-scoreboard.html` (same as `src/styles.css`).
+Status: **Proposed**. Nothing here is confirmed yet unless it is in `decisions.md`. The mockups are drawn in the old Scoreboard look; the app now uses Tally in Slate blue (`restyle.md`).
 
 Mockups (each 390px wide, light/dark toggle at the top, several frames per file stacked top to bottom):
 
