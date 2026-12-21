@@ -56,6 +56,7 @@ export function Root({ initialShare, initialJoin }: Props) {
       />
     );
   }
+  // The key gives each account a fresh store, so nothing loaded for one can show for another.
   return (
     <StoreProvider key={auth.userId} userId={auth.userId}>
       <WhenLoaded>

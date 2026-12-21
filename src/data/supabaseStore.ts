@@ -1,7 +1,7 @@
 // The store backed by Supabase. Row Level Security on the server decides what
 // each person can see and change; the checks here only give friendlier messages.
 import type { PostgrestError } from '@supabase/supabase-js';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { CustomGameRule } from '../games/customGame';
 import { parseShare } from '../games/parseShare';
 import type { Direction, ParsedResult } from '../games/types';
@@ -10,6 +10,7 @@ import { normalizeInviteCode } from '../lib/inviteCode';
 import { checkAddGames, checkNewGame, NAME_TAKEN } from './groupGames';
 import { checkRemoveMember, checkStarter } from './members';
 import { checkNewPost } from './posting';
+import { useRefreshingState } from './refreshingState';
 import { allGames } from './selectors';
 import type { Store, StoreActions } from './store';
 import { supabase } from './supabaseClient';
@@ -155,37 +156,8 @@ async function load(userId: string): Promise<AppState> {
 }
 
 export function useSupabaseStore(userId: string): Store {
-  const [state, setState] = useState<AppState | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  // False once this store unmounts (e.g. a new account replaces it), so a late answer is ignored.
-  const mounted = useRef(true);
-
-  /** Loads everything again. Resolves false if it failed (loadError then says so). */
-  const reload = useCallback(async (): Promise<boolean> => {
-    try {
-      const loaded = await load(userId);
-      if (mounted.current) {
-        setState(loaded);
-        setLoadError(null);
-      }
-      return true;
-    } catch {
-      if (mounted.current) setLoadError(LOAD_FAILED);
-      return false;
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    mounted.current = true;
-    load(userId).then(
-      (loaded) => mounted.current && setState(loaded),
-      () => mounted.current && setLoadError(LOAD_FAILED),
-    );
-    return () => {
-      mounted.current = false;
-    };
-  }, [userId]);
+  const loadAll = useCallback(() => load(userId), [userId]);
+  const { state, loadError, reload } = useRefreshingState(loadAll, LOAD_FAILED);
 
   const actions = useMemo<StoreActions>(() => {
     const db = supabase;
