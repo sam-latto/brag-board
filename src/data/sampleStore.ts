@@ -9,6 +9,7 @@ import { sampleState } from './sampleData';
 import { allGames } from './selectors';
 import type { PostingKeyInfo, Store, StoreActions } from './store';
 import type { CustomGameRule } from '../games/customGame';
+import { EXAMPLE_GAMES, EXAMPLE_SUGGESTIONS, SUGGESTIONS } from '../games/suggestions';
 import type { AppState, Group, Post } from './types';
 import { checkDisplayName, checkGroupName, WRONG_INVITE_CODE } from './validation';
 
@@ -101,6 +102,7 @@ export function useSampleStore(initialState?: AppState): Store {
   const me = state.currentMemberId;
   // Sample mode has no server: the key's details live here, and it's never "used".
   const postingKey = useRef<PostingKeyInfo | null>(null);
+  const hiddenSuggestions = useRef<string[]>([]);
   // Who was removed from which group, kept out of joining again until let back in.
   const removals = useRef<{ groupId: string; memberId: string; removedAt: string }[]>([]);
   // The state with every change made so far, even before React re-renders. Screens
@@ -219,8 +221,14 @@ export function useSampleStore(initialState?: AppState): Store {
         return { ok: true, removed };
       },
       async addGroupGames(groupId, gameIds) {
-        const check = checkAddGames(latest.current, me, groupId, gameIds);
+        // A made-up suggested game joins the sample library when it's first added to a group.
+        const newExamples = EXAMPLE_GAMES.filter(
+          (rule) => gameIds.includes(rule.id) && !latest.current.customGames.some((r) => r.id === rule.id),
+        );
+        const withExamples = { ...latest.current, customGames: [...latest.current.customGames, ...newExamples] };
+        const check = checkAddGames(withExamples, me, groupId, gameIds);
         if (!check.ok) return check;
+        for (const rule of newExamples) apply({ type: 'add-custom-game', groupId: null, rule });
         apply({ type: 'add-group-games', groupId, gameIds: check.gameIds });
         return { ok: true };
       },
@@ -236,6 +244,23 @@ export function useSampleStore(initialState?: AppState): Store {
       },
       async setPostingKey(key) {
         postingKey.current = { last4: key.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null };
+        return { ok: true };
+      },
+      async getSuggestions() {
+        // The made-up picks first, so there's something to try in the sample data.
+        const posted = new Set(latest.current.posts.filter((p) => p.memberId === me).map((p) => p.result.gameId));
+        const hidden = hiddenSuggestions.current;
+        const order = [...EXAMPLE_SUGGESTIONS, ...SUGGESTIONS]
+          .map((s) => s.gameId)
+          .filter((id) => !posted.has(id) && !hidden.includes(id));
+        return { ok: true, order, hidden: [...hidden] };
+      },
+      async hideSuggestion(gameId) {
+        if (!hiddenSuggestions.current.includes(gameId)) hiddenSuggestions.current.push(gameId);
+        return { ok: true };
+      },
+      async unhideSuggestion(gameId) {
+        hiddenSuggestions.current = hiddenSuggestions.current.filter((id) => id !== gameId);
         return { ok: true };
       },
     };

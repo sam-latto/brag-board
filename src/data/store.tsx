@@ -70,6 +70,14 @@ export interface StoreActions {
   getPostingKey(): Promise<Saved<{ postingKey: PostingKeyInfo | null }>>;
   /** Saves a new posting key (made on the phone), replacing the old one. */
   setPostingKey(key: string): Promise<SaveResult>;
+  /**
+   * The suggested games for you, best first, without ones you've hidden or posted,
+   * and the ones you've hidden with "Not interested". Games all your groups already
+   * play are still included: `visibleSuggestions` drops those, as groups change.
+   */
+  getSuggestions(): Promise<Saved<{ order: string[]; hidden: string[] }>>;
+  hideSuggestion(gameId: string): Promise<SaveResult>;
+  unhideSuggestion(gameId: string): Promise<SaveResult>;
 }
 
 export interface Store {

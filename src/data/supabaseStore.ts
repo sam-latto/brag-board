@@ -337,6 +337,37 @@ export function useSupabaseStore(userId: string): Store {
         };
       },
 
+      async getSuggestions() {
+        const [order, hidden] = await Promise.all([
+          db.rpc('my_game_suggestions'),
+          db.from('hidden_suggestions').select('game_id').eq('member_id', userId),
+        ]);
+        if (order.error || hidden.error) {
+          return {
+            ok: false,
+            error: friendlyError(order.error ?? hidden.error, 'Couldn’t load suggestions. Try again.'),
+          };
+        }
+        return {
+          ok: true,
+          // my_game_suggestions returns a table of game ids, best first (migration 20261221000000).
+          order: ((order.data as { game_id: string }[] | null) ?? []).map((r) => r.game_id),
+          hidden: ((hidden.data as { game_id: string }[] | null) ?? []).map((r) => r.game_id),
+        };
+      },
+
+      async hideSuggestion(gameId) {
+        const { error } = await db
+          .from('hidden_suggestions')
+          .upsert({ member_id: userId, game_id: gameId }, { ignoreDuplicates: true });
+        return error ? { ok: false, error: friendlyError(error) } : { ok: true };
+      },
+
+      async unhideSuggestion(gameId) {
+        const { error } = await db.from('hidden_suggestions').delete().eq('member_id', userId).eq('game_id', gameId);
+        return error ? { ok: false, error: friendlyError(error) } : { ok: true };
+      },
+
       async setPostingKey(key) {
         const { error } = await db.rpc('set_posting_key', { key });
         return error

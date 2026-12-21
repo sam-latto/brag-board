@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Chevron } from '../components/Icons';
+import { SuggestedGames } from '../components/SuggestedGames';
 import { groupGames, myGroups } from '../data/selectors';
 import { useAppState } from '../data/store';
+import { boardSuggestionsOn, setBoardSuggestionsOn } from '../lib/boardSuggestion';
 import { plural } from '../lib/plural';
 
 interface Props {
@@ -13,9 +16,11 @@ interface Props {
   onShareMenu?: () => void;
   /** Whether this phone has made a posting key. */
   shareMenuSetUp?: boolean;
+  /** Scroll to this suggested game (from the board's card). */
+  focusGameId?: string;
 }
 
-/** Your display name, your groups (each opens its settings), and posting. */
+/** Your display name, your groups (each opens its settings), suggested games, and posting. */
 export function Profile({
   backLabel,
   onBack,
@@ -24,9 +29,15 @@ export function Profile({
   onCreateOrJoin,
   onShareMenu,
   shareMenuSetUp = false,
+  focusGameId,
 }: Props) {
   const state = useAppState();
   const me = state.members.find((m) => m.id === state.currentMemberId);
+  const [ideasOn, setIdeasOn] = useState(() => boardSuggestionsOn(state.currentMemberId));
+  const toggleIdeas = () => {
+    setBoardSuggestionsOn(state.currentMemberId, !ideasOn);
+    setIdeasOn(!ideasOn);
+  };
 
   return (
     <main className="app screen">
@@ -48,8 +59,10 @@ export function Profile({
           </button>
         </div>
 
-        <h2 className="section-label">My groups</h2>
-        <ul className="list">
+        <h2 className="section-label" id="my-groups">
+          My groups
+        </h2>
+        <ul className="list" aria-labelledby="my-groups">
           {myGroups(state).map((group) => (
             <li key={group.id}>
               <button
@@ -76,6 +89,8 @@ export function Profile({
           + Create or join a group
         </button>
 
+        <SuggestedGames focusGameId={focusGameId} />
+
         {onShareMenu && (
           <>
             <h2 className="section-label">Posting</h2>
@@ -98,6 +113,21 @@ export function Profile({
           Your account is saved on this phone, with no email or password. If you get a new phone or delete the app,
           you’ll start a new account and can rejoin your groups with their invite links.
         </p>
+
+        <div className="switch-row">
+          <span id="ideas-switch">Show game ideas on the board</span>
+          <button
+            type="button"
+            role="switch"
+            className="switch"
+            aria-checked={ideasOn}
+            aria-labelledby="ideas-switch"
+            onClick={toggleIdeas}
+          >
+            <span className="switch-word">{ideasOn ? 'On' : 'Off'}</span>
+            <span className="switch-track" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </main>
   );

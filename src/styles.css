@@ -1620,3 +1620,172 @@ fieldset.opts legend {
   min-height: 52px;
   margin-top: 8px;
 }
+
+/* Suggested games on the profile (docs/design/profile-v2.md) */
+.ideas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.idea {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  scroll-margin: 16px;
+}
+.idea h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  font-stretch: 75%;
+}
+.idea p {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.idea-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.idea-actions .try {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.idea-actions .quiet {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ideas-hidden .list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.toast-slot {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+}
+.toast {
+  margin-top: 16px;
+  padding: 4px 4px 4px 12px;
+  min-height: 44px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.toast button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--on-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.add-to-list {
+  margin: 12px 0;
+}
+
+/* The "Show game ideas on the board" switch */
+.switch-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.switch-track {
+  position: relative;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--line);
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.switch[aria-checked='true'] .switch-track {
+  background: var(--accent);
+}
+.switch[aria-checked='true'] .switch-track::after {
+  left: auto;
+  right: 4px;
+  background: var(--on-accent);
+}
+
+/* The board's weekly "A game you might like" card */
+.board-idea {
+  position: relative;
+  margin: 14px 16px 0;
+  padding: 10px 6px 6px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--surface-2);
+}
+.board-idea .k {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.board-idea .t {
+  margin: 2px 44px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.board-idea .icon-btn {
+  position: absolute;
+  top: 2px;
+  right: 12px;
+}

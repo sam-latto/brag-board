@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Profile v2: My groups and Suggested for you</title>
+<style>
+  /* Rebuilt profile. See docs/design/profile-v2.md. Frames 3, 4, 5 and 7 are Confirmed (2026-12-21);
+     the rest is Proposed. Tally in Slate blue, same tokens as src/styles.css. No web font is loaded:
+     it shows Archivo if installed, otherwise the system font. The real app ships Archivo. */
+  .light {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f3f6; --line: #d5dae1;
+    --text: #1a2230; --muted: #5a6472; --accent: #34495e; --on-accent: #ffffff;
+    --wash: #d7e3f0; --on-wash: #1f3147; --wash-line: #34495e;
+    --mine: #f0f4f8; --mine-line: #34495e; --fail: #c0141b;
+    color-scheme: light;
+  }
+  .dark {
+    --bg: #15181c; --surface: #1c2026; --surface-2: #252a31; --line: #383e47;
+    --text: #e8edf2; --muted: #a6afbb; --accent: #b8c8da; --on-accent: #141b24;
+    --wash: #33475e; --on-wash: #e2ebf5; --wash-line: #33475e;
+    --mine: #1b2028; --mine-line: #b8c8da; --fail: #ff7b72;
+    color-scheme: dark;
+  }
+
+  /* Presentation page (not part of the design) */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: #5d6169; font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .intro { max-width: 1640px; margin: 0 auto 20px; color: #fff; }
+  .intro h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro p { margin: 0 0 6px; max-width: 860px; font-size: 14px; line-height: 1.5; color: #e7e9ed; }
+  .frames { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-size: 13px; margin: 0 0 8px; max-width: 375px; line-height: 1.4; }
+  figcaption b { font-size: 15px; display: block; }
+  .status { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #e7e9ed; color: #1a2230; font-size: 12px; font-weight: 700; }
+
+  .app { width: 375px; height: 812px; overflow: hidden auto; position: relative; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text); font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px; line-height: 1.35; border-radius: 28px; scrollbar-width: none; }
+  .app a { color: inherit; text-decoration: none; }
+  svg { display: block; flex: none; }
+
+  /* Screen top */
+  .stop { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; }
+  .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; font-size: 16px; font-weight: 700; }
+  .title { margin: 4px 16px 0; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -0.01em; }
+  .body { padding: 0 16px; }
+  .me-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding-bottom: 14px; border-bottom: 2px solid var(--accent); }
+  .me-name { font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .me-sub { font-size: 13px; color: var(--muted); }
+  .textlink { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 700; color: var(--accent) !important; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; white-space: nowrap; }
+  .textlink.small { font-size: 14px; }
+  .muted-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 600; color: var(--muted) !important; text-decoration: underline; text-underline-offset: 3px; }
+  .sechead { display: flex; justify-content: space-between; align-items: baseline; margin: 24px 0 6px; }
+  .seclabel { margin: 0; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .secnote { font-size: 13px; color: var(--muted); }
+  .hint { margin: 6px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .addline { display: flex; justify-content: space-between; align-items: center; min-height: 52px; }
+
+  /* Settings rows (My groups, Posting) */
+  .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 60px; border-bottom: 1px solid var(--line); }
+  .row .nm { font-weight: 700; font-size: 16px; }
+  .row .nm small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
+  .row .go { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+  /* Suggestions */
+  .sugs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .sug { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .sug .gname { display: block; font-size: 18px; font-weight: 800; font-stretch: 75%; }
+  .sug .blurb { margin: 2px 0 0; font-size: 15px; }
+  .sug .why { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .acts { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .primary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-size: 15px; font-weight: 800; }
+  .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; border: 2px solid var(--accent); border-radius: 6px; font-size: 15px; font-weight: 700; }
+  .acts .muted-link { margin-left: auto; }
+  .switchrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; margin-top: 8px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 600; }
+  .toggle { width: 52px; height: 32px; flex: none; border-radius: 16px; background: var(--accent); position: relative; }
+  .toggle::after { content: ""; position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--on-accent); }
+  .toggle-wrap { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+
+  /* Toast */
+  .toast { position: sticky; bottom: 16px; margin: 16px 16px 0; padding: 4px 4px 4px 12px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 20; }
+  .toast a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--on-accent) !important; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+  /* Sheet */
+  .scrim { position: absolute; inset: 0; background: rgba(10, 14, 20, .45); z-index: 10; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; padding: 8px 16px 24px; background: var(--surface); border-radius: 14px 14px 0 0; border-top: 2px solid var(--accent); }
+  .grab { width: 40px; height: 4px; margin: 0 auto 10px; border-radius: 2px; background: var(--line); }
+  .sheet h2 { margin: 0; font-size: 26px; font-weight: 800; font-stretch: 75%; }
+  .sheet .lede { margin: 4px 0 12px; font-size: 14px; color: var(--muted); }
+  .closex { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text); }
+  .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .pick { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+  .box { width: 22px; height: 22px; flex: none; border: 2px solid var(--muted); border-radius: 4px; display: grid; place-items: center; }
+  .pick.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .pick.on .box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .pick.in { background: var(--surface-2); }
+  .pick.in .box { background: var(--muted); border-color: var(--muted); color: var(--bg); }
+  .pick .nm { flex: 1; font-weight: 700; }
+  .pick .nm small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
+  .pick .tag { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .pick .tag.add { color: var(--on-wash); background: var(--wash); padding: 2px 6px; border-radius: 4px; }
+  .bigbtn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 14px; border-radius: 8px; background: var(--wash); border: 2px solid var(--wash-line); color: var(--on-wash) !important; font-size: 20px; font-weight: 800; font-stretch: 75%; }
+
+  /* Post sheet bits */
+  .readas { margin: 12px 0 0; font-size: 16px; font-weight: 700; }
+  .readas span { font-weight: 500; color: var(--muted); }
+  .notice { margin: 12px 0 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); font-size: 14px; line-height: 1.45; }
+  .notice b { display: block; font-size: 15px; }
+
+  /* Board (frame 7) */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 0; }
+  .brand { font-size: 17px; font-weight: 800; font-stretch: 75%; }
+  .topright { display: flex; align-items: center; gap: 10px; }
+  .postbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 6px; background: var(--wash); border: 2px solid var(--wash-line); color: var(--on-wash) !important; font-size: 18px; font-weight: 800; font-stretch: 75%; }
+  .metile { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-weight: 800; font-size: 17px; }
+  .switcher { margin: 4px 16px 0; }
+  .switcher .name { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; }
+  .countline { display: flex; justify-content: space-between; align-items: center; }
+  .countline .c { font-size: 15px; color: var(--muted); font-weight: 500; }
+  .settingsbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 700; color: var(--accent) !important; }
+  .daybar { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding: 0 4px; border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); }
+  .step { width: 48px; height: 48px; display: grid; place-items: center; }
+  .step[aria-disabled] { color: var(--line); }
+  .daybar .day { display: flex; align-items: baseline; gap: 8px; }
+  .daybar .day b { font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .daybar .day span { color: var(--muted); font-weight: 500; }
+  .grid-wrap { overflow-x: auto; scrollbar-width: none; }
+  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  th, td { padding: 0; }
+  thead th { padding: 12px 6px 8px; min-width: 82px; font-size: 15px; font-weight: 700; font-stretch: 75%; text-align: center; white-space: nowrap; border-bottom: 2px solid var(--accent); }
+  thead th.you { background: var(--accent); color: var(--on-accent); border-radius: 6px 6px 0 0; }
+  thead th.corner { position: sticky; left: 0; z-index: 2; background: var(--bg); text-align: left; padding-left: 16px; color: var(--muted); font-weight: 600; font-stretch: 100%; }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; min-width: 118px; border-bottom: 1px solid var(--line); }
+  .gcell { display: block; padding: 8px 8px 8px 16px; min-height: 66px; }
+  .gcell .g { display: block; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .gcell .rule { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  tbody td { height: 66px; min-width: 82px; text-align: center; border-bottom: 1px solid var(--line); }
+  tbody td.you { background: var(--mine); }
+  .cl { position: relative; isolation: isolate; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; }
+  .sc { font-size: 26px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; }
+  .sc small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .pl { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .pod .pl { font-weight: 700; color: var(--text); }
+  .win .cl::before { content: ""; position: absolute; inset: 0 -2px; z-index: -1; background: var(--wash); transform: skewX(-8deg); border-radius: 2px; }
+  .win .cl, .win .cl .pl { color: var(--on-wash); }
+  .win .cl small { color: inherit; opacity: .8; }
+  .fail { color: var(--fail) !important; font-weight: 700; }
+  .boardcard { margin: 14px 16px 0; padding: 10px 6px 6px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--surface-2); position: relative; }
+  .boardcard .k { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .boardcard .t { margin: 2px 44px 0 0; font-size: 16px; font-weight: 700; line-height: 1.35; }
+  .boardcard .closex { top: 2px; right: 2px; }
+  .boardcard .acts { margin-top: 2px; }
+  .note { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
+
+  /* Option labels inside a frame */
+  .optlabel { margin: 18px 0 8px; font-size: 14px; font-weight: 800; }
+  .optlabel span { font-weight: 500; color: var(--muted); }
+
+  /* Panel */
+  .panel { width: 375px; border-radius: 20px; padding: 16px; background: var(--bg); color: var(--text); font-family: Archivo, system-ui, sans-serif; }
+  .panel h3 { margin: 0 0 4px; font-size: 20px; font-weight: 800; font-stretch: 75%; }
+  .panel p { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .panel .w { padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+  .panel .w b { display: block; font-size: 15px; }
+  .panel .w em { font-style: normal; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Profile v2: My groups and Suggested for you</h1>
+  <p>Frames 1 and 2 are the profile in its confirmed order: your name, My groups, Suggested for you, Posting, Account. There is no "My games" section. Frames 3 to 5 and 7 are confirmed. Frame 6 is the "Not interested" and empty states. Frame 8 compares how much each suggestion card says. Frame 9 lists word choices still open.</p>
+  <p>Sample people, groups and games are made up. Status per frame is shown in each caption.</p>
+</div>
+
+<div class="frames">
+
+<!-- ============ 1. Profile, light ============ -->
+<figure>
+<figcaption><b>1. The profile <span class="status">Order confirmed</span></b>My groups at the top, as today. Then two short suggestion cards, Posting and Account. The games you post are used quietly to pick suggestions but are never listed. The cards here are the lean version (frame 8, option A).</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="title">Profile</h1>
+  <div class="body">
+    <div class="me-row">
+      <div><div class="me-name">Maya</div><div class="me-sub">Shown on your groups’ boards</div></div>
+      <a class="textlink" href="#">Edit name</a>
+    </div>
+
+    <div class="sechead"><h2 class="seclabel">My groups</h2></div>
+    <ul class="list">
+      <li><a class="row" href="#"><span class="nm">Lunch Crew<small>5 people, 7 games</small></span><span class="go">Group settings <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span></a></li>
+      <li><a class="row" href="#"><span class="nm">Family<small>4 people, 3 games</small></span><span class="go">Group settings <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span></a></li>
+      <li><a class="row" href="#"><span class="nm">Work Pals<small>6 people, 4 games</small></span><span class="go">Group settings <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span></a></li>
+    </ul>
+    <div class="addline"><a class="textlink" href="#">+ Create or join a group</a></div>
+
+    <div class="sechead"><h2 class="seclabel">Suggested for you</h2></div>
+    <ul class="sugs">
+      <li class="sug">
+        <span class="gname">Strands</span>
+        <p class="blurb">Find the theme words in a grid of letters. Fewest hints wins.</p>
+        <div class="acts"><a class="primary" href="#">Try Strands</a><a class="secondary" href="#f3">Add to a group</a><a class="muted-link" href="#f6">Not interested</a></div>
+      </li>
+      <li class="sug">
+        <span class="gname">Worldle</span>
+        <p class="blurb">Name the country from its outline. Fewest guesses wins.</p>
+        <div class="acts"><a class="primary" href="#">Try Worldle</a><a class="secondary" href="#f3">Add to a group</a><a class="muted-link" href="#f6">Not interested</a></div>
+      </li>
+    </ul>
+    <div class="addline"><a class="textlink small" href="#">Show 3 more</a></div>
+
+    <div class="sechead"><h2 class="seclabel">Posting</h2></div>
+    <ul class="list"><li><a class="row" href="#"><span class="nm">Post from the Share menu<small>Set up on this phone</small></span><svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a></li></ul>
+
+    <div class="sechead"><h2 class="seclabel">Account</h2></div>
+    <p class="hint">Your account is saved on this phone, with no email or password. If you get a new phone or delete the app, you’ll start a new account and can rejoin your groups with their invite links.</p>
+    <div class="switchrow"><span>Show game ideas on the board</span><span class="toggle-wrap">On<span class="toggle" role="switch" aria-checked="true" aria-label="Show game ideas on the board"></span></span></div>
+    <div style="height:24px"></div>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 2. Dark ============ -->
+<figure>
+<figcaption><b>2. The same, dark mode</b>"Try" is the one solid button in each card. The board-card switch sits at the very bottom, under Account, out of the way (it could also go under the cards; see the note).</figcaption>
+<div class="app dark">
+  <div class="stop"><a class="back" href="#"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>Lunch Crew</a></div>
+  <h1 class="title">Profile</h1>
+  <div class="body">
+    <div class="me-row">
+      <div><div class="me-name">Maya</div><div class="me-sub">Shown on your groups’ boards</div></div>
+      <a class="textlink" href="#">Edit name</a>
+    </div>
+    <div class="sechead"><h2 class="seclabel">My groups</h2></div>
+    <ul class="list">
+      <li><a class="row" href="#"><span class="nm">Lunch Crew<small>5 people, 7 games</small></span><span class="go">Group settings <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span></a></li>
+      <li><a class="row" href="#"><span class="nm">Family<small>4 people, 3 games</small></span><span class="go">Group settings <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span></a></li>
+      <li><a class="row" href="#"><span class="nm">Work Pals<small>6 people, 4 games</small></span><span class="go">Group settings <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span></a></li>
+    </ul>
+    <div class="addline"><a class="textlink" href="#">+ Create or join a group</a></div>
+    <div class="sechead"><h2 class="seclabel">Suggested for you</h2></div>
+    <ul class="sugs">
+      <li class="sug">
+        <span class="gname">Strands</span>
+        <p class="blurb">Find the theme words in a grid of letters. Fewest hints wins.</p>
+        <div class="acts"><a class="primary" href="#">Try Strands</a><a class="secondary" href="#">Add to a group</a><a class="muted-link" href="#">Not interested</a></div>
+      </li>
+      <li class="sug">
+        <span class="gname">Worldle</span>
+        <p class="blurb">Name the country from its outline. Fewest guesses wins.</p>
+        <div class="acts"><a class="primary" href="#">Try Worldle</a><a class="secondary" href="#">Add to a group</a><a class="muted-link" href="#">Not interested</a></div>
+      </li>
+    </ul>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 3. Tick sheet ============ -->
+<figure id="f3">
+<figcaption><b>3. Add to a group: tick groups <span class="status">Confirmed</span></b>From "Add to a group" on Strands. Tick one or more groups, then one button. A group that already plays it (a group-mate may have just added it) is greyed and says "Plays it".</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#">Lunch Crew</a></div>
+  <h1 class="title">Profile</h1>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-labelledby="s3h">
+    <div class="grab"></div>
+    <a class="closex" href="#" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2.5"/></svg></a>
+    <h2 id="s3h">Add Strands to</h2>
+    <p class="lede">It shows on that group's board for everyone in it.</p>
+    <ul class="picks">
+      <li class="pick on"><span class="box"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></span><span class="nm">Lunch Crew<small>5 people, 7 games</small></span><span class="tag add">Adding</span></li>
+      <li class="pick"><span class="box"></span><span class="nm">Family<small>4 people, 3 games</small></span></li>
+      <li class="pick in"><span class="box"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></span><span class="nm">Work Pals<small>6 people, 4 games</small></span><span class="tag">Plays it</span></li>
+    </ul>
+    <a class="bigbtn" href="#">Add to Lunch Crew</a>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 4. One group ============ -->
+<figure>
+<figcaption><b>4. In only one group <span class="status">Confirmed</span></b>No sheet: the button names the group and adds at once, with Undo. Once all your groups play a game, it's no longer suggested, so the card simply leaves the list.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#">Lunch Crew</a></div>
+  <h1 class="title">Profile</h1>
+  <div class="body">
+    <div class="sechead"><h2 class="seclabel">My groups</h2></div>
+    <ul class="list">
+      <li><a class="row" href="#"><span class="nm">Lunch Crew<small>5 people, 8 games</small></span><span class="go">Group settings <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span></a></li>
+    </ul>
+    <div class="addline"><a class="textlink" href="#">+ Create or join a group</a></div>
+    <div class="sechead"><h2 class="seclabel">Suggested for you</h2></div>
+    <ul class="sugs">
+      <li class="sug">
+        <span class="gname">Worldle</span>
+        <p class="blurb">Name the country from its outline. Fewest guesses wins.</p>
+        <div class="acts"><a class="primary" href="#">Try Worldle</a><a class="secondary" href="#">Add to Lunch Crew</a><a class="muted-link" href="#">Not interested</a></div>
+      </li>
+    </ul>
+  </div>
+  <div class="toast" role="status" style="margin-top:auto">Added Strands to Lunch Crew<a href="#">Undo</a></div>
+</div>
+</figure>
+
+<!-- ============ 5. Posted a game no group plays ============ -->
+<figure>
+<figcaption><b>5. Posting a game no group plays <span class="status">Confirmed</span></b>Maya tried Strands and pasted her result. It saves, as the Share menu Shortcut already does. The sheet offers to add the game to a group. Once a group adds it, her last 14 days show there.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#">Lunch Crew</a></div>
+  <h1 class="title" style="opacity:.4">Lunch Crew</h1>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-labelledby="s5h">
+    <div class="grab"></div>
+    <h2 id="s5h">Posted Strands</h2>
+    <p class="readas">2 hints <span>Strands #298, today</span></p>
+    <div class="notice"><b>None of your groups play Strands yet</b>So it's not on a board. It's saved, and shows up as soon as a group adds Strands.</div>
+    <a class="bigbtn" href="#f3">Add Strands to a group</a>
+    <div style="text-align:center"><a class="textlink" href="#">Not now</a></div>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 6. Not interested and empty states ============ -->
+<figure id="f6">
+<figcaption><b>6. "Not interested", and nothing left <span class="status">Proposed</span></b>After "Not interested": a toast with Undo, and a quiet "1 hidden. Show" line to bring it back later. Underneath: what shows once every pick is used up. A new person sees the same two cards as everyone else, picked by overall popularity.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#">Lunch Crew</a></div>
+  <h1 class="title">Profile</h1>
+  <div class="body">
+    <div class="sechead"><h2 class="seclabel">Suggested for you</h2></div>
+    <ul class="sugs">
+      <li class="sug">
+        <span class="gname">Worldle</span>
+        <p class="blurb">Name the country from its outline. Fewest guesses wins.</p>
+        <div class="acts"><a class="primary" href="#">Try Worldle</a><a class="secondary" href="#">Add to a group</a><a class="muted-link" href="#">Not interested</a></div>
+      </li>
+      <li class="sug">
+        <span class="gname">Waffle</span>
+        <p class="blurb">Swap letters to fix six words. Most stars wins.</p>
+        <div class="acts"><a class="primary" href="#">Try Waffle</a><a class="secondary" href="#">Add to a group</a><a class="muted-link" href="#">Not interested</a></div>
+      </li>
+    </ul>
+    <div class="addline"><span class="secnote">1 hidden</span><a class="textlink small" href="#">Show</a></div>
+
+    <p class="optlabel">When no picks are left</p>
+    <p class="hint" style="margin:0">You've seen all our picks for now. New ones arrive with app updates.</p>
+    <div class="addline"><span class="secnote">3 hidden</span><a class="textlink small" href="#">Show</a></div>
+  </div>
+  <div class="toast" role="status" style="margin-top:auto">Strands hidden<a href="#">Undo</a></div>
+</div>
+</figure>
+
+<!-- ============ 7. Board card ============ -->
+<figure>
+<figcaption><b>7. The board card, at most weekly (dark) <span class="status">Confirmed</span></b>Under the last game and only after you've posted today. One game, with a link to the profile. The X hides it until next time. The switch on the profile turns it off for good.</figcaption>
+<div class="app dark">
+  <div class="top"><span class="brand">Brag Board</span><span class="topright"><a class="postbtn" href="#">+ Post</a><a class="metile" href="#" aria-label="Your profile, Maya">M</a></span></div>
+  <div class="switcher">
+    <span class="name">Lunch Crew <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+    <div class="countline"><span class="c">5 people</span><a class="settingsbtn" href="#"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15M3 3l1.8 1.8M11.2 11.2L13 13M3 13l1.8-1.8M11.2 4.8L13 3" stroke="currentColor" stroke-width="1.8"/></svg>Group settings</a></div>
+  </div>
+  <nav class="daybar" aria-label="Choose day">
+    <a class="step" href="#" aria-label="Previous day"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></a>
+    <div class="day"><b>Today</b><span>Mon, Dec 21</span></div>
+    <span class="step" aria-disabled="true"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></span>
+  </nav>
+  <div class="grid-wrap" tabindex="0" aria-label="Scores, scroll sideways for more people">
+    <table>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a class="gcell" href="#"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></a></th>
+          <td class="you win"><span class="cl"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td>
+          <td class="pod"><span class="cl"><span class="sc">4<small>/6</small></span><span class="pl">T2nd</span></span></td>
+          <td class="pod"><span class="cl"><span class="sc">4<small>/6</small></span><span class="pl">T2nd</span></span></td>
+          <td><span class="cl"><span class="sc" style="color:var(--fail)">X<small>/6</small></span><span class="pl">4th <span class="fail">fail</span></span></span></td></tr>
+        <tr><th scope="row"><a class="gcell" href="#"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></a></th>
+          <td class="you pod"><span class="cl"><span class="sc">24</span><span class="pl">2nd</span></span></td>
+          <td class="win"><span class="cl"><span class="sc">17</span><span class="pl">1st</span></span></td>
+          <td class="pod"><span class="cl"><span class="sc">41</span><span class="pl">3rd</span></span></td>
+          <td><span class="cl"><span class="sc">58</span><span class="pl">4th</span></span></td></tr>
+        <tr><th scope="row"><a class="gcell" href="#"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></a></th>
+          <td class="you pod"><span class="cl"><span class="sc">365<small> km</small></span><span class="pl">3rd</span></span></td>
+          <td class="pod"><span class="cl"><span class="sc">412<small> km</small></span><span class="pl">2nd</span></span></td>
+          <td><span class="cl"><span class="sc">290<small> km</small></span><span class="pl">4th</span></span></td>
+          <td class="win"><span class="cl"><span class="sc">438<small> km</small></span><span class="pl">1st</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="boardcard" aria-label="A game you might like">
+    <a class="closex" href="#" aria-label="Not now, hide this"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2.5"/></svg></a>
+    <div class="k">A game you might like</div>
+    <div class="t">Strands: find the theme words in a grid of letters.</div>
+    <div class="acts"><a class="textlink" href="#">See it in your profile</a></div>
+  </aside>
+  <p class="note">Swipe sideways for more people. Tap a game for its full board.</p>
+</div>
+</figure>
+
+<!-- ============ 8. Card content options ============ -->
+<figure>
+<figcaption><b>8. How much a suggestion card says <span class="status">Proposed</span></b>A (Recommended): name, one line that includes how it scores, and the three actions. B adds a small popularity line, which shows only at 3 groups or more and never names a group. C is the earlier draft, with the rule on its own and a reason line: the most words.</figcaption>
+<div class="app light">
+  <div class="body">
+    <p class="optlabel">A. Lean <span>(Recommended)</span></p>
+    <div class="sug">
+      <span class="gname">Strands</span>
+      <p class="blurb">Find the theme words in a grid of letters. Fewest hints wins.</p>
+      <div class="acts"><a class="primary" href="#">Try Strands</a><a class="secondary" href="#">Add to a group</a><a class="muted-link" href="#">Not interested</a></div>
+    </div>
+    <p class="optlabel">B. Lean plus popularity</p>
+    <div class="sug">
+      <span class="gname">Strands</span>
+      <p class="blurb">Find the theme words in a grid of letters. Fewest hints wins.</p>
+      <p class="why">Played by 6 groups</p>
+      <div class="acts"><a class="primary" href="#">Try Strands</a><a class="secondary" href="#">Add to a group</a><a class="muted-link" href="#">Not interested</a></div>
+    </div>
+    <p class="optlabel">C. Earlier draft</p>
+    <div class="sug">
+      <span class="gname" style="display:flex;justify-content:space-between;align-items:baseline">Strands<span style="font-size:13px;font-weight:500;font-stretch:100%;color:var(--muted)">Fewest hints</span></span>
+      <p class="blurb">Find the theme words hidden in a grid of letters.</p>
+      <p class="why">Played by 6 groups that play Wordle and Connections.</p>
+      <div class="acts"><a class="primary" href="#">Try Strands</a><a class="secondary" href="#">Add to a group</a><a class="muted-link" href="#">Not interested</a></div>
+    </div>
+  </div>
+</div>
+</figure>
+
+<!-- ============ 9. Words ============ -->
+<figure>
+<figcaption><b>9. Word choices still open <span class="status">Proposed</span></b>Recommended words first. All sentence case, no arrows on buttons.</figcaption>
+<div class="panel light">
+  <h3>Words</h3>
+  <p>Each line: the recommended words, then other options.</p>
+  <div class="w"><b>Screen title: "Profile"</b><em>Or "You", or "Me". "Profile" matches the M tile's label and group-nav.md.</em></div>
+  <div class="w"><b>"Suggested for you"</b><em>Or "Games to try", or "You might like".</em></div>
+  <div class="w"><b>"Try Strands", "Add to a group", "Not interested"</b><em>"Try" opens the game's own site, as "Play" does on the board.</em></div>
+  <div class="w"><b>"Strands hidden" + "Undo"; "1 hidden. Show"</b><em>Or "Not interested in Strands".</em></div>
+  <div class="w"><b>"You've seen all our picks for now. New ones arrive with app updates."</b><em>Shown when no picks are left.</em></div>
+  <div class="w"><b>Board card: "A game you might like" + "See it in your profile"</b><em>Or "New game to try".</em></div>
+  <div class="w"><b>Switch: "Show game ideas on the board"</b><em>Or "Game ideas on the board".</em></div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

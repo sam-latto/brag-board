@@ -374,7 +374,7 @@ describe('profile', () => {
     await click(screen.getByRole('button', { name: 'Your profile, Maya' }));
     expect(heading()).toHaveTextContent('Profile');
   }
-  const groupList = () => within(screen.getByRole('list')).getAllByRole('listitem');
+  const groupList = () => within(screen.getByRole('list', { name: 'My groups' })).getAllByRole('listitem');
 
   it('lists my groups, each opening its group settings, with no Leave', async () => {
     await openProfile();

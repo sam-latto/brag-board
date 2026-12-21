@@ -84,6 +84,11 @@ export function gameBoard(state: AppState, group: Group, game: GameDefinition, d
   }));
 }
 
+/** Whether you've posted any score on this day. */
+export function hasPostedOn(state: AppState, day: string): boolean {
+  return state.posts.some((p) => p.memberId === state.currentMemberId && p.day === day);
+}
+
 /** Whether you have a post in the loaded history (the last HISTORY_DAYS days), not ever. */
 export function hasRecentPost(state: AppState): boolean {
   return state.posts.some((p) => p.memberId === state.currentMemberId);

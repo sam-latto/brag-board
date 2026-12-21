@@ -1,9 +1,10 @@
+import { BoardSuggestion } from '../components/BoardSuggestion';
 import { DayBar } from '../components/DayBar';
 import { GroupSwitcher } from '../components/GroupSwitcher';
 import { GearIcon } from '../components/Icons';
 import { PlayLink } from '../components/PlayLink';
 import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
-import { gameBoard, groupGames, groupMembers, hasRecentPost, myGroups } from '../data/selectors';
+import { gameBoard, groupGames, groupMembers, hasPostedOn, hasRecentPost, myGroups } from '../data/selectors';
 import { useAppState } from '../data/store';
 import type { Group } from '../data/types';
 import { gameLink } from '../games/links';
@@ -49,7 +50,8 @@ interface Props {
   onDayChange: (day: string) => void;
   onGroupChange: (groupId: string) => void;
   onOpenGame: (gameId: string) => void;
-  onOpenProfile: () => void;
+  /** Opens your profile, at a suggested game's card if given. */
+  onOpenProfile: (focusGameId?: string) => void;
   onOpenGroupSettings: () => void;
   onCreateOrJoin: () => void;
   onPost: () => void;
@@ -83,7 +85,12 @@ export function GroupGrid({
           <button type="button" className="post-top" aria-label="Post a score" onClick={onPost}>
             + Post
           </button>
-          <button type="button" className="me" aria-label={`Your profile, ${me?.name ?? ''}`} onClick={onOpenProfile}>
+          <button
+            type="button"
+            className="me"
+            aria-label={`Your profile, ${me?.name ?? ''}`}
+            onClick={() => onOpenProfile()}
+          >
             {me && initial(me.name)}
           </button>
         </div>
@@ -163,6 +170,9 @@ export function GroupGrid({
           </tbody>
         </table>
       </div>
+      {day === today && hasPostedOn(state, today) && (
+        <BoardSuggestion memberId={state.currentMemberId} today={today} onOpen={onOpenProfile} />
+      )}
       <p className="note">
         {hasPosted ? (
           'Swipe sideways for more people. Tap a game for its full board. * = Wordle hard mode.'

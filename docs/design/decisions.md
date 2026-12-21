@@ -69,6 +69,17 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - No floating button (option C is dropped), and posting doesn't move to the profile: it stays one tap from the board.
   - The button says **+ Post**, with the pale blue fill and outline the old bar had. It's the one bold thing on the board.
 
+- **2026-12-21: The profile gets suggested games; the app still opens on the board.** Reference: `profile-v2.md`, `mockups/profile-v2.html`. Suggestions are per person (from the games you play across all your groups), not per group. They come from a hand-picked list shipped with the app, a game counts as popular only once at least 3 groups play it, and no other group is ever named.
+  - Order: your name, **My groups** at the top, then **Suggested for you**, then Posting and Account. There is no "My games" section: listing every game and which groups lack it was too many words.
+  - "Add to a group" opens a sheet where you tick one or more of your groups and tap one button. Groups that already play the game are greyed and say "Plays it" (frame 3). In only one group, the button just says "Add to Lunch Crew"; once all your groups play it, it stops being suggested (frame 4).
+  - Posting a score for a game none of your groups play is allowed, as today. It shows on no board until a group adds the game, then the last 14 days appear there (frame 5).
+  - A suggestion card shows on the board at most once a week, only after you've posted today. Its X hides it until next time, and a switch on the profile turns it off for good (frame 7).
+  - No way to add a game from the profile: adding games stays in Group settings ("+ Add a game").
+  - Two suggestions show at once, with "Show 3 more" (frame 1).
+  - Lean cards: the name, one hand-written line that includes how it scores ("Find the theme words in a grid of letters. Fewest hints wins."), then Try, Add to a group and Not interested. No "Played by" line; popularity only sets the order (frame 8, option A).
+  - The screen stays "Profile" and the section is "Suggested for you".
+  - Still open: the other wording in frame 9 (toast, "1 hidden. Show", the all-seen message, the board card's words, the switch label and where it sits), and which real games go on the shipped list.
+
 ## Waiting on the user
 
 _None._

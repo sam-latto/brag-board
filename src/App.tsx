@@ -24,7 +24,7 @@ type View =
   | { screen: 'create' }
   | { screen: 'join'; code?: string }
   | { screen: 'group-settings'; groupId: string; justCreated?: boolean }
-  | { screen: 'profile' }
+  | { screen: 'profile'; focusGameId?: string }
   | { screen: 'edit-name' }
   | { screen: 'share-menu' }
   | { screen: 'add-games'; groupId: string };
@@ -139,6 +139,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           onCreateOrJoin={() => setView({ screen: 'choose' })}
           onShareMenu={offersShareMenu ? () => setView({ screen: 'share-menu' }) : undefined}
           shareMenuSetUp={hasPostingKey}
+          focusGameId={view.screen === 'profile' ? view.focusGameId : undefined}
         />
       );
     case 'add-games': {
@@ -197,7 +198,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           onDayChange={setDay}
           onGroupChange={openGroup}
           onOpenGame={(gameId) => setView({ screen: 'game', gameId })}
-          onOpenProfile={() => setView({ screen: 'profile' })}
+          onOpenProfile={(focusGameId) => setView({ screen: 'profile', focusGameId })}
           onOpenGroupSettings={() => setView({ screen: 'group-settings', groupId: group.id })}
           onCreateOrJoin={() => setView({ screen: 'choose' })}
           onPost={startPost}
