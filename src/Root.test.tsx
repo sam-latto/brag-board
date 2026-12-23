@@ -232,7 +232,7 @@ describe('creating a group', () => {
     await click(screen.getByRole('button', { name: 'Next: pick games' }));
     expect(heading()).toHaveTextContent('Pick your games');
     expect(screen.getByText('Step 2 of 2')).toBeInTheDocument();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(11);
 
     type('Search games', '  MINI ');
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);

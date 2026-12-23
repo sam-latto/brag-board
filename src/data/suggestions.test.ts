@@ -17,9 +17,9 @@ const ids = (state: AppState, order: string[], hidden: string[] = []) =>
 
 describe('visibleSuggestions', () => {
   it('keeps the store’s order', () => {
-    expect(ids(noPosts(), ['krillion', 'example-strands', 'farflung'])).toEqual([
+    expect(ids(noPosts(), ['krillion', 'example-travle', 'farflung'])).toEqual([
       'krillion',
-      'example-strands',
+      'example-travle',
       'farflung',
     ]);
   });
@@ -52,7 +52,7 @@ describe('visibleSuggestions', () => {
 
   it('with no groups, keeps every known pick', () => {
     const s = { ...noPosts(), groups: [] };
-    expect(ids(s, ['wordle', 'example-strands'])).toEqual(['wordle', 'example-strands']);
+    expect(ids(s, ['wordle', 'example-travle'])).toEqual(['wordle', 'example-travle']);
   });
 
   it('drops unknown ids, and games with no suggestion text', () => {
@@ -73,8 +73,8 @@ describe('visibleSuggestions', () => {
   });
 
   it('gives each pick a safe link: the game’s own, else the pick’s', () => {
-    const [strands] = visibleSuggestions(noPosts(), ['example-strands'], []);
-    expect(strands?.link).toBe('https://www.nytimes.com/games/strands');
+    const [travle] = visibleSuggestions(noPosts(), ['example-travle'], []);
+    expect(travle?.link).toBe('https://travle.earth/');
     for (const s of visibleSuggestions(noPosts(), ['krillion', 'farflung', 'paintswirl'], [])) {
       if (s.link) expect(new URL(s.link).protocol).toBe('https:');
     }

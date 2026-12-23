@@ -67,6 +67,20 @@ describe('real shared results', () => {
       'farflung-365.txt',
       { gameId: 'farflung', puzzleId: '74', value: 365, failed: false, display: { main: '365', suffix: ' km' } },
     ],
+    [
+      'connections-1-mistake.txt',
+      { gameId: 'connections', puzzleId: '1291', value: 1, failed: false, display: { main: '1' } },
+    ],
+    ['strands-no-hints.txt', { gameId: 'strands', puzzleId: '1025', value: 0, failed: false, display: { main: '0' } }],
+    [
+      'jinxed-32000.txt',
+      { gameId: 'jinxed', puzzleId: '57', value: 32000, failed: false, display: { main: '32,000' } },
+    ],
+    [
+      'karman-16-mi.txt',
+      // ✈️ 10 km + 🛰️ 15 km, shared as 16 mi.
+      { gameId: 'karman', puzzleId: '78', value: 25, failed: false, display: { main: '16', suffix: ' mi' } },
+    ],
   ])('%s', (file, expected) => {
     expect(parsed(fixture(file))).toEqual({ note: undefined, ...expected });
   });
@@ -148,6 +162,110 @@ describe('Contexto', () => {
   });
 });
 
+describe('Connections', () => {
+  const [Y, G, B, P] = ['🟨🟨🟨🟨', '🟩🟩🟩🟩', '🟦🟦🟦🟦', '🟪🟪🟪🟪'];
+  const MISS = '🟨🟪🟪🟪';
+  const share = (...rows: string[]) => ['Connections', 'Puzzle #1291', ...rows].join('\n');
+
+  it.each([
+    ['no mistakes', [Y, G, B, P], 0],
+    ['three mistakes', [MISS, Y, MISS, G, MISS, B, P], 3],
+  ])('counts %s', (_name, rows, value) => {
+    expect(parsed(share(...rows))).toMatchObject({ value, failed: false, display: { main: String(value) } });
+  });
+
+  it.each([
+    ['no groups', [MISS, MISS, MISS, MISS]],
+    ['two groups', [Y, MISS, MISS, G, MISS, MISS]],
+  ])('reads four mistakes with %s found as a fail', (_name, rows) => {
+    expect(parsed(share(...rows))).toMatchObject({ value: null, failed: true, display: { main: 'X' } });
+  });
+
+  it('ignores chat around the result, blank lines and trailing spaces', () => {
+    expect(parsed(`beat this\nConnections \nPuzzle #1291\n\n${Y} \n${G}\n${B}\n${P}\n\nso easy`).value).toBe(0);
+  });
+
+  it.each([
+    ['no rows', []],
+    ['a row missing', [Y, G, B]],
+    ['the same group twice', [Y, Y, G, B]],
+    ['more mistakes than the game allows', [MISS, MISS, MISS, MISS, MISS]],
+    ['a solve after the fourth mistake', [MISS, MISS, MISS, MISS, Y, G, B, P]],
+    ['a short row', [Y, G, B, '🟪🟪🟪']],
+  ])('rejects %s', (_name, rows) => {
+    expect(parseShare(share(...rows)).ok).toBe(false);
+  });
+});
+
+describe('Strands', () => {
+  it('needs its theme line, so a hint in the first row can’t be missed', () => {
+    expect(parseShare('Strands #1025\n💡🔵🔵🔵\n🔵🟡🔵').ok).toBe(false);
+  });
+
+  const share = (...rows: string[]) => ['Strands #1025', '“Winter fun”', ...rows].join('\n');
+
+  it('counts the hints used', () => {
+    expect(parsed(share('💡🔵🔵💡', '🔵🟡🔵🔵', '🔵')).value).toBe(2);
+  });
+
+  it('ignores chat around the result', () => {
+    expect(parsed(`today:\n${share('🔵🟡🔵🔵', '🔵🔵')}\n\n💡 tip: start in a corner`).value).toBe(0);
+  });
+
+  it.each([
+    ['no marks', []],
+    ['no spangram', ['🔵🔵🔵🔵']],
+    ['two spangrams', ['🟡🔵🔵🟡']],
+    ['only the spangram', ['🟡']],
+  ])('rejects %s', (_name, rows) => {
+    expect(parseShare(share(...rows)).ok).toBe(false);
+  });
+});
+
+describe('Jinxed', () => {
+  it('reads small scores, and needs the points', () => {
+    expect(parsed('Jinxed Daily Brew #57: 0 points').value).toBe(0);
+    expect(parseShare('Jinxed Daily Brew #57').ok).toBe(false);
+  });
+});
+
+describe('Karman', () => {
+  const share = (height: string, guesses: string, title = 'KÁRMÁN #78') =>
+    `${title} · ${height} 🚀\nStratosphere · 2/7 hits\n\n${guesses}\n\nkarman.day/78`;
+
+  it('ranks the same flight equally in km and miles', () => {
+    const guesses = '💨☁️🎈✈️🛰️🚀💨';
+    expect(parsed(share('52 km', guesses))).toMatchObject({ value: 52, display: { main: '52', suffix: ' km' } });
+    expect(parsed(share('32 mi', guesses))).toMatchObject({ value: 52, display: { main: '32', suffix: ' mi' } });
+  });
+
+  it('converts the miles when the guesses add up to more, as after a clue', () => {
+    expect(parsed(share('9 mi', '💨💨💨🚀💨💨💨')).value).toBe(14);
+  });
+
+  it('reads no climb, a perfect flight and a part of a km', () => {
+    expect(parsed(share('0 mi', '💨'.repeat(7))).value).toBe(0);
+    expect(parsed(share('87 mi', '🚀'.repeat(7))).value).toBe(140);
+    expect(parsed(share('2.5 km', '💨💨💨🎈💨💨💨')).value).toBe(2.5);
+  });
+
+  it('ignores spaces around the row of guesses', () => {
+    expect(parsed(share('16 mi', ' 💨💨💨✈️🛰️💨💨 ')).value).toBe(25);
+  });
+
+  it('only reads the guesses below the header', () => {
+    expect(parsed(`${'🚀'.repeat(7)}\n${share('16 mi', '💨💨💨✈️🛰️💨💨')}`).value).toBe(25);
+  });
+
+  it('reads accents stored as separate characters', () => {
+    expect(parsed(share('25 km', '', 'KÁRMÁN #78'.normalize('NFD'))).value).toBe(25);
+  });
+
+  it('rejects an Unlimited flight', () => {
+    expect(parseShare(share('16 mi', '💨💨💨✈️🛰️💨💨', 'KÁRMÁN Unlimited')).ok).toBe(false);
+  });
+});
+
 describe('rejections', () => {
   it('rejects empty text', () => {
     expect(parseShare('   \n ')).toEqual({ ok: false, reason: 'empty' });
@@ -175,6 +293,16 @@ describe('puzzle dates', () => {
     expect(games.wordle?.puzzleDate?.('0')).toBe('2021-06-19');
   });
 
+  it('works out the day of a Connections from its number', () => {
+    expect(games.connections?.puzzleDate?.('1291')).toBe('2026-12-23');
+    expect(games.connections?.puzzleDate?.('1')).toBe('2023-06-12');
+  });
+
+  it('works out the day of a Strands from its number', () => {
+    expect(games.strands?.puzzleDate?.('1025')).toBe('2026-12-23');
+    expect(games.strands?.puzzleDate?.('1')).toBe('2024-03-04');
+  });
+
   it('uses the date itself for date-based games', () => {
     expect(games['nyt-mini']?.puzzleDate?.('2026-12-17')).toBe('2026-12-17');
     expect(games.contexto?.puzzleDate?.('2026-12-14')).toBe('2026-12-14');
@@ -185,5 +313,7 @@ describe('puzzle dates', () => {
     expect(games.krillion?.puzzleDate).toBeUndefined();
     expect(games.paintswirl?.puzzleDate).toBeUndefined();
     expect(games.farflung?.puzzleDate).toBeUndefined();
+    expect(games.jinxed?.puzzleDate).toBeUndefined();
+    expect(games.karman?.puzzleDate).toBeUndefined();
   });
 });

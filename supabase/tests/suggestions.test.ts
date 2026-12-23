@@ -2,6 +2,7 @@
 // Suggested games (migration 20261221000000): my_game_suggestions() ranking and
 // what it may reveal, and Row Level Security on hidden_suggestions and suggested_games.
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SUGGESTIONS } from '../../src/games/suggestions';
 import { createTestDb, type TestDb } from './harness';
 
 let t: TestDb;
@@ -9,8 +10,8 @@ let me: string;
 let friend: string; // in my own group
 let other: string; // another person, for RLS checks
 
-/** The shipped list's own order. */
-const LIST = ['contexto', 'farflung', 'paintswirl', 'closest2thepin', 'krillion', 'nyt-mini', 'wordle'];
+/** The shipped list's own order. The migrations must build the same one. */
+const LIST = SUGGESTIONS.map((s) => s.gameId);
 
 async function person(name: string) {
   const id = await t.createUser();
@@ -225,6 +226,8 @@ describe('suggested_games', () => {
   it('signed-in people can read it, in the list’s order', async () => {
     const list = await t.as<{ game_id: string }>(other, 'select game_id from suggested_games order by position');
     expect(list.map((r) => r.game_id)).toEqual(LIST);
+    const positions = await t.as<{ position: number }>(other, 'select position from suggested_games order by position');
+    expect(positions.map((r) => r.position)).toEqual(LIST.map((_, i) => i));
   });
 
   it('is read-only for people, and closed to signed-out callers', async () => {

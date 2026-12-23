@@ -1,4 +1,4 @@
-// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source d36ee8b34c980b5c). Don't edit.
+// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source 15d9a0651442dcd9). Don't edit.
 // src/lib/dates.ts
 /** The local calendar day of a date, as YYYY-MM-DD. */
 function localDay(date = /* @__PURE__ */ new Date()) {
@@ -76,184 +76,324 @@ function formatDuration(totalSeconds) {
 	const ss = String(seconds).padStart(2, "0");
 	return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${ss}` : `${minutes}:${ss}`;
 }
+/** The lines at the start of `text` that match `row`, up to the first that doesn't. Blank lines are skipped. */
+function emojiRows(text, row) {
+	const lines = text.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+	const end = lines.findIndex((line) => !row.test(line));
+	return end === -1 ? lines : lines.slice(0, end);
+}
 // src/games/builtins.ts
 /** The day of Wordle #0. Puzzle n is n days later (Wordle 2,007 is Dec 17, 2026). */
 var WORDLE_DAY_ZERO = "2021-06-19";
+/** The day before Connections #1. Puzzle n is n days later (Connections 1291 is Dec 23, 2026). */
+var CONNECTIONS_DAY_ZERO = "2023-06-11";
+/** For games with one numbered puzzle a day: the day of puzzle n, counted from `dayZero`. */
+var daysAfter = (dayZero) => (puzzleId) => /^\d+$/.test(puzzleId) ? addDays(dayZero, Number(puzzleId)) : null;
+/** The day before Strands #1. Puzzle n is n days later (Strands 1025 is Dec 23, 2026). */
+var STRANDS_DAY_ZERO = "2024-03-03";
 /** For games whose puzzle id is already its date. */
 var dateIsPuzzleId = (puzzleId) => /^\d{4}-\d{2}-\d{2}$/.test(puzzleId) ? puzzleId : null;
+var wordle = {
+	id: "wordle",
+	name: "Wordle",
+	url: "https://www.nytimes.com/games/wordle",
+	direction: "lower",
+	ruleLabel: "Fewest guesses",
+	puzzleDate: daysAfter(WORDLE_DAY_ZERO),
+	parse(text) {
+		const m = /\bWordle\s+(\d[\d,.]*)\s+([1-6X])\/6(\*)?/i.exec(text);
+		if (!m) return null;
+		const [, puzzle = "", guesses = "", hard] = m;
+		const failed = guesses.toUpperCase() === "X";
+		const hardMode = hard === "*";
+		return {
+			gameId: "wordle",
+			puzzleId: String(parseGroupedInt(puzzle)),
+			value: failed ? null : Number(guesses),
+			failed,
+			display: {
+				main: failed ? "X" : guesses,
+				suffix: hardMode ? "/6*" : "/6"
+			},
+			note: hardMode ? "hard mode" : void 0
+		};
+	}
+};
+var nytMini = {
+	id: "nyt-mini",
+	name: "NYT Mini",
+	url: "https://www.nytimes.com/crosswords/game/mini",
+	direction: "lower",
+	ruleLabel: "Fastest time",
+	puzzleDate: dateIsPuzzleId,
+	parse(text) {
+		const m = /\bsolved the (\d{1,2})\/(\d{1,2})\/(\d{4}) New York Times Mini Crossword in (?:(\d+):)?(\d{1,2}):(\d{2})\b/i.exec(text);
+		if (!m) return null;
+		const [, month, day, year, hours = "0", minutes = "0", seconds = "0"] = m;
+		const puzzleId = isoDate(Number(year), Number(month), Number(day));
+		if (!puzzleId) return null;
+		const total = Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
+		return {
+			gameId: "nyt-mini",
+			puzzleId,
+			value: total,
+			failed: false,
+			display: { main: formatDuration(total) }
+		};
+	}
+};
+var krillion = {
+	id: "krillion",
+	name: "Krillion",
+	url: "https://krillion.io",
+	direction: "higher",
+	ruleLabel: "Highest score",
+	parse(text) {
+		const m = /\bKrillion\s+#(\d+)[^\n]*\n[ \t]*(\d[\d,]*)[ \t]*$/im.exec(text);
+		if (!m) return null;
+		const [, puzzle = "", score = ""] = m;
+		const value = parseGroupedInt(score);
+		return {
+			gameId: "krillion",
+			puzzleId: puzzle,
+			value,
+			failed: false,
+			display: { main: String(value) }
+		};
+	}
+};
+var closestToThePin = {
+	id: "closest2thepin",
+	name: "Closest2thePin",
+	url: "https://closest2thepin.app",
+	direction: "higher",
+	ruleLabel: "Highest, of 300",
+	puzzleDate: dateIsPuzzleId,
+	parse(text, today) {
+		const header = /\bClosest To The Pin\s*[·•-]\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})\b/i.exec(text);
+		const total = /\bTotal:\s*(\d+)\s*\/\s*(\d+)/i.exec(text);
+		if (!header || !total) return null;
+		const puzzleId = isoDateWithoutYear(header[1] ?? "", Number(header[2]), today);
+		if (!puzzleId) return null;
+		const [, score = "", max = ""] = total;
+		return {
+			gameId: "closest2thepin",
+			puzzleId,
+			value: Number(score),
+			failed: false,
+			display: {
+				main: score,
+				suffix: `/${max}`
+			}
+		};
+	}
+};
+var paintSwirl = {
+	id: "paintswirl",
+	name: "PaintSwirl",
+	url: "https://paintswirl.com",
+	direction: "higher",
+	ruleLabel: "Highest, of 300",
+	parse(text) {
+		const m = /\bPaintSwirl\s+#(\d+)\s*[—–:-]\s*(\d+)\s*\/\s*(\d+)/i.exec(text);
+		if (!m) return null;
+		const [, puzzle = "", score = "", max = ""] = m;
+		return {
+			gameId: "paintswirl",
+			puzzleId: puzzle,
+			value: Number(score),
+			failed: false,
+			display: {
+				main: score,
+				suffix: `/${max}`
+			}
+		};
+	}
+};
+var farflung = {
+	id: "farflung",
+	name: "Farflung",
+	url: "https://farflung.game",
+	direction: "higher",
+	ruleLabel: "Highest, of 500 km",
+	parse(text) {
+		const m = /\bFarflung\s+#(\d+)\s*[·•-]\s*(\d+)\s*\/\s*(\d+)\s*km\b/i.exec(text);
+		if (!m) return null;
+		const [, puzzle = "", score = ""] = m;
+		return {
+			gameId: "farflung",
+			puzzleId: puzzle,
+			value: Number(score),
+			failed: false,
+			display: {
+				main: score,
+				suffix: " km"
+			}
+		};
+	}
+};
+var contexto = {
+	id: "contexto",
+	name: "Contexto",
+	url: "https://contexto.me",
+	direction: "lower",
+	ruleLabel: "Fewest guesses",
+	puzzleDate: dateIsPuzzleId,
+	parse(text) {
+		const m = /\bplayed contexto\.me (\d{1,2})\/(\d{1,2})\/(\d{4})\b([^\n]*)/i.exec(text);
+		if (!m) return null;
+		const [, month, day, year, rest = ""] = m;
+		const puzzleId = isoDate(Number(year), Number(month), Number(day));
+		if (!puzzleId) return null;
+		if (/\bgave up\b/i.test(rest)) return {
+			gameId: "contexto",
+			puzzleId,
+			value: null,
+			failed: true,
+			display: {
+				main: "Gave up",
+				kind: "word"
+			}
+		};
+		const solved = /\bgot it in (\d+) guess/i.exec(rest);
+		if (!solved) return null;
+		const guesses = solved[1] ?? "";
+		return {
+			gameId: "contexto",
+			puzzleId,
+			value: Number(guesses),
+			failed: false,
+			display: { main: guesses }
+		};
+	}
+};
+/** The wrong guess that ends a Connections game. */
+var CONNECTIONS_MAX_MISTAKES = 4;
+var connections = {
+	id: "connections",
+	name: "Connections",
+	url: "https://www.nytimes.com/games/connections",
+	direction: "lower",
+	ruleLabel: "Fewest mistakes",
+	puzzleDate: daysAfter(CONNECTIONS_DAY_ZERO),
+	parse(text) {
+		const header = /\bConnections\s+Puzzle #(\d{1,5})\b/i.exec(text);
+		if (!header) return null;
+		const [heading, puzzle = ""] = header;
+		const rows = emojiRows(text.slice(header.index + heading.length), /^[🟨🟩🟦🟪]{4}$/u);
+		const isGroup = (row) => new Set(row).size === 1;
+		const found = new Set(rows.filter(isGroup));
+		const mistakes = rows.filter((row) => !isGroup(row)).length;
+		const solved = found.size === 4 && mistakes < CONNECTIONS_MAX_MISTAKES;
+		const failed = found.size < 4 && mistakes === CONNECTIONS_MAX_MISTAKES;
+		if (!solved && !failed) return null;
+		return {
+			gameId: "connections",
+			puzzleId: puzzle,
+			value: failed ? null : mistakes,
+			failed,
+			display: { main: failed ? "X" : String(mistakes) }
+		};
+	}
+};
+var strands = {
+	id: "strands",
+	name: "Strands",
+	url: "https://www.nytimes.com/games/strands",
+	direction: "lower",
+	ruleLabel: "Fewest hints",
+	puzzleDate: daysAfter(STRANDS_DAY_ZERO),
+	parse(text) {
+		const header = /\bStrands #(\d{1,5})[ \t]*\n+(?![ \t]*[🔵🟡💡])[^\n]+/iu.exec(text);
+		if (!header) return null;
+		const [heading, puzzle = ""] = header;
+		const marks = [...emojiRows(text.slice(header.index + heading.length), /^[🔵🟡💡]{1,4}$/u).join("")];
+		const count = (mark) => marks.filter((m) => m === mark).length;
+		if (count("🟡") !== 1 || count("🔵") === 0) return null;
+		const hints = count("💡");
+		return {
+			gameId: "strands",
+			puzzleId: puzzle,
+			value: hints,
+			failed: false,
+			display: { main: String(hints) }
+		};
+	}
+};
+var jinxed = {
+	id: "jinxed",
+	name: "Jinxed",
+	url: "https://jinxed.party",
+	direction: "higher",
+	ruleLabel: "Highest score",
+	parse(text) {
+		const m = /\bJinxed Daily Brew\s+#(\d{1,6}):\s*(\d[\d,]*) points?\b/i.exec(text);
+		if (!m) return null;
+		const [, puzzle = "", score = ""] = m;
+		const value = parseGroupedInt(score);
+		return {
+			gameId: "jinxed",
+			puzzleId: puzzle,
+			value,
+			failed: false,
+			display: { main: value.toLocaleString("en-US") }
+		};
+	}
+};
+var MILES_PER_KM = .621371;
+/** How far each guess in a Karman result climbs, in km (a miss is 0). */
+var KARMAN_CLIMBS = {
+	"💨": 0,
+	"☁": 2,
+	"🎈": 5,
+	"✈": 10,
+	"🛰": 15,
+	"🚀": 20
+};
+/**
+* A Karman altitude in km, so people who see miles and people who see km rank
+* fairly. Miles are shared rounded (25 km is "16 mi"), so the exact height comes
+* from the row of guesses when it agrees with the miles. A clue shortens a climb
+* without showing in the row, so then the rounded miles are converted, or a small
+* difference goes unnoticed: either way it can be about 1 km off.
+*/
+function karmanKm(miles, text) {
+	const climbed = [.../^[ \t]*(?:[💨☁🎈✈🛰🚀]\uFE0F?){7}[ \t]*$/mu.exec(text)?.[0] ?? ""].reduce((km, guess) => km + (KARMAN_CLIMBS[guess] ?? 0), 0);
+	return Math.round(climbed * MILES_PER_KM) === miles ? climbed : Math.round(miles / MILES_PER_KM);
+}
 /** The games every group starts with, in the order the grid shows them. */
 var BUILTIN_GAMES = [
+	wordle,
+	nytMini,
+	krillion,
+	closestToThePin,
+	paintSwirl,
+	farflung,
+	contexto,
+	connections,
+	strands,
+	jinxed,
 	{
-		id: "wordle",
-		name: "Wordle",
-		url: "https://www.nytimes.com/games/wordle",
-		direction: "lower",
-		ruleLabel: "Fewest guesses",
-		puzzleDate: (puzzleId) => /^\d+$/.test(puzzleId) ? addDays(WORDLE_DAY_ZERO, Number(puzzleId)) : null,
-		parse(text) {
-			const m = /\bWordle\s+(\d[\d,.]*)\s+([1-6X])\/6(\*)?/i.exec(text);
-			if (!m) return null;
-			const [, puzzle = "", guesses = "", hard] = m;
-			const failed = guesses.toUpperCase() === "X";
-			const hardMode = hard === "*";
-			return {
-				gameId: "wordle",
-				puzzleId: String(parseGroupedInt(puzzle)),
-				value: failed ? null : Number(guesses),
-				failed,
-				display: {
-					main: failed ? "X" : guesses,
-					suffix: hardMode ? "/6*" : "/6"
-				},
-				note: hardMode ? "hard mode" : void 0
-			};
-		}
-	},
-	{
-		id: "nyt-mini",
-		name: "NYT Mini",
-		url: "https://www.nytimes.com/crosswords/game/mini",
-		direction: "lower",
-		ruleLabel: "Fastest time",
-		puzzleDate: dateIsPuzzleId,
-		parse(text) {
-			const m = /\bsolved the (\d{1,2})\/(\d{1,2})\/(\d{4}) New York Times Mini Crossword in (?:(\d+):)?(\d{1,2}):(\d{2})\b/i.exec(text);
-			if (!m) return null;
-			const [, month, day, year, hours = "0", minutes = "0", seconds = "0"] = m;
-			const puzzleId = isoDate(Number(year), Number(month), Number(day));
-			if (!puzzleId) return null;
-			const total = Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
-			return {
-				gameId: "nyt-mini",
-				puzzleId,
-				value: total,
-				failed: false,
-				display: { main: formatDuration(total) }
-			};
-		}
-	},
-	{
-		id: "krillion",
-		name: "Krillion",
-		url: "https://krillion.io",
+		id: "karman",
+		name: "Karman",
+		url: "https://karman.day",
 		direction: "higher",
-		ruleLabel: "Highest score",
+		ruleLabel: "Highest climb",
 		parse(text) {
-			const m = /\bKrillion\s+#(\d+)[^\n]*\n[ \t]*(\d[\d,]*)[ \t]*$/im.exec(text);
+			const share = text.normalize("NFC");
+			const m = /\bK[ÁA]RM[ÁA]N #(\d{1,5}) · (\d{1,3}(?:\.\d)?) (km|mi)\b/i.exec(share);
 			if (!m) return null;
-			const [, puzzle = "", score = ""] = m;
-			const value = parseGroupedInt(score);
+			const [, puzzle = "", height = "", unit = ""] = m;
+			const inMiles = unit.toLowerCase() === "mi";
 			return {
-				gameId: "krillion",
+				gameId: "karman",
 				puzzleId: puzzle,
-				value,
-				failed: false,
-				display: { main: String(value) }
-			};
-		}
-	},
-	{
-		id: "closest2thepin",
-		name: "Closest2thePin",
-		url: "https://closest2thepin.app",
-		direction: "higher",
-		ruleLabel: "Highest, of 300",
-		puzzleDate: dateIsPuzzleId,
-		parse(text, today) {
-			const header = /\bClosest To The Pin\s*[·•-]\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})\b/i.exec(text);
-			const total = /\bTotal:\s*(\d+)\s*\/\s*(\d+)/i.exec(text);
-			if (!header || !total) return null;
-			const puzzleId = isoDateWithoutYear(header[1] ?? "", Number(header[2]), today);
-			if (!puzzleId) return null;
-			const [, score = "", max = ""] = total;
-			return {
-				gameId: "closest2thepin",
-				puzzleId,
-				value: Number(score),
+				value: inMiles ? karmanKm(Number(height), share.slice(m.index)) : Number(height),
 				failed: false,
 				display: {
-					main: score,
-					suffix: `/${max}`
+					main: height,
+					suffix: inMiles ? " mi" : " km"
 				}
-			};
-		}
-	},
-	{
-		id: "paintswirl",
-		name: "PaintSwirl",
-		url: "https://paintswirl.com",
-		direction: "higher",
-		ruleLabel: "Highest, of 300",
-		parse(text) {
-			const m = /\bPaintSwirl\s+#(\d+)\s*[—–:-]\s*(\d+)\s*\/\s*(\d+)/i.exec(text);
-			if (!m) return null;
-			const [, puzzle = "", score = "", max = ""] = m;
-			return {
-				gameId: "paintswirl",
-				puzzleId: puzzle,
-				value: Number(score),
-				failed: false,
-				display: {
-					main: score,
-					suffix: `/${max}`
-				}
-			};
-		}
-	},
-	{
-		id: "farflung",
-		name: "Farflung",
-		url: "https://farflung.game",
-		direction: "higher",
-		ruleLabel: "Highest, of 500 km",
-		parse(text) {
-			const m = /\bFarflung\s+#(\d+)\s*[·•-]\s*(\d+)\s*\/\s*(\d+)\s*km\b/i.exec(text);
-			if (!m) return null;
-			const [, puzzle = "", score = ""] = m;
-			return {
-				gameId: "farflung",
-				puzzleId: puzzle,
-				value: Number(score),
-				failed: false,
-				display: {
-					main: score,
-					suffix: " km"
-				}
-			};
-		}
-	},
-	{
-		id: "contexto",
-		name: "Contexto",
-		url: "https://contexto.me",
-		direction: "lower",
-		ruleLabel: "Fewest guesses",
-		puzzleDate: dateIsPuzzleId,
-		parse(text) {
-			const m = /\bplayed contexto\.me (\d{1,2})\/(\d{1,2})\/(\d{4})\b([^\n]*)/i.exec(text);
-			if (!m) return null;
-			const [, month, day, year, rest = ""] = m;
-			const puzzleId = isoDate(Number(year), Number(month), Number(day));
-			if (!puzzleId) return null;
-			if (/\bgave up\b/i.test(rest)) return {
-				gameId: "contexto",
-				puzzleId,
-				value: null,
-				failed: true,
-				display: {
-					main: "Gave up",
-					kind: "word"
-				}
-			};
-			const solved = /\bgot it in (\d+) guess/i.exec(rest);
-			if (!solved) return null;
-			const guesses = solved[1] ?? "";
-			return {
-				gameId: "contexto",
-				puzzleId,
-				value: Number(guesses),
-				failed: false,
-				display: { main: guesses }
 			};
 		}
 	}

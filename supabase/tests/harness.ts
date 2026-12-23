@@ -53,13 +53,16 @@ export interface TestDb {
   admin<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
 }
 
-export async function createTestDb(): Promise<TestDb> {
+export const migrationSql = (file: string) => readFileSync(join(MIGRATIONS, file), 'utf8');
+
+/** A database with every migration applied, or only those before the file `before`. */
+export async function createTestDb({ before }: { before?: string } = {}): Promise<TestDb> {
   const db = new PGlite();
   await db.exec(SUPABASE_STANDIN);
   for (const file of readdirSync(MIGRATIONS)
-    .filter((f) => f.endsWith('.sql'))
+    .filter((f) => f.endsWith('.sql') && (before === undefined || f < before))
     .sort()) {
-    await db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
+    await db.exec(migrationSql(file));
   }
 
   async function as<T>(userId: string | null, sql: string, params: unknown[] = []): Promise<T[]> {

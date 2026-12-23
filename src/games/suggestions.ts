@@ -15,9 +15,29 @@ export interface Suggestion {
 /**
  * The list shipped with the app, in its own order (ties in the ranking keep it).
  * Every game here must be one the app can read. Keep it in step with
- * supabase/migrations/20261221000000_suggestions.sql; a test checks.
+ * suggested_games in supabase/migrations; a test checks.
  */
 export const SUGGESTIONS: readonly Suggestion[] = [
+  {
+    gameId: 'connections',
+    line: 'Sort 16 words into four groups of four. Fewest mistakes wins.',
+    short: 'sort 16 words into four groups of four.',
+  },
+  {
+    gameId: 'strands',
+    line: 'Find the theme words in a grid of letters. Fewest hints wins.',
+    short: 'find the theme words in a grid of letters.',
+  },
+  {
+    gameId: 'jinxed',
+    line: 'Answer three trivia prompts. Rarer answers score more. Highest score wins.',
+    short: 'answer three trivia prompts, where rarer answers score more.',
+  },
+  {
+    gameId: 'karman',
+    line: 'Guess seven numbers and bet on how sure you are. Highest climb wins.',
+    short: 'guess seven numbers and bet on how sure you are.',
+  },
   {
     gameId: 'contexto',
     line: 'Guess the secret word. Each guess shows how close it is. Fewest guesses wins.',
@@ -25,8 +45,8 @@ export const SUGGESTIONS: readonly Suggestion[] = [
   },
   {
     gameId: 'farflung',
-    line: 'A daily geography game scored in kilometres. Highest score wins.',
-    short: 'a daily geography game scored in kilometres.',
+    line: 'Answer map prompts by dropping pins. Rarer places score more kilometres. Highest score wins.',
+    short: 'answer map prompts, where rarer places score more.',
   },
   {
     gameId: 'paintswirl',
@@ -40,8 +60,8 @@ export const SUGGESTIONS: readonly Suggestion[] = [
   },
   {
     gameId: 'krillion',
-    line: 'A daily puzzle with a points score. Highest score wins.',
-    short: 'a daily puzzle with a points score.',
+    line: 'A daily trivia game where rarer answers score more. Highest score wins.',
+    short: 'a daily trivia game where rarer answers score more.',
   },
   {
     gameId: 'nyt-mini',
@@ -62,10 +82,10 @@ export const SUGGESTIONS: readonly Suggestion[] = [
  */
 export const EXAMPLE_SUGGESTIONS: readonly Suggestion[] = [
   {
-    gameId: 'example-strands',
-    line: 'Find the theme words in a grid of letters. Fewest hints wins.',
-    short: 'find the theme words in a grid of letters.',
-    url: 'https://www.nytimes.com/games/strands',
+    gameId: 'example-travle',
+    line: 'Link two countries through their neighbours. Fewest extra guesses wins.',
+    short: 'link two countries through their neighbours.',
+    url: 'https://travle.earth',
   },
   {
     gameId: 'example-worldle',
@@ -82,7 +102,7 @@ export const EXAMPLE_SUGGESTIONS: readonly Suggestion[] = [
 ];
 
 export const EXAMPLE_GAMES: readonly CustomGameRule[] = [
-  { id: 'example-strands', name: 'Strands', direction: 'lower', matchText: 'Strands #', scoreIndex: 1, puzzleIndex: 0 },
+  { id: 'example-travle', name: 'Travle', direction: 'lower', matchText: '#travle #', scoreIndex: 1, puzzleIndex: 0 },
   {
     id: 'example-worldle',
     name: 'Worldle',

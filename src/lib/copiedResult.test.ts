@@ -39,6 +39,14 @@ describe('readCopiedResult', () => {
     await expect(readCopiedResult(BUILTIN_GAMES)).resolves.toBe(text);
   });
 
+  it.each(['my password is hunter2', 'example.com/78', 'karman.day/hunter2', 'karman.day/78 see you at 7'])(
+    'drops a Karman result with “%s” copied after it',
+    async (note) => {
+      copied(`${fixture('karman-16-mi.txt').trim()}\n${note}`);
+      await expect(readCopiedResult(BUILTIN_GAMES)).resolves.toBe('');
+    },
+  );
+
   it('accepts a result with Windows line endings and surrounding blank lines', async () => {
     const text = '\r\n\r\n' + fixture('wordle-6-hard.txt').replace(/\n/g, '\r\n') + '\r\n  ';
     copied(text);

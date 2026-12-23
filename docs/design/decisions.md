@@ -80,6 +80,11 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - The screen stays "Profile" and the section is "Suggested for you".
   - Still open: the other wording in frame 9 (toast, "1 hidden. Show", the all-seen message, the board card's words, the switch label and where it sits), and which real games go on the shipped list.
 
+- **2026-12-23: Connections is a built-in game, and fewest mistakes wins.** Its shared result has no written score, so the app counts the rows with mixed colours: 0 to 3 mistakes, or a fail (shown as X) at 4, which ranks below everyone who solved it. It's first on the suggested games list, with Strands, Jinxed and Karman next, because no group plays them yet.
+- **2026-12-23: Strands is a built-in game, and fewest hints wins.** The app counts the bulbs in the shared result. It can't be failed.
+- **2026-12-23: Jinxed (its Daily Brew) is a built-in game, and the highest score wins.** Its puzzle changes at midnight US Eastern, so a score goes on the day it's posted, like Krillion.
+- **2026-12-23: Karman (KÁRMÁN's daily flight) is a built-in game, and the highest climb wins.** The board shows miles or km as shared, but ranks everyone in km so the two compare fairly. (A flight that used a clue and was shared in miles can be about 1 km off, because the miles are rounded.) Unlimited flights aren't accepted.
+
 ## Waiting on the user
 
 _None._

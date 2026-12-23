@@ -48,3 +48,13 @@ export function formatDuration(totalSeconds: number): string {
   const ss = String(seconds).padStart(2, '0');
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${ss}` : `${minutes}:${ss}`;
 }
+
+/** The lines at the start of `text` that match `row`, up to the first that doesn't. Blank lines are skipped. */
+export function emojiRows(text: string, row: RegExp): string[] {
+  const lines = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  const end = lines.findIndex((line) => !row.test(line));
+  return end === -1 ? lines : lines.slice(0, end);
+}

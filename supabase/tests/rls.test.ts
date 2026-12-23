@@ -223,6 +223,40 @@ describe('posts', () => {
     await post(ana, 'paintswirl', '21', today(), 167);
   });
 
+  it('Connections takes 0 to 3 mistakes or a fail, on the puzzle’s own day', async () => {
+    const puzzleFor = (day: string) => String((Date.parse(day) - Date.parse('2023-06-11')) / 86_400_000);
+    await expect(post(ana, 'connections', puzzleFor(today()), today(), 4)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'connections', puzzleFor(today()), today(), -1)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'connections', puzzleFor(today()), today(), 1.5)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'connections', 'soon', today(), 1)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'connections', puzzleFor(daysAgo(1)), today(), 1)).rejects.toThrow(/another day/);
+    await post(ana, 'connections', puzzleFor(today()), today(), 0);
+    await post(ben, 'connections', puzzleFor(today()), today(), null);
+  });
+
+  it('Strands takes a whole number of hints, on the puzzle’s own day, and can’t be failed', async () => {
+    const puzzleFor = (day: string) => String((Date.parse(day) - Date.parse('2024-03-03')) / 86_400_000);
+    await expect(post(ana, 'strands', puzzleFor(today()), today(), -1)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'strands', puzzleFor(today()), today(), 51)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'strands', puzzleFor(today()), today(), null)).rejects.toThrow(/can be failed/);
+    await expect(post(ana, 'strands', puzzleFor(daysAgo(1)), today(), 1)).rejects.toThrow(/another day/);
+    await post(ana, 'strands', puzzleFor(today()), today(), 0);
+  });
+
+  it('Jinxed takes a whole score up to a million, and can’t be failed', async () => {
+    await expect(post(ana, 'jinxed', '57', today(), -1)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'jinxed', '57', today(), 1_000_001)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'jinxed', '57', today(), null)).rejects.toThrow(/can be failed/);
+    await post(ana, 'jinxed', '57', today(), 32_000);
+  });
+
+  it('Karman takes a climb of 0 to 140 km, and can’t be failed', async () => {
+    await expect(post(ana, 'karman', '78', today(), -1)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'karman', '78', today(), 141)).rejects.toThrow(/possible score/);
+    await expect(post(ana, 'karman', '78', today(), null)).rejects.toThrow(/can be failed/);
+    await post(ana, 'karman', '78', today(), 25);
+  });
+
   it('posts can’t be deleted, so a bad result can’t be posted again', async () => {
     await post(ana, 'wordle', null, today(), 6);
     await t.as(ana, 'delete from posts');
@@ -253,11 +287,15 @@ describe('games library', () => {
     const rows = await t.as<{ id: string }>(cy, `select id from games where kind = 'builtin' order by id`);
     expect(rows.map((r) => r.id)).toEqual([
       'closest2thepin',
+      'connections',
       'contexto',
       'farflung',
+      'jinxed',
+      'karman',
       'krillion',
       'nyt-mini',
       'paintswirl',
+      'strands',
       'wordle',
     ]);
   });

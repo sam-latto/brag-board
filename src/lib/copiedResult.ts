@@ -43,6 +43,13 @@ const MAX_RESULT_LINES = 12;
 const URL_LINE = /^https?:\/\/\S+$/;
 const WORD = /[A-Za-z]{3}/;
 
+/** The game's own link to a numbered puzzle, shared without https (Karman's "karman.day/78"). */
+function isOwnBareLink(line: string, game: GameDefinition | undefined): boolean {
+  if (!game?.url) return false;
+  const start = `${new URL(game.url).host}/`;
+  return line.startsWith(start) && /^\d+$/.test(line.slice(start.length));
+}
+
 /**
  * True if the text is a result and nothing else, so text copied along with it
  * (a message above it, a note below it) is never filled in without the person
@@ -65,6 +72,8 @@ function isJustAResult(text: string, games: readonly GameDefinition[]): boolean 
   };
   if (lines.length > 1 && readsAs(lines.slice(1))) return false;
   const last = lines.at(-1)!.trim();
-  if (lines.length > 1 && readsAs(lines.slice(0, -1)) && WORD.test(last) && !URL_LINE.test(last)) return false;
+  const game = games.find((g) => g.id === outcome.result.gameId);
+  const isLink = URL_LINE.test(last) || isOwnBareLink(last, game);
+  if (lines.length > 1 && readsAs(lines.slice(0, -1)) && WORD.test(last) && !isLink) return false;
   return true;
 }
