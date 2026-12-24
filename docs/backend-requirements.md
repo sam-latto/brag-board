@@ -9,7 +9,8 @@ These are rules the server must enforce. The UI checks them too, but a UI check 
 - Store a post as `text`, `game_id`, `puzzle_id`, `day`, `value`, `failed`, `member_id`, `posted_at` and an optional screenshot path. Don't store the parser's `display` or `note`: rebuild them from `text` when reading, so parser fixes reach old posts.
 - `unique (member_id, game_id, puzzle_id)` and `unique (member_id, game_id, day)`: one post per puzzle and per game per day.
 - The server sets `id` and `posted_at`.
-- Custom game rules (`CustomGameRule`) are plain data in a shared library: anyone signed in can read them, they can't be changed or deleted once added, and name and match text have length limits. Never turn a rule into a regex or code.
+- Custom game rules (`CustomGameRule`) are plain data in a shared library: anyone signed in can read them, they can't be changed or deleted once added (except the link, below), and name and match text have length limits. Never turn a rule into a regex or code.
+- A custom game can have a link, `games.url` (migration `20261224000200_game_links.sql`). Strangers tap these, so the database checks the address as well as the app: https only, a named site, no login or port, at most 300 characters. Only the person who added the game can change it, through `set_game_link()`, up to 10 times a day (removing it always works). `my_added_games()` tells people only about their own games. Built-in games' links stay in the code.
 
 ## Row Level Security (on every table)
 

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useReducer, useRef } from 'react';
 import { localDay } from '../lib/dates';
 import { normalizeInviteCode, sampleInviteCode } from '../lib/inviteCode';
-import { checkAddGames, checkNewGame } from './groupGames';
+import { checkAddGames, checkNewGame, checkSetGameLink } from './groupGames';
 import { checkRemoveMember, checkStarter, REMOVED_FROM_GROUP } from './members';
 import { checkNewPost } from './posting';
 import { sampleState } from './sampleData';
@@ -22,7 +22,8 @@ export type Action =
   | { type: 'leave-group'; groupId: string; memberId: string }
   | { type: 'remove-member'; groupId: string; memberId: string; inviteCode: string }
   | { type: 'add-group-games'; groupId: string; gameIds: string[] }
-  | { type: 'add-custom-game'; groupId: string | null; rule: CustomGameRule }
+  | { type: 'add-custom-game'; groupId: string | null; rule: CustomGameRule; isMine: boolean }
+  | { type: 'set-game-link'; gameId: string; url: string | null }
   | { type: 'add-my-game'; gameId: string }
   | { type: 'remove-my-game'; gameId: string };
 
@@ -85,9 +86,18 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'add-group-games':
       return addToGroup(state, action.groupId, action.gameIds);
     case 'add-custom-game': {
-      const withGame = { ...state, customGames: [...state.customGames, action.rule] };
+      const withGame = {
+        ...state,
+        customGames: [...state.customGames, action.rule],
+        addedGameIds: action.isMine ? [...state.addedGameIds, action.rule.id] : state.addedGameIds,
+      };
       return action.groupId === null ? withGame : addToGroup(withGame, action.groupId, [action.rule.id]);
     }
+    case 'set-game-link':
+      return {
+        ...state,
+        customGames: state.customGames.map((g) => (g.id === action.gameId ? { ...g, url: action.url } : g)),
+      };
     case 'add-my-game':
       return addMyGame(state, action.gameId);
     case 'remove-my-game':
@@ -242,7 +252,7 @@ export function useSampleStore(initialState?: AppState): Store {
         const withExamples = { ...latest.current, customGames: [...latest.current.customGames, ...newExamples] };
         const check = checkAddGames(withExamples, me, groupId, gameIds);
         if (!check.ok) return check;
-        for (const rule of newExamples) apply({ type: 'add-custom-game', groupId: null, rule });
+        for (const rule of newExamples) apply({ type: 'add-custom-game', groupId: null, rule, isMine: false });
         apply({ type: 'add-group-games', groupId, gameIds: check.gameIds });
         return { ok: true };
       },
@@ -250,8 +260,14 @@ export function useSampleStore(initialState?: AppState): Store {
         const check = checkNewGame(latest.current, me, groupId, rule);
         if (!check.ok) return check;
         const id = crypto.randomUUID();
-        apply({ type: 'add-custom-game', groupId, rule: { ...check.rule, id } });
+        apply({ type: 'add-custom-game', groupId, rule: { ...check.rule, id }, isMine: true });
         return { ok: true, gameId: id };
+      },
+      async setGameLink(gameId, link) {
+        const check = checkSetGameLink(latest.current, gameId, link);
+        if (!check.ok) return check;
+        apply({ type: 'set-game-link', gameId, url: check.url });
+        return { ok: true };
       },
       async addToMyGames(gameId) {
         if (!allGames(latest.current).some((g) => g.id === gameId)) return { ok: false, error: 'Unknown game.' };
@@ -266,7 +282,7 @@ export function useSampleStore(initialState?: AppState): Store {
         const check = checkNewGame(latest.current, me, null, rule);
         if (!check.ok) return check;
         const id = crypto.randomUUID();
-        apply({ type: 'add-custom-game', groupId: null, rule: { ...check.rule, id } });
+        apply({ type: 'add-custom-game', groupId: null, rule: { ...check.rule, id }, isMine: true });
         apply({ type: 'add-my-game', gameId: id });
         return { ok: true, gameId: id };
       },

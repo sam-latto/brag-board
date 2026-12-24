@@ -1,4 +1,5 @@
 import { localDay } from '../lib/dates';
+import { addedGameLink } from './links';
 import type { Direction, GameDefinition } from './types';
 
 /**
@@ -15,6 +16,8 @@ export interface CustomGameRule {
   scoreIndex: number;
   /** Which number is the puzzle number, or null to use the posting date. */
   puzzleIndex: number | null;
+  /** The game's own web address, if whoever added it gave one. */
+  url?: string | null;
 }
 
 /** A rule set up with paste-and-tap, before the library gives it an id. */
@@ -68,9 +71,12 @@ export function suggestMatchText(sample: string): string | null {
 /** Turns a stored rule into a game the app can read results for. */
 export function customGame(rule: CustomGameRule): GameDefinition {
   const needle = rule.matchText.toLowerCase();
+  const link = addedGameLink(rule.url);
   return {
     id: rule.id,
     name: rule.name,
+    url: link?.url,
+    site: link?.site,
     direction: rule.direction,
     ruleLabel: ruleLabelFor(rule.direction),
     // Without a puzzle number, the puzzle id is the day it was posted.

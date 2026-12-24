@@ -91,6 +91,10 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - You can remove a game from My games, at the bottom of its page, with Undo. Past scores stay, and adding it again brings it back.
   - As drawn: it's last in the menu with "Just you", your best score is marked once a game has 3, and the wording in frames 7, 8 and 11.
 - **2026-12-23: Adding a game asks one question, "Which number is your score?"** Reference: `pick-score.md` (option A), `mockups/pick-score.html`. Each number in the pasted result is a large choice shown with the words around it, and nothing is picked in advance. The app guesses the puzzle number from a "#", "No." or "Puzzle" before it, and otherwise uses the date. Step 3 shows the guess under "Check these", with Change. This replaces tapping the numbers inside the result.
+- **2026-12-24: Games people add can have a link.** Reference: `game-link-custom.md`, `mockups/game-link-custom.html`. This changes the 2026-12-18 rule that custom games have no link.
+  - Step 3 of adding a game has an optional "Link to the game" box. It's filled in with only the main site from the pasted result, never the whole address, which can be personal (frame 4).
+  - Only the person who added a game can add, change or remove its link, from the game's page. Everyone who plays it gets Play.
+  - The site's name shows inside the Play button on the game's page (frame 8) and in small text under the game's name on the board and My games (frame 10). Frames 9 and 11 are dropped.
 
 ## Waiting on the user
 

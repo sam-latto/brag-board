@@ -66,6 +66,10 @@ export interface StoreActions {
    * groupId is null (while creating a group, which doesn't exist yet).
    */
   addCustomGame(rule: NewCustomGame, groupId: string | null): Promise<Saved<{ gameId: string }>>;
+  /**
+   * Sets the link of a game you added, or removes it (null). Everyone who plays it gets the change.
+   */
+  setGameLink(gameId: string, link: string | null): Promise<SaveResult>;
   /** Puts a game from the shared library on your My games page. */
   addToMyGames(gameId: string): Promise<SaveResult>;
   /** Takes a game off your My games page. Your scores stay. Posting it (if it's still read) or adding it puts it back. */

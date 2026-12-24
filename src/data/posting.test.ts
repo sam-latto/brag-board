@@ -20,7 +20,7 @@ function post(memberId: string, text: string, day: string): Post {
 }
 
 function state(posts: Post[] = []): AppState {
-  return { currentMemberId: 'me', members: [], groups: [], customGames: [], myGameIds: [], posts };
+  return { currentMemberId: 'me', members: [], groups: [], customGames: [], addedGameIds: [], myGameIds: [], posts };
 }
 
 const mini = (date: string, time = '0:40') => `I solved the ${date} New York Times Mini Crossword in ${time}!`;

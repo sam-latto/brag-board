@@ -357,6 +357,10 @@ textarea {
   font-weight: 500;
   color: var(--muted);
 }
+/* A long site name wraps rather than widening the column. */
+.game-btn .site {
+  overflow-wrap: anywhere;
+}
 .grid tbody td {
   height: 70px;
   min-width: 82px;
@@ -500,10 +504,15 @@ textarea {
   gap: 8px;
   padding: 8px 8px 0;
 }
-/* "Play Wordle": opens the game itself, opposite the back link. */
+/* "Play Wordle": opens the game itself, opposite the back link. A game someone added names its site below. */
 .play {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  min-width: 0;
+  background: none;
+  cursor: pointer;
   min-height: 44px;
   padding: 0 12px;
   margin-right: 8px;
@@ -514,6 +523,18 @@ textarea {
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
+}
+.play-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.play small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .back {
   min-height: 44px;
@@ -1275,6 +1296,35 @@ textarea.sample-input {
   font-weight: 800;
   font-stretch: 75%;
   line-height: 1.1;
+}
+/* The "Link to the game" box, and the line under it: the site it opens, and "Try it" */
+.screen .link-field {
+  margin-bottom: 14px;
+}
+/* A line of words under the box needs room before the button; ".goes" brings its own. */
+.sheet .link-field .error,
+.sheet .link-field .hint:last-child {
+  margin-bottom: 14px;
+}
+.goes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.link-field .goes .hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.goes b {
+  color: var(--text);
+}
+.goes .textbtn {
+  flex: none;
+}
+.goes + .hint {
+  margin-top: 0;
 }
 fieldset.opts {
   display: grid;

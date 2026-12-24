@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Links for games people add (proposal)</title>
+<style>
+  /* See docs/design/game-link-custom.md. Status: Proposal.
+     Tally in Slate blue: tokens and components copied from src/styles.css. No web font is loaded:
+     it shows Archivo if installed, otherwise the system font. */
+  .app.light, body:has(#t-light:checked) .app {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f3f6; --line: #d5dae1;
+    --text: #1a2230; --muted: #5a6472; --accent: #34495e; --on-accent: #ffffff;
+    --wash: #d7e3f0; --on-wash: #1f3147; --wash-line: #34495e; --mine: #f0f4f8; --fail: #c0141b;
+    color-scheme: light;
+  }
+  .app.dark, body:has(#t-dark:checked) .app {
+    --bg: #15181c; --surface: #1c2026; --surface-2: #252a31; --line: #383e47;
+    --text: #e8edf2; --muted: #a6afbb; --accent: #b8c8da; --on-accent: #141b24;
+    --wash: #33475e; --on-wash: #e2ebf5; --wash-line: #33475e; --mine: #1b2028; --fail: #ff7b72;
+    color-scheme: dark;
+  }
+
+  /* Presentation page (not part of the design) */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 0 48px; background: #50545c; font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .intro { max-width: 1200px; margin: 0 auto 20px; padding: 0 16px; color: #fff; }
+  .intro h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro p { margin: 0 0 6px; max-width: 860px; font-size: 14px; line-height: 1.5; }
+  .themes { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 10px 0 0; padding: 0; border: 0; font-size: 15px; }
+  .themes label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+  .themes input { width: 20px; height: 20px; accent-color: #fff; }
+  .group { max-width: 1200px; margin: 36px auto 14px; padding: 0 16px; color: #fff; font-size: 20px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; width: 375px; max-width: 100%; }
+  figcaption { color: #fff; font-size: 13px; margin: 0 0 8px; padding: 0 4px; min-height: 96px; line-height: 1.4; }
+  figcaption b { font-size: 15px; display: block; }
+  .status { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #e7e9ed; color: #1a2230; font-size: 12px; font-weight: 700; }
+  .symbols { position: absolute; width: 0; height: 0; }
+
+  /* App */
+  .app { position: relative; width: 375px; max-width: 100%; min-height: 812px; display: flex; flex-direction: column; overflow: hidden;
+    border-radius: 28px; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.35; }
+  .app.part { min-height: 0; border-radius: 0 0 28px 28px; padding-top: 14px; }
+  .app.fixed { height: 812px; }
+  .app button, .app input { font: inherit; color: inherit; }
+  .app svg { display: block; flex: none; }
+  .app :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .screen-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 64px; padding: 12px 16px 8px; }
+  .screen-top .back { margin-left: -8px; }
+  .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 16px !important; font-weight: 700 !important; }
+  .step-label { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .screen-title { margin: 8px 16px 0; font-size: 40px; font-weight: 800; font-stretch: 75%; letter-spacing: -.01em; line-height: 1.05; }
+  .screen-body { padding: 20px 16px 24px; }
+  .part .screen-body { padding-top: 0; }
+  .field-label { display: flex; justify-content: space-between; margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .app .input { width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); font-size: 17px; }
+  .app .input::placeholder { color: var(--muted); opacity: 1; }
+  .app .input[aria-invalid="true"] { border: 2px solid var(--fail); }
+  .error { margin: 6px 0 0; color: var(--fail); font-size: 14px; font-weight: 600; }
+  .hint { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+  .hint b, .match { color: var(--text); font-weight: 700; }
+  .opts { display: grid; gap: 8px; margin: 20px 0; padding: 0; border: 0; }
+  .opts legend { padding: 0; }
+  .pick { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  .pick input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+  .pick:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .pick .name { flex: 1; font-weight: 700; }
+  .pick small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .checks { margin: 0 0 18px; border-top: 2px solid var(--accent); }
+  .checks > div { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .checks dt { width: 58px; font-weight: 600; color: var(--muted); }
+  .checks dd { margin: 0; }
+  .checks .value { flex: 1; font-size: 14px; }
+  .checks .value b { display: block; font-size: 24px; font-weight: 800; font-stretch: 75%; line-height: 1.1; }
+  .app .textbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .app .textbtn.danger { color: var(--fail); }
+  .notice-line { margin: 16px 0 0; padding: 10px 12px; border-left: 2px solid var(--accent); background: var(--surface-2); font-size: 14px; line-height: 1.45; }
+  .notice-line b { display: block; font-size: 15px; }
+  .app .primary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin-top: 16px; border: 2px solid var(--wash-line); border-radius: 8px; background: var(--wash); color: var(--on-wash); font-size: 22px; font-weight: 800; font-stretch: 75%; text-decoration: none; }
+  .app .secondary { min-height: 44px; margin-top: 8px; padding: 0 14px; border: 2px solid var(--accent); border-radius: 6px; background: none; font-weight: 700; }
+
+  /* New: the line under the link box. The site's name, and a way to test the link. */
+  .goes { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .goes .hint { margin: 0; overflow-wrap: anywhere; }
+  .goes .textbtn { flex: none; }
+
+  /* Game page */
+  .detail-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 8px 8px 0; }
+  .app .play { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; margin-right: 8px; padding: 0 12px; border: 2px solid var(--accent); border-radius: 6px; background: none; color: var(--text); font-size: 15px; font-weight: 700; line-height: 1.15; text-decoration: none; white-space: nowrap; }
+  .play small { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .detail-title { margin: 0 16px; font-size: 44px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.01em; }
+  .detail-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 6px 16px 0; color: var(--muted); font-weight: 500; }
+  .detail-sub b { color: var(--text); font-size: 20px; font-weight: 800; font-stretch: 75%; }
+  .goes-line { margin: 2px 16px 0; font-size: 14px; color: var(--muted); }
+  .goes-line b { color: var(--text); }
+  .chips { display: flex; gap: 4px; margin-top: 12px; padding: 0 12px; overflow: hidden; border-bottom: 2px solid var(--accent); }
+  .chips span { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px 6px 0 0; color: var(--muted); font-size: 17px; font-weight: 700; font-stretch: 75%; }
+  .chips .on { background: var(--accent); color: var(--on-accent); }
+  .datebar { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; border-bottom: 1px solid var(--line); }
+  .datebar.top-rule { margin-top: 12px; border-top: 2px solid var(--accent); }
+  .datebar > span { width: 48px; height: 48px; display: grid; place-items: center; }
+  .datebar .off { color: var(--line); }
+  .datebar div { display: flex; align-items: baseline; gap: 8px; }
+  .datebar b { font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .datebar small { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .board { list-style: none; margin: 12px 0 0; padding: 0 12px; display: grid; gap: 10px; }
+  .card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .card-row { display: flex; align-items: center; gap: 10px; }
+  .card-row .pl { position: relative; isolation: isolate; min-width: 56px; padding: 4px 6px; text-align: center; font-size: 20px; font-weight: 800; font-stretch: 75%; color: var(--text); }
+  .win .pl { color: var(--on-wash) !important; }
+  .card.win .pl::before, .cell.win::before { content: ""; position: absolute; inset: 0 -2px; z-index: -1; border-radius: 2px; background: var(--wash); transform: skewX(-8deg); }
+  .who { flex: 1; font-size: 16px; font-weight: 700; }
+  .who small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .sc { display: block; font-size: 26px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .sc small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .card-row .sc { font-size: 32px; }
+  .share { margin: 10px 0 0; padding: 10px 12px; border-radius: 4px; background: var(--surface-2); font: inherit; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .waiting { margin: 16px 16px 24px; padding-top: 12px; border-top: 2px solid var(--accent); color: var(--muted); }
+  .waiting b { color: var(--text); }
+  .page-end { margin: 8px 16px 0; padding: 8px 0 20px; border-top: 1px solid var(--line); }
+  .page-end .hint { margin: 0; }
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; align-items: center; min-height: 44px; padding: 4px 12px; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+  /* Board */
+  .app-header { padding: 12px 16px 0; }
+  .top { display: flex; align-items: center; gap: 8px; }
+  .brand { font-size: 17px; font-weight: 800; font-stretch: 75%; }
+  .post-top { display: grid; place-items: center; margin-left: auto; min-width: 76px; min-height: 44px; border: 2px solid var(--wash-line); border-radius: 6px; background: var(--wash); color: var(--on-wash); font-size: 18px; font-weight: 800; font-stretch: 75%; }
+  .me { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 800; }
+  .gname { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 4px; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.01em; }
+  .meta { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 500; color: var(--muted); }
+  .meta b { color: var(--accent); }
+  .grid-wrap { overflow-x: auto; scrollbar-width: none; }
+  .grid { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  .grid th, .grid td { padding: 0; }
+  .grid thead th { min-width: 82px; padding: 12px 6px 8px; border-bottom: 2px solid var(--accent); font-size: 15px; font-weight: 700; font-stretch: 75%; white-space: nowrap; }
+  .grid thead .you { border-radius: 6px 6px 0 0; background: var(--accent); color: var(--on-accent); }
+  .grid thead .corner { position: sticky; left: 0; z-index: 2; padding-left: 16px; background: var(--bg); color: var(--muted); font-weight: 600; font-stretch: 100%; text-align: left; }
+  .grid tbody th { position: sticky; left: 0; z-index: 1; min-width: 118px; height: 70px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); background: var(--bg); text-align: left; font-size: 16px; font-weight: 700; }
+  .grid tbody th small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .grid tbody td { min-width: 82px; height: 70px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+  .grid tbody .you { background: var(--mine); }
+  .cell { position: relative; isolation: isolate; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; }
+  .cell.win { color: var(--on-wash); }
+  .cell .pl { font-size: 13px; font-weight: 700; }
+  .cell .wait { font-size: 13px; color: var(--muted); }
+  .app .add { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 800; text-decoration: none; }
+  .note { margin: 0; padding: 12px 16px; font-size: 13px; color: var(--muted); }
+
+  /* Sheet */
+  .scrim { position: absolute; inset: 0; z-index: 10; background: rgba(10, 14, 20, .6); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; padding: 10px 16px 20px; border-radius: 14px 14px 0 0; background: var(--surface); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  .sheet h2 { margin: 0; font-size: 30px; font-weight: 800; font-stretch: 75%; line-height: 1.1; }
+  .sheet-lede { margin: 4px 0 14px; line-height: 1.45; }
+  .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; background: none; }
+  .sheet-foot { display: flex; justify-content: center; margin-top: 4px; }
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true">
+  <symbol id="left" viewBox="0 0 18 18"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></symbol>
+  <symbol id="right" viewBox="0 0 18 18"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></symbol>
+  <symbol id="down" viewBox="0 0 18 18"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></symbol>
+  <symbol id="close" viewBox="0 0 18 18"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2.5"/></symbol>
+</svg>
+
+<div class="intro">
+  <h1>Links for games people add</h1>
+  <p>Status: <b>Confirmed and built</b>, except frames 9 and 11. Frames 1 to 4 add a link while adding a game. Frames 5 to 9 are the game's page. Frames 10 and 11 are the board. Frame 12 changes or removes a link.</p>
+  <p>Chainle's result is real. Crate Stack, Tile Trail, the people and the other scores are made up. The buttons don't do anything.</p>
+  <fieldset class="themes"><legend>Show the frames</legend>
+    <label><input type="radio" name="theme" checked>As drawn (mixed)</label>
+    <label><input type="radio" name="theme" id="t-light">All light</label>
+    <label><input type="radio" name="theme" id="t-dark">All dark</label>
+  </fieldset>
+</div>
+
+<h2 class="group">Adding a game: step 3</h2>
+<div class="frames">
+
+<figure id="f1">
+<figcaption><b>1. A link was found in the result</b>The box is filled in to check. The line under it names the site, and "Try it" opens the link before you save. The notice now says that only the link can be changed later.</figcaption>
+<div class="app light">
+  <div class="screen-top"><button type="button" class="back"><svg width="18" height="18"><use href="#left"/></svg>Back</button><span class="step-label">Step 3 of 3</span></div>
+  <h3 class="screen-title">Name and rules</h3>
+  <div class="screen-body">
+    <label class="field-label" for="n1">Game name<span>7 / 40</span></label>
+    <input class="input" id="n1" value="Chainle">
+    <fieldset class="opts"><legend class="field-label">Which score wins?</legend>
+      <label class="pick"><input type="radio" name="d1"><span class="name">Lower is better<small>Like guesses or seconds</small></span></label>
+      <label class="pick"><input type="radio" name="d1" checked><span class="name">Higher is better<small>Like points</small></span></label>
+    </fieldset>
+    <div class="field-label">Check these</div>
+    <dl class="checks">
+      <div><dt>Score</dt><dd class="value"><b>2,953</b></dd><dd><button type="button" class="textbtn" aria-label="Change the score">Change</button></dd></div>
+      <div><dt>Puzzle</dt><dd class="value"><b>126</b>The next one should say 127.</dd><dd><button type="button" class="textbtn" aria-label="Change the puzzle number">Change</button></dd></div>
+    </dl>
+    <label class="field-label" for="l1">Link to the game<span>Optional</span></label>
+    <input class="input" id="l1" inputmode="url" value="https://chainle.io" aria-describedby="h1">
+    <div class="goes"><p class="hint" id="h1">From your result. Play will open <b>chainle.io</b>.</p><button type="button" class="textbtn" aria-label="Try it, opens chainle.io outside Brag Board">Try it</button></div>
+    <p class="notice-line"><b>Check it’s right: only the link can be changed later</b>Chainle goes into the shared library, so any group can pick it. Your name isn’t shown with it. Brag Board will spot results that contain <q class="match">Chainle #</q>.</p>
+    <button type="button" class="primary">Add Chainle</button>
+  </div>
+</div>
+</figure>
+
+<figure id="f2">
+<figcaption><b>2. No link in the result</b>The box is empty and can stay that way: the Add button works without a link. Paste shows only while the box is empty. This is the version for adding to a group, which has a plain hint instead of the notice.</figcaption>
+<div class="app dark">
+  <div class="screen-top"><button type="button" class="back"><svg width="18" height="18"><use href="#left"/></svg>Back</button><span class="step-label">Step 3 of 3</span></div>
+  <h3 class="screen-title">Name and rules</h3>
+  <div class="screen-body">
+    <label class="field-label" for="n2">Game name<span>11 / 40</span></label>
+    <input class="input" id="n2" value="Crate Stack">
+    <fieldset class="opts"><legend class="field-label">Which score wins?</legend>
+      <label class="pick"><input type="radio" name="d2"><span class="name">Lower is better<small>Like guesses or seconds</small></span></label>
+      <label class="pick"><input type="radio" name="d2" checked><span class="name">Higher is better<small>Like points</small></span></label>
+    </fieldset>
+    <div class="field-label">Check these</div>
+    <dl class="checks">
+      <div><dt>Score</dt><dd class="value"><b>268</b></dd><dd><button type="button" class="textbtn" aria-label="Change the score">Change</button></dd></div>
+      <div><dt>Puzzle</dt><dd class="value"><b>No number</b>One score a day, by the date you post.</dd><dd><button type="button" class="textbtn" aria-label="Change the puzzle number">Change</button></dd></div>
+    </dl>
+    <label class="field-label" for="l2">Link to the game<span>Optional</span></label>
+    <input class="input" id="l2" inputmode="url" placeholder="https://" aria-describedby="h2">
+    <button type="button" class="secondary">Paste</button>
+    <p class="hint" id="h2">Your result has no link in it. Paste the game’s web address so people can open it from here, or add one later.</p>
+    <p class="hint" style="margin-top:16px">Brag Board will spot results that contain <q class="match">Crate Stack ·</q>. Crate Stack goes into the shared library, so any group can pick it. Only the link can be changed later.</p>
+    <button type="button" class="primary">Add Crate Stack</button>
+  </div>
+</div>
+</figure>
+
+<figure id="f3">
+<figcaption><b>3. An address that isn't accepted</b>The bottom of step 3. The error says what to fix and shows an example. It appears when you leave the box or tap Add, and tapping Add moves you back to the box. "Try it" is gone until the address is fixed.</figcaption>
+<div class="app light part">
+  <div class="screen-body">
+    <label class="field-label" for="l3">Link to the game<span>Optional</span></label>
+    <input class="input" id="l3" inputmode="url" value="http://chainle.io" aria-invalid="true" aria-describedby="e3">
+    <p class="error" id="e3" role="alert">Links have to start with https://. Try https://chainle.io.</p>
+    <p class="notice-line"><b>Check it’s right: only the link can be changed later</b>Chainle goes into the shared library, so any group can pick it. Your name isn’t shown with it. Brag Board will spot results that contain <q class="match">Chainle #</q>.</p>
+    <button type="button" class="primary">Add Chainle</button>
+  </div>
+</div>
+</figure>
+
+<figure id="f4">
+<figcaption><b>4. A personal link in the result <span class="status">Recommended</span></b>The pasted result ended with https://tiletrail.example/r/7k20?ref=maya. Only the site is filled in, so nobody shares their own result or referral with strangers by accident.</figcaption>
+<div class="app dark part">
+  <div class="screen-body">
+    <label class="field-label" for="l4">Link to the game<span>Optional</span></label>
+    <input class="input" id="l4" inputmode="url" value="https://tiletrail.example" aria-describedby="h4">
+    <div class="goes"><p class="hint" id="h4">Play will open <b>tiletrail.example</b>.</p><button type="button" class="textbtn" aria-label="Try it, opens tiletrail.example outside Brag Board">Try it</button></div>
+    <p class="hint" style="margin-top:0">This is just the site from your result. The rest of the address may be personal to you. If the game is on another page, paste that page’s address.</p>
+    <p class="notice-line"><b>Check it’s right: only the link can be changed later</b>Tile Trail goes into the shared library, so any group can pick it. Your name isn’t shown with it. Brag Board will spot results that contain <q class="match">Tile Trail</q>.</p>
+    <button type="button" class="primary">Add Tile Trail</button>
+  </div>
+</div>
+</figure>
+</div>
+
+<h2 class="group">The game's page</h2>
+<div class="frames">
+
+<figure id="f5">
+<figcaption><b>5. No link yet, seen by the person who added it</b>"Add a link" sits exactly where "Play Chainle" will go. My games' page for Chainle gets the same button.</figcaption>
+<div class="app light">
+  <div class="detail-header"><button type="button" class="back"><svg width="18" height="18"><use href="#left"/></svg>Lunch Crew</button><button type="button" class="play">Add a link</button></div>
+  <h3 class="detail-title">Chainle</h3>
+  <p class="detail-sub"><span>Highest score wins</span><span><b>2 of 5</b> posted</span></p>
+  <div class="chips"><span>Wordle</span><span>Connections</span><span class="on">Chainle</span><span>Krillion</span></div>
+  <div class="datebar"><span><svg width="18" height="18"><use href="#left"/></svg></span><div><b>Today</b><small>Thu, Dec 24</small></div><span class="off"><svg width="18" height="18"><use href="#right"/></svg></span></div>
+  <ol class="board">
+    <li class="card win"><div class="card-row"><span class="pl">1st</span><span class="who">Priya<small>posted 8:12 AM</small></span><span class="sc">3,120</span></div><pre class="share">Chainle #127 · 3,120 🔗
+Beat 61% of players
+🟩🟧🟩🟨🟩
+https://chainle.io</pre></li>
+    <li class="card"><div class="card-row"><span class="pl">2nd</span><span class="who">Leo<small>posted 9:40 AM</small></span><span class="sc">2,410</span></div><pre class="share">Chainle #127 · 2,410 🔗
+Beat 22% of players
+🟥🟧🟨🟥🟩
+https://chainle.io</pre></li>
+  </ol>
+  <p class="waiting"><b>Not posted yet:</b> Maya, Ana, Theo</p>
+</div>
+</figure>
+
+<figure id="f6">
+<figcaption><b>6. No link yet, seen by anyone else</b>As it is today: the top right is empty. There's no message about a missing link, because only the person who added the game can fix it, and the app never says who that was.</figcaption>
+<div class="app dark">
+  <div class="detail-header"><button type="button" class="back"><svg width="18" height="18"><use href="#left"/></svg>Lunch Crew</button></div>
+  <h3 class="detail-title">Chainle</h3>
+  <p class="detail-sub"><span>Highest score wins</span><span><b>2 of 5</b> posted</span></p>
+  <div class="chips"><span>Wordle</span><span>Connections</span><span class="on">Chainle</span><span>Krillion</span></div>
+  <div class="datebar"><span><svg width="18" height="18"><use href="#left"/></svg></span><div><b>Today</b><small>Thu, Dec 24</small></div><span class="off"><svg width="18" height="18"><use href="#right"/></svg></span></div>
+  <ol class="board">
+    <li class="card win"><div class="card-row"><span class="pl">1st</span><span class="who">Priya<small>posted 8:12 AM</small></span><span class="sc">3,120</span></div><pre class="share">Chainle #127 · 3,120 🔗
+Beat 61% of players
+🟩🟧🟩🟨🟩
+https://chainle.io</pre></li>
+    <li class="card"><div class="card-row"><span class="pl">2nd</span><span class="who">Leo<small>posted 9:40 AM</small></span><span class="sc">2,410</span></div><pre class="share">Chainle #127 · 2,410 🔗
+Beat 22% of players
+🟥🟧🟨🟥🟩
+https://chainle.io</pre></li>
+  </ol>
+  <p class="waiting"><b>Not posted yet:</b> Maya, Ana, Theo</p>
+</div>
+</figure>
+
+<figure id="f7">
+<figcaption><b>7. The add-link sheet</b>The same box as step 3. If one of your own recent results has a web address, its site is filled in, so adding Chainle's link is two taps. If not, the box is empty with Paste, as in frame 2.</figcaption>
+<div class="app light fixed">
+  <div class="detail-header"><span class="back"><svg width="18" height="18"><use href="#left"/></svg>Lunch Crew</span><span class="play">Add a link</span></div>
+  <h3 class="detail-title">Chainle</h3>
+  <p class="detail-sub"><span>Highest score wins</span><span><b>2 of 5</b> posted</span></p>
+  <div class="chips"><span>Wordle</span><span>Connections</span><span class="on">Chainle</span><span>Krillion</span></div>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-labelledby="s7">
+    <div class="sheet-head"><h2 id="s7">Add a link</h2><button type="button" class="icon-btn" aria-label="Close"><svg width="18" height="18"><use href="#close"/></svg></button></div>
+    <p class="sheet-lede">Everyone who plays Chainle gets a Play button that opens it.</p>
+    <label class="field-label" for="l7">Link to the game</label>
+    <input class="input" id="l7" inputmode="url" value="https://chainle.io" aria-describedby="h7">
+    <div class="goes"><p class="hint" id="h7">From your last result. Play will open <b>chainle.io</b>.</p><button type="button" class="textbtn" aria-label="Try it, opens chainle.io outside Brag Board">Try it</button></div>
+    <button type="button" class="primary">Save link</button>
+  </div>
+</div>
+</figure>
+
+<figure id="f8">
+<figcaption><b>8. After saving: site name in the button <span class="status">Recommended</span></b>The site is named right where you tap. The person who added the game also gets "Change the link" at the bottom. Everyone else sees the same page without that part.</figcaption>
+<div class="app light">
+  <div class="detail-header"><button type="button" class="back"><svg width="18" height="18"><use href="#left"/></svg>Lunch Crew</button><a class="play" href="#f8" aria-label="Play Chainle, opens chainle.io outside Brag Board">Play Chainle<small>chainle.io</small></a></div>
+  <h3 class="detail-title">Chainle</h3>
+  <p class="detail-sub"><span>Highest score wins</span><span><b>2 of 5</b> posted</span></p>
+  <div class="chips"><span>Wordle</span><span>Connections</span><span class="on">Chainle</span><span>Krillion</span></div>
+  <div class="datebar"><span><svg width="18" height="18"><use href="#left"/></svg></span><div><b>Today</b><small>Thu, Dec 24</small></div><span class="off"><svg width="18" height="18"><use href="#right"/></svg></span></div>
+  <ol class="board">
+    <li class="card win"><div class="card-row"><span class="pl">1st</span><span class="who">Priya<small>posted 8:12 AM</small></span><span class="sc">3,120</span></div><pre class="share">Chainle #127 · 3,120 🔗
+Beat 61% of players
+🟩🟧🟩🟨🟩
+https://chainle.io</pre></li>
+    <li class="card"><div class="card-row"><span class="pl">2nd</span><span class="who">Leo<small>posted 9:40 AM</small></span><span class="sc">2,410</span></div><pre class="share">Chainle #127 · 2,410 🔗
+Beat 22% of players
+🟥🟧🟨🟥🟩
+https://chainle.io</pre></li>
+  </ol>
+  <p class="waiting"><b>Not posted yet:</b> Maya, Ana, Theo</p>
+  <div class="page-end" style="padding-bottom:76px"><button type="button" class="textbtn">Change the link</button><p class="hint">Only you can change it, because you added Chainle.</p></div>
+  <div class="toast" role="status">Link saved</div>
+</div>
+</figure>
+
+<figure id="f9">
+<figcaption><b>9. Site name on its own line <span class="status">Alternative</span></b>The button looks the same as for built-in games. But the site is named away from the button, so it's easier to miss, and the results move down a line. Shown as someone else sees it.</figcaption>
+<div class="app dark">
+  <div class="detail-header"><button type="button" class="back"><svg width="18" height="18"><use href="#left"/></svg>Lunch Crew</button><a class="play" href="#f9" aria-label="Play Chainle, opens chainle.io outside Brag Board">Play Chainle</a></div>
+  <h3 class="detail-title">Chainle</h3>
+  <p class="detail-sub"><span>Highest score wins</span><span><b>2 of 5</b> posted</span></p>
+  <p class="goes-line">Play opens <b>chainle.io</b></p>
+  <div class="chips"><span>Wordle</span><span>Connections</span><span class="on">Chainle</span><span>Krillion</span></div>
+  <div class="datebar"><span><svg width="18" height="18"><use href="#left"/></svg></span><div><b>Today</b><small>Thu, Dec 24</small></div><span class="off"><svg width="18" height="18"><use href="#right"/></svg></span></div>
+  <ol class="board">
+    <li class="card win"><div class="card-row"><span class="pl">1st</span><span class="who">Priya<small>posted 8:12 AM</small></span><span class="sc">3,120</span></div><pre class="share">Chainle #127 · 3,120 🔗
+Beat 61% of players
+🟩🟧🟩🟨🟩
+https://chainle.io</pre></li>
+    <li class="card"><div class="card-row"><span class="pl">2nd</span><span class="who">Leo<small>posted 9:40 AM</small></span><span class="sc">2,410</span></div><pre class="share">Chainle #127 · 2,410 🔗
+Beat 22% of players
+🟥🟧🟨🟥🟩
+https://chainle.io</pre></li>
+  </ol>
+  <p class="waiting"><b>Not posted yet:</b> Maya, Ana, Theo</p>
+</div>
+</figure>
+</div>
+
+<h2 class="group">The board</h2>
+<div class="frames">
+
+<figure id="f10">
+<figcaption><b>10. Site name under the game <span class="status">Recommended</span></b>Your empty cell says Play and opens the game in one tap. Games people added name their site in the game column. A long site name loses its start, never its end (Tile Trail). Crate Stack has no link, so it still says Post.</figcaption>
+<div class="app light">
+  <div class="app-header"><div class="top"><span class="brand">Brag Board</span><span class="post-top">+ Post</span><span class="me">M</span></div><div class="gname">Lunch Crew<svg width="22" height="22"><use href="#down"/></svg></div><div class="meta"><span>5 people</span><b>Group settings</b></div></div>
+  <div class="datebar top-rule"><span><svg width="18" height="18"><use href="#left"/></svg></span><div><b>Today</b><small>Thu, Dec 24</small></div><span class="off"><svg width="18" height="18"><use href="#right"/></svg></span></div>
+  <div class="grid-wrap" tabindex="0" aria-label="Scores, scroll sideways for more people">
+  <table class="grid">
+    <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Leo</th><th scope="col">Priya</th><th scope="col">Ana</th><th scope="col">Theo</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Wordle<small>Fewest guesses</small></th><td class="you"><span class="cell win"><span class="sc">3/6</span><span class="pl">1st</span></span></td><td><span class="cell"><span class="sc">4/6</span><span class="pl">2nd</span></span></td><td><span class="cell"><span class="sc">5/6</span><span class="pl">3rd</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td></tr>
+      <tr><th scope="row">Krillion<small>Highest score</small></th><td class="you"><a class="add" href="#f10" aria-label="Play Krillion, opens outside Brag Board">Play</a></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell win"><span class="sc">412</span><span class="pl">1st</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td></tr>
+      <tr><th scope="row">Chainle<small>Highest score</small><small>chainle.io</small></th><td class="you"><a class="add" href="#f10" aria-label="Play Chainle, opens chainle.io outside Brag Board">Play</a></td><td><span class="cell"><span class="sc">2,410</span><span class="pl">2nd</span></span></td><td><span class="cell win"><span class="sc">3,120</span><span class="pl">1st</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td></tr>
+      <tr><th scope="row">Tile Trail<small>Highest score</small><small>…trail.example</small></th><td class="you"><a class="add" href="#f10" aria-label="Play Tile Trail, opens daily.tiletrail.example outside Brag Board">Play</a></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td></tr>
+      <tr><th scope="row">Crate Stack<small>Highest score</small></th><td class="you"><button type="button" class="add" aria-label="Post your Crate Stack score">Post</button></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td><td><span class="cell"><span class="wait">not yet</span></span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Swipe sideways for more people. Tap a game for its full board. * = Wordle hard mode.</p>
+</div>
+</figure>
+
+<figure id="f11">
+<figcaption><b>11. Ask the first time instead <span class="status">Alternative</span></b>The board stays as clean as today. The first time you tap Play for a game someone added, this sheet names the site. It asks once per game on each phone, and again if the site changes. The person who added the link isn't asked.</figcaption>
+<div class="app dark fixed">
+  <div class="app-header"><div class="top"><span class="brand">Brag Board</span><span class="post-top">+ Post</span><span class="me">M</span></div><div class="gname">Lunch Crew<svg width="22" height="22"><use href="#down"/></svg></div><div class="meta"><span>5 people</span><b>Group settings</b></div></div>
+  <div class="datebar top-rule"><span><svg width="18" height="18"><use href="#left"/></svg></span><div><b>Today</b><small>Thu, Dec 24</small></div><span class="off"><svg width="18" height="18"><use href="#right"/></svg></span></div>
+  <div class="grid-wrap" style="overflow:hidden">
+  <table class="grid">
+    <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Leo</th><th scope="col">Priya</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Wordle<small>Fewest guesses</small></th><td class="you"><span class="cell win"><span class="sc">3/6</span><span class="pl">1st</span></span></td><td><span class="cell"><span class="sc">4/6</span><span class="pl">2nd</span></span></td><td><span class="cell"><span class="sc">5/6</span><span class="pl">3rd</span></span></td></tr>
+      <tr><th scope="row">Chainle<small>Highest score</small></th><td class="you"><span class="add">Play</span></td><td><span class="cell"><span class="sc">2,410</span><span class="pl">2nd</span></span></td><td><span class="cell win"><span class="sc">3,120</span><span class="pl">1st</span></span></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-labelledby="s11">
+    <div class="sheet-head"><h2 id="s11">Open chainle.io?</h2><button type="button" class="icon-btn" aria-label="Close"><svg width="18" height="18"><use href="#close"/></svg></button></div>
+    <p class="sheet-lede">The person who added Chainle chose this link. Brag Board hasn’t checked it.</p>
+    <a class="primary" href="#f11">Open chainle.io</a>
+    <div class="sheet-foot"><button type="button" class="textbtn">Not now</button></div>
+  </div>
+</div>
+</figure>
+</div>
+
+<h2 class="group">Fixing a wrong link later</h2>
+<div class="frames">
+<figure id="f12">
+<figcaption><b>12. Changing or removing the link</b>Opened by "Change the link" in frame 8. It's the same sheet, with the saved link and "Remove link". Removing doesn't ask first: the page says "Link removed" with Undo, and goes back to frame 5.</figcaption>
+<div class="app light fixed">
+  <div class="detail-header"><span class="back"><svg width="18" height="18"><use href="#left"/></svg>Lunch Crew</span><span class="play">Play Chainle<small>chainle.io</small></span></div>
+  <h3 class="detail-title">Chainle</h3>
+  <p class="detail-sub"><span>Highest score wins</span><span><b>2 of 5</b> posted</span></p>
+  <div class="chips"><span>Wordle</span><span>Connections</span><span class="on">Chainle</span><span>Krillion</span></div>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-labelledby="s12">
+    <div class="sheet-head"><h2 id="s12">Change the link</h2><button type="button" class="icon-btn" aria-label="Close"><svg width="18" height="18"><use href="#close"/></svg></button></div>
+    <p class="sheet-lede">This changes the Play button for everyone who plays Chainle.</p>
+    <label class="field-label" for="l12">Link to the game</label>
+    <input class="input" id="l12" inputmode="url" value="https://chainle.io" aria-describedby="h12">
+    <div class="goes"><p class="hint" id="h12">Play will open <b>chainle.io</b>.</p><button type="button" class="textbtn" aria-label="Try it, opens chainle.io outside Brag Board">Try it</button></div>
+    <button type="button" class="primary">Save link</button>
+    <div class="sheet-foot"><button type="button" class="textbtn danger">Remove link</button></div>
+  </div>
+</div>
+</figure>
+</div>
+</body>
+</html>

@@ -1,10 +1,11 @@
 // Setting up a game that isn't in the library: paste a result, pick the number that's
 // the score, then name it and say which score wins. The app guesses the puzzle number.
-// See docs/design/add-game.md (frames 5, 8, 11, 12) and docs/design/pick-score.md.
+// See docs/design/add-game.md (frames 5, 8, 11, 12), pick-score.md and game-link-custom.md.
 // The pasted text is only ever shown as text.
 import { useState } from 'react';
 import { customGame, draftMatchText, findNumbers, suggestGameName, type NewCustomGame } from '../games/customGame';
 import { describeNumbers, guessPuzzleIndex, nextPuzzleText, puzzleChoices } from '../games/sampleNumbers';
+import { linkInResult } from '../games/links';
 import { MAX_SHARE_LENGTH } from '../games/parseShare';
 import { normalizeShareText } from '../games/text';
 import type { Direction, GameDefinition } from '../games/types';
@@ -12,6 +13,7 @@ import { canReadClipboard, readClipboardText } from '../lib/copiedResult';
 import { MAX_GAME_NAME, sameGameName } from '../data/validation';
 import { MY_GAME_NAME_TAKEN, NAME_TAKEN } from '../data/groupGames';
 import { Chevron } from './Icons';
+import { LinkField, useLinkField } from './LinkField';
 import { NO_NUMBER, type NumberPick } from './NumberChoices';
 import { PickScore } from './PickScore';
 import { PuzzleSheet } from './PuzzleSheet';
@@ -64,6 +66,8 @@ export function NewGameFlow({
 
   const sample = normalizeShareText(raw);
   const numbers = findNumbers(sample);
+  const foundLink = linkInResult(sample);
+  const linkField = useLinkField(foundLink?.link ?? '');
   const matchText = draftMatchText(sample);
   const knownGame = sample ? findKnown(sample, matchText) : undefined;
   const canAdd = matchText !== null && numbers.length > 0;
@@ -75,6 +79,7 @@ export function NewGameFlow({
     setChosenPuzzle(undefined);
     setName('');
     setDirection(null);
+    linkField.reset();
   }
 
   async function paste() {
@@ -226,6 +231,16 @@ export function NewGameFlow({
   const ready = trimmedName.length > 0 && !nameTaken && reading !== null;
   const shownName = trimmedName || 'This game';
 
+  function add() {
+    if (!direction || matchText === null) return;
+    let url: string | null = null;
+    if (linkField.value.trim()) {
+      url = linkField.read();
+      if (!url) return;
+    }
+    onDone({ name: trimmedName, direction, matchText, scoreIndex, puzzleIndex, url }, sample);
+  }
+
   return (
     <main className="app screen">
       <div className="screen-top">
@@ -331,28 +346,30 @@ export function NewGameFlow({
             </dl>
           </>
         )}
+        <LinkField
+          id="new-game-link"
+          field={linkField}
+          found={foundLink}
+          foundLabel="From your result."
+          emptyHint={`${foundLink ? '' : 'Your result has no link in it. '}Paste the game’s web address so people can open it from here, or add one later.`}
+          isOptional
+          disabled={saving}
+        />
         {forMyGames ? (
           <p className="notice-line">
-            <b>Check it’s right: it can’t be changed later</b>
+            <b>Check it’s right: only the link can be changed later</b>
             {shownName} goes into the shared library, so any group can pick it. Your name isn’t shown with it. Brag
             Board will spot results that contain <q className="match-text">{matchText}</q>.
           </p>
         ) : (
           <p className="hint">
             Brag Board will spot results that contain <q className="match-text">{matchText}</q>. {shownName} goes into
-            the shared library, so any group can pick it, and it can’t be changed later.
+            the shared library, so any group can pick it. Only the link can be changed later.
           </p>
         )}
         {error}
 
-        <button
-          type="button"
-          className="primary"
-          disabled={!ready || direction === null || saving}
-          onClick={() =>
-            direction && onDone({ name: trimmedName, direction, matchText, scoreIndex, puzzleIndex }, sample)
-          }
-        >
+        <button type="button" className="primary" disabled={!ready || direction === null || saving} onClick={add}>
           {saving ? 'Adding…' : `Add ${trimmedName || 'game'}`}
         </button>
       </div>

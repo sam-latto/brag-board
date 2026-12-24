@@ -1,8 +1,10 @@
+import { useCallback, useState } from 'react';
+import { ChangeLink, PlayOrAddLink } from '../components/GameLink';
 import { Chevron } from '../components/Icons';
 import { DayBar } from '../components/DayBar';
-import { PlayLink } from '../components/PlayLink';
 import { PostBody } from '../components/PostBody';
 import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
+import { Toast, type ToastMessage } from '../components/Toast';
 import { gameBoard, groupGames, type BoardEntry } from '../data/selectors';
 import { useAppState } from '../data/store';
 import type { Group, Post } from '../data/types';
@@ -25,6 +27,8 @@ interface Props {
 /** One game's results for the day: everyone's full shared result and screenshot, best first. */
 export function GameDetail({ group, gameId, day, today, onDayChange, onGameChange, onBack }: Props) {
   const state = useAppState();
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const clearToast = useCallback(() => setToast(null), []);
 
   const games = groupGames(state, group);
   const game = games.find((g) => g.id === gameId);
@@ -42,9 +46,7 @@ export function GameDetail({ group, gameId, day, today, onDayChange, onGameChang
           <Chevron dir="left" />
           {group.name}
         </button>
-        <PlayLink game={game} className="play">
-          Play {game.name}
-        </PlayLink>
+        <PlayOrAddLink game={game} showToast={setToast} />
       </header>
       <h1 className="detail-title">{game.name}</h1>
       <p className="detail-sub">
@@ -98,6 +100,9 @@ export function GameDetail({ group, gameId, day, today, onDayChange, onGameChang
           <b>{day === today ? 'Not posted yet:' : 'Didn’t play:'}</b> {notPosted.map((e) => e.member.name).join(', ')}
         </p>
       )}
+
+      <ChangeLink game={game} showToast={setToast} />
+      <Toast toast={toast} onDone={clearToast} />
     </>
   );
 }

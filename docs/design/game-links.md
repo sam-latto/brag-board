@@ -8,7 +8,7 @@ Mockup: `mockups/game-links.html` (six frames at 375px, in Tally / Slate blue, l
 
 People open Brag Board, see who has played, and then go hunting for the game. A link straight to each built-in game saves that search. The leaderboard stays the main thing on screen, so the links are quiet: ink colour, no wash, no new colours.
 
-Built-in games link to the `url` in `src/games/builtins.ts`. Custom games added by groups have no link (frames 1 and 2 show a custom "Quordle" row with no arrow).
+Built-in games link to the `url` in `src/games/builtins.ts`. Custom games had no link when this was drawn (frames 1 and 2 show a custom "Quordle" row with no arrow).
 
 ## Options (can be combined)
 
@@ -40,7 +40,7 @@ The general "+ Post a score" sheet doesn't know the game until something is past
 These aren't matters of taste, so they're settled here:
 
 - **Real links.** Each is an `<a href target="_blank" rel="noopener noreferrer">`, so long-press shows the address and "Open in…" as people expect. `noreferrer` means the game doesn't learn which Brag Board page sent the person. No tracking or account details are added to the address.
-- **Only built-in addresses.** The address comes only from `BUILTIN_GAMES` in code, never from data a group or a person typed. A custom game has no `url` and shows no link. If custom games get links one day, that needs its own design: https only, the site's name shown before leaving, and a check by `tester`.
+- **Where addresses come from.** A built-in game's address comes only from `BUILTIN_GAMES` in code. Since 2026-12-24, a game someone added can also have a link, under stricter rules and with the site's name shown: see `game-link-custom.md`.
 - **What screen readers hear.** The visible words are "Play Wordle". A hidden suffix adds ", opens outside Brag Board". This is more accurate than "opens in a new tab": from the home-screen app it opens Safari or the NYT Games app, not a tab. The icon-only arrow in A uses `aria-label="Play Wordle, opens outside Brag Board"`. The arrow itself is `aria-hidden`.
 - **Grid (A): separate from the row.** The row's tap opens the detail. The arrow link calls `stopPropagation()` on click, as "+ Add" already does, so it never also opens the detail. The link sits next to the name button, not inside it, because a link inside a button isn't valid. Keyboard order: name button, then its arrow.
 - **Contrast.** The links use the ink (`--accent`) or text colour: about 9:1 on white in light mode and 10:1 or better in dark. The arrow in A uses `--muted` (about 6:1 light, 7:1 dark), which is more than the 3:1 needed for icons. Focus uses the existing 2px ink outline.

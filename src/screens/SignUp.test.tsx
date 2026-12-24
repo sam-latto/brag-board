@@ -23,6 +23,7 @@ const fake = vi.hoisted(() => {
       signInAnonymously: state.signIn,
     },
     // Only the profile insert is used before the app opens. Loading data stays pending.
+    rpc: () => new Promise(() => undefined),
     from: (table: string) =>
       table === 'profiles'
         ? { insert: state.insert, select: () => new Promise(() => undefined) }

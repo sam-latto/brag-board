@@ -193,6 +193,7 @@ export function sampleState(today: string = localDay()): AppState {
     members,
     groups,
     customGames: [],
+    addedGameIds: [],
     myGameIds: [...new Set(mine.map((p) => p.result.gameId))],
     posts,
   };

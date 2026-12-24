@@ -47,7 +47,7 @@ My games comes after the groups, set apart by a line, with "Just you" or "✓ Sh
 
 - The same three steps as `add-game.md`. "Back" from step 1 goes to My games.
 - If the paste is from a game in the library, step 1 offers "Add Quordle to My games", or says it's already there.
-- Step 3's small print becomes a notice: it can't be changed later, any group can pick it, and your name isn't shown with it (the database hides who added a game).
+- Step 3's small print becomes a notice: only the link can be changed later, any group can pick it, and your name isn't shown with it (the database hides who added a game).
 - **Finish (confirmed):** frame 8 offers to post the result you just pasted. If you don't, you land on frame 9.
 - A new game shows at once with "Post", and a line saying how to post its first score.
 

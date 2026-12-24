@@ -39,6 +39,8 @@ export interface AppState {
   members: Member[];
   groups: Group[];
   customGames: CustomGameRule[];
+  /** The custom games you added yourself: only you can change their links. */
+  addedGameIds: string[];
   /** The games on your My games page. Posting a game adds it; you can remove it. */
   myGameIds: string[];
   posts: Post[];

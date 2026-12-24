@@ -72,7 +72,7 @@ describe('addCustomGame', () => {
       saved = await actions().addCustomGame({ ...QUORDLE, name: '  Quordle ', matchText: ' Daily Quordle ' }, 'family');
     });
     expect(saved?.ok).toBe(true);
-    expect(state().customGames).toEqual([{ ...QUORDLE, id: saved!.gameId }]);
+    expect(state().customGames).toEqual([{ ...QUORDLE, url: null, id: saved!.gameId }]);
     expect(gamesOf(state(), 'family').at(-1)).toBe(saved!.gameId);
   });
 

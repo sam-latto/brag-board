@@ -40,6 +40,7 @@ const state = (more: Partial<AppState> = {}): AppState => ({
   members: [],
   groups: [],
   customGames: [GRABBER, TILES],
+  addedGameIds: [],
   myGameIds: [],
   posts: [],
   ...more,

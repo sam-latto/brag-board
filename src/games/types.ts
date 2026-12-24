@@ -25,6 +25,8 @@ export interface GameDefinition {
   id: string;
   name: string;
   url?: string;
+  /** The site `url` opens, shown wherever it can be tapped. Only for games people added: we chose the others. */
+  site?: string;
   direction: Direction;
   /** Shown under the game name, e.g. "Fewest guesses". */
   ruleLabel: string;

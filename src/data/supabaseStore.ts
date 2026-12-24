@@ -7,7 +7,7 @@ import { parseShare } from '../games/parseShare';
 import type { Direction, ParsedResult } from '../games/types';
 import { addDays, fromDay, localDay } from '../lib/dates';
 import { normalizeInviteCode } from '../lib/inviteCode';
-import { checkAddGames, checkNewGame, NAME_TAKEN } from './groupGames';
+import { checkAddGames, checkNewGame, checkSetGameLink, NAME_TAKEN } from './groupGames';
 import { checkRemoveMember, checkStarter } from './members';
 import { checkNewPost } from './posting';
 import { useRefreshingState } from './refreshingState';
@@ -52,6 +52,7 @@ interface GameRow {
   match_text: string;
   score_index: number;
   puzzle_index: number | null;
+  url: string | null;
   created_at: string;
 }
 
@@ -65,7 +66,7 @@ const UNIQUE_VIOLATION = '23505';
  */
 function friendlyError(error: PostgrestError | null, fallback = FAILED_TO_SAVE): string {
   const message = error?.message ?? '';
-  return /Too many tries|Only today|possible score|possible puzzle|another day|can be failed|up to \d+ (new )?(groups|games)|already a game called|letters, numbers and spaces|You were removed|Only the person who started|can’t remove the person|not in this group/.test(
+  return /Too many tries|Only today|possible score|possible puzzle|another day|can be failed|up to \d+ (new )?(groups|games)|already a game called|letters, numbers and spaces|You were removed|changed links a lot|Only the person who started|can’t remove the person|not in this group/.test(
     message,
   )
     ? message
@@ -93,22 +94,23 @@ function resultFor(row: PostRow, state: Pick<AppState, 'customGames'>): ParsedRe
 async function load(userId: string): Promise<AppState> {
   if (!supabase) throw new Error('Supabase is not configured');
   const since = addDays(localDay(), -HISTORY_DAYS);
-  const [profiles, groups, games, posts, mine] = await Promise.all([
+  const [profiles, groups, games, posts, mine, added] = await Promise.all([
     supabase.from('profiles').select('id, display_name'),
     supabase
       .from('groups')
       .select('id, name, invite_code, created_by, group_members(member_id, joined_at), group_games(game_id, position)'),
     supabase
       .from('games')
-      .select('id, name, direction, match_text, score_index, puzzle_index, created_at')
+      .select('id, name, direction, match_text, score_index, puzzle_index, url, created_at')
       .eq('kind', 'custom'),
     supabase
       .from('posts')
       .select('id, member_id, game_id, puzzle_id, day, value, failed, text, screenshot_path, posted_at')
       .gte('day', since),
     supabase.from('my_games').select('game_id'),
+    supabase.rpc('my_added_games'),
   ]);
-  const error = profiles.error ?? groups.error ?? games.error ?? posts.error ?? mine.error;
+  const error = profiles.error ?? groups.error ?? games.error ?? posts.error ?? mine.error ?? added.error;
   if (error) throw error;
 
   // Oldest first, so the library lists games in the order they were added.
@@ -120,6 +122,7 @@ async function load(userId: string): Promise<AppState> {
     matchText: g.match_text,
     scoreIndex: g.score_index,
     puzzleIndex: g.puzzle_index,
+    url: g.url,
   }));
 
   const postRows = posts.data as PostRow[];
@@ -144,6 +147,8 @@ async function load(userId: string): Promise<AppState> {
       joinedAt: Object.fromEntries(g.group_members.map((m) => [m.member_id, m.joined_at])),
     })),
     customGames,
+    // my_added_games returns a table of game ids (migration 20261224000200_game_links.sql).
+    addedGameIds: (added.data as { game_id: string }[]).map((r) => r.game_id),
     myGameIds: (mine.data as { game_id: string }[]).map((r) => r.game_id),
     posts: postRows.map((row): Post => ({
       id: row.id,
@@ -321,11 +326,27 @@ export function useSupabaseStore(userId: string): Store {
           match: check.rule.matchText,
           score_index: check.rule.scoreIndex,
           puzzle_index: check.rule.puzzleIndex,
+          link: check.rule.url,
         });
         if (error?.code === UNIQUE_VIOLATION) return { ok: false, error: NAME_TAKEN };
         if (error || typeof data !== 'string') return { ok: false, error: friendlyError(error) };
         await reload();
         return { ok: true, gameId: data };
+      },
+
+      async setGameLink(gameId, link) {
+        if (!state) return { ok: false, error: FAILED_TO_SAVE };
+        const check = checkSetGameLink(state, gameId, link);
+        if (!check.ok) return check;
+        const { error } = await db.rpc('set_game_link', { target_game: gameId, link: check.url });
+        if (error) {
+          return {
+            ok: false,
+            error: friendlyError(error, 'Couldn’t save the link. Check your connection and try again.'),
+          };
+        }
+        await reload();
+        return { ok: true };
       },
 
       async addToMyGames(gameId) {
@@ -354,6 +375,7 @@ export function useSupabaseStore(userId: string): Store {
           match: check.rule.matchText,
           score_index: check.rule.scoreIndex,
           puzzle_index: check.rule.puzzleIndex,
+          link: check.rule.url,
         });
         if (error?.code === UNIQUE_VIOLATION) return { ok: false, error: NAME_TAKEN };
         if (error || typeof data !== 'string') return { ok: false, error: friendlyError(error) };

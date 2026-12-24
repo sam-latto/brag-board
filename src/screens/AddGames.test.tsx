@@ -208,7 +208,7 @@ describe('the rule that gets saved', () => {
     click('radio', /Lower is better/);
     click('button', 'Add Hue Hunt');
     expect(onDone).toHaveBeenCalledWith(
-      { name: 'Hue Hunt', direction: 'lower', matchText: 'Hue Hunt #', scoreIndex: 1, puzzleIndex: 0 },
+      { name: 'Hue Hunt', direction: 'lower', matchText: 'Hue Hunt #', scoreIndex: 1, puzzleIndex: 0, url: null },
       'Hue Hunt #88\n40',
     );
   });

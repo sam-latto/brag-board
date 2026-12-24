@@ -4,7 +4,7 @@ import { PlayLink } from './PlayLink';
 
 /**
  * Your own empty cell for today: "Play" opens the game itself (then post with
- * "+ Post" up top). A game without a link (custom games) shows "Post", which
+ * "+ Post" up top). A game without a link (some that people added) shows "Post", which
  * opens the post sheet.
  */
 export function PlayOrPost({ game, onPost }: { game: GameDefinition; onPost: () => void }) {

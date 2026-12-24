@@ -1,7 +1,9 @@
-// Rules for adding games to a group that already exists, shared by both stores.
-// The server checks the same things (supabase/migrations/20261218000300_add_games.sql);
+// Rules for adding games, and for the links on games people add, shared by both stores.
+// The server checks the same things (supabase/migrations: 20261218000300_add_games.sql
+// and 20261224000200_game_links.sql);
 // these give friendlier messages first.
 import { MAX_MATCH_TEXT, MAX_TOKENS, MIN_MATCH_TEXT, type NewCustomGame } from '../games/customGame';
+import { checkGameLink } from '../games/links';
 import { allGames } from './selectors';
 import type { AppState, Group } from './types';
 import { checkGameName, MAX_GROUP_GAMES, sameGameName } from './validation';
@@ -61,5 +63,22 @@ export function checkNewGame(
     isIndex(rule.scoreIndex) &&
     (rule.puzzleIndex === null || (isIndex(rule.puzzleIndex) && rule.puzzleIndex !== rule.scoreIndex));
   if (!goodRule) return { ok: false, error: 'Something about this game didn’t look right. Start again.' };
-  return { ok: true, rule: { ...rule, name: name.value, matchText } };
+  const link = checkLink(rule.url);
+  if (!link.ok) return link;
+  return { ok: true, rule: { ...rule, name: name.value, matchText, url: link.url } };
+}
+
+const checkLink = (link: string | null | undefined): Checked<{ url: string | null }> =>
+  link ? checkGameLink(link) : { ok: true, url: null };
+
+/** A new link for a game you added, tidied, or null to remove it. */
+export function checkSetGameLink(
+  state: AppState,
+  gameId: string,
+  link: string | null,
+): Checked<{ url: string | null }> {
+  if (!state.addedGameIds.includes(gameId)) {
+    return { ok: false, error: 'Only the person who added a game can change its link.' };
+  }
+  return checkLink(link);
 }

@@ -3,7 +3,7 @@ import { gameLink } from '../games/links';
 import type { GameDefinition } from '../games/types';
 
 interface Props {
-  game: Pick<GameDefinition, 'name' | 'url'>;
+  game: Pick<GameDefinition, 'name' | 'url' | 'site'>;
   className: string;
   children: ReactNode;
 }
@@ -23,7 +23,7 @@ export function PlayLink({ game, className, children }: Props) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Play ${game.name}, opens outside Brag Board`}
+      aria-label={`Play ${game.name}, opens ${game.site ? `${game.site} ` : ''}outside Brag Board`}
       onClick={(e) => e.stopPropagation()}
     >
       {children}

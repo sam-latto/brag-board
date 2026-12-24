@@ -29,10 +29,10 @@ Mockup: `mockups/add-game.html` (14 frames at 375px, Tally in Slate blue, light 
 - Name: 1 to 40 characters, with a counter. It's prefilled from `suggestMatchText`, with the trailing symbols and spaces trimmed ("Quordle #" becomes "Quordle").
 - "Which score wins?" offers "Lower is better" and "Higher is better". Neither is pre-picked.
 - "Check these" shows the score and the puzzle number the app guessed, each with Change (see `pick-score.md`, frame 5). It replaces the preview.
-- Small print: the match text in quotes, that the game goes into the shared library for every group, and that it can't be changed later (as `backend-requirements.md` says).
+- Small print: the match text in quotes, that the game goes into the shared library for every group, and that only its link can be changed later (see `game-link-custom.md`).
 - The button says "Add Quordle". It saves the rule to the library, then goes to the finish (open decision: frame 9 or 10).
 
-In the grid, a custom game has no web link, so your empty cell keeps "+ Add" (frame 10), as already decided. (Now "Post": see `post-button.md`.)
+In the grid, for a custom game without a link (`game-link-custom.md`), your empty cell keeps "+ Add" (frame 10), as already decided. (Now "Post": see `post-button.md`.)
 
 ## Settled points (not matters of taste)
 

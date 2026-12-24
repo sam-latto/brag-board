@@ -1,6 +1,7 @@
 import { BoardHeader, type BoardNav } from '../components/BoardHeader';
 import { BoardSuggestion } from '../components/BoardSuggestion';
 import { DayBar } from '../components/DayBar';
+import { GameRowName } from '../components/GameRowName';
 import { GearIcon } from '../components/Icons';
 import { PlayOrPost } from '../components/PlayOrPost';
 import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
@@ -72,14 +73,9 @@ export function GroupGrid({
           </thead>
           <tbody>
             {games.map((game) => (
-              // The whole row opens the game. The button gives keyboard and screen reader users
-              // the same action: its click bubbles up to the row.
               <tr key={game.id} onClick={() => onOpenGame(game.id)}>
                 <th scope="row">
-                  <button type="button" className="game-btn">
-                    <span className="g">{game.name}</span>
-                    <span className="rule">{game.ruleLabel}</span>
-                  </button>
+                  <GameRowName game={game} />
                 </th>
                 {gameBoard(state, group, game, day).map(({ member, post, placement }) => {
                   const isMe = member.id === state.currentMemberId;

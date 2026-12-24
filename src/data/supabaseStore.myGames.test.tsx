@@ -52,8 +52,15 @@ const RULE = {
   puzzleIndex: 0,
 } as const;
 
+/** Answers every database function the same way, except the one each load calls. */
+const answerRpc = (answer: Answer) =>
+  fake.rpc.mockImplementation((name: string) =>
+    Promise.resolve(name === 'my_added_games' ? ok([{ game_id: 'tile' }]) : answer),
+  );
+
 beforeEach(() => {
   vi.clearAllMocks();
+  answerRpc(ok('new-id'));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   fake.tables = {
     profiles: ok([{ id: 'me', display_name: 'Me' }]),
@@ -151,7 +158,6 @@ describe('adding', () => {
 
   it('adds a new game through add_my_custom_game', async () => {
     const hook = await openStore();
-    fake.rpc.mockResolvedValue(ok('new-id'));
     expect(await run(() => hook.result.current.actions.addMyCustomGame(RULE))).toEqual({ ok: true, gameId: 'new-id' });
     expect(fake.rpc).toHaveBeenCalledWith('add_my_custom_game', {
       game_name: 'Tile Trail',
@@ -159,6 +165,7 @@ describe('adding', () => {
       match: 'Tile Trail #',
       score_index: 1,
       puzzle_index: 0,
+      link: null,
     });
   });
 
@@ -166,9 +173,9 @@ describe('adding', () => {
     const hook = await openStore();
     const add = () => run(() => hook.result.current.actions.addMyCustomGame(RULE));
     const limit = 'You can add up to 10 new games a day. Try again tomorrow.';
-    fake.rpc.mockResolvedValue(failed(limit, 'P0001'));
+    answerRpc(failed(limit, 'P0001'));
     expect(await add()).toEqual({ ok: false, error: limit });
-    fake.rpc.mockResolvedValue(failed('duplicate key value', '23505'));
+    answerRpc(failed('duplicate key value', '23505'));
     expect(await add()).toEqual({ ok: false, error: expect.stringMatching(/already a game called that/) as string });
   });
 
@@ -176,6 +183,64 @@ describe('adding', () => {
     const hook = await openStore();
     const saved = await run(() => hook.result.current.actions.addMyCustomGame({ ...RULE, name: ' WORDLE ' }));
     expect(saved.ok).toBe(false);
-    expect(fake.rpc).not.toHaveBeenCalled();
+    expect(fake.rpc).not.toHaveBeenCalledWith('add_my_custom_game', expect.anything());
+  });
+});
+
+describe('links on games I added', () => {
+  const setLink = (hook: Hook, game: string, link: string | null) =>
+    run(() => hook.result.current.actions.setGameLink(game, link));
+
+  it('sends the tidied address, or null to remove it', async () => {
+    const hook = await openStore();
+    expect(hook.result.current.state!.addedGameIds).toEqual(['tile']);
+    expect(await setLink(hook, 'tile', 'Tile.example')).toEqual({ ok: true });
+    expect(fake.rpc).toHaveBeenCalledWith('set_game_link', { target_game: 'tile', link: 'https://tile.example/' });
+    await setLink(hook, 'tile', null);
+    expect(fake.rpc).toHaveBeenCalledWith('set_game_link', { target_game: 'tile', link: null });
+  });
+
+  it('refuses bad addresses and other people’s games without asking the server', async () => {
+    const hook = await openStore();
+    expect((await setLink(hook, 'tile', 'javascript:alert(1)')).ok).toBe(false);
+    expect((await setLink(hook, 'wordle', 'https://tile.example')).ok).toBe(false);
+    expect(fake.rpc).not.toHaveBeenCalledWith('set_game_link', expect.anything());
+  });
+
+  it('sends the link of a new game in a group’s flow too, and drops a hostile one', async () => {
+    const hook = await openStore();
+    const add = (url: string) => run(() => hook.result.current.actions.addCustomGame({ ...RULE, url }, null));
+    expect((await add('javascript:alert(1)')).ok).toBe(false);
+    expect(fake.rpc).not.toHaveBeenCalledWith('add_custom_game', expect.anything());
+    await add('Tile.example/play');
+    expect(fake.rpc).toHaveBeenCalledWith(
+      'add_custom_game',
+      expect.objectContaining({ target_group: null, link: 'https://tile.example/play' }),
+    );
+  });
+
+  it('gives no link to a game loaded with one the app wouldn’t accept', async () => {
+    const row = { direction: 'higher', score_index: 1, puzzle_index: 0, created_at: '2026-12-24T00:00:00Z' };
+    fake.tables.games = ok([
+      { ...row, id: 'good', name: 'Good', match_text: 'Good #', url: 'https://good.example/' },
+      { ...row, id: 'bad', name: 'Bad', match_text: 'Bad #', url: 'javascript:alert(1)' },
+      { ...row, id: 'login', name: 'Login', match_text: 'Login #', url: 'https://good.example@evil.example/' },
+    ]);
+    fake.tables.my_games = ok([{ game_id: 'good' }, { game_id: 'bad' }, { game_id: 'login' }]);
+    const hook = await openStore();
+    const links = Object.fromEntries(myGames(hook.result.current.state!).map((g) => [g.id, g.url]));
+    expect(links).toEqual({ good: 'https://good.example/', bad: undefined, login: undefined });
+  });
+
+  it('passes on the daily limit, and hides the database’s own errors', async () => {
+    const hook = await openStore();
+    const limit = 'You’ve changed links a lot today. Try again tomorrow.';
+    answerRpc(failed(limit, 'P0001'));
+    expect(await setLink(hook, 'tile', 'https://tile.example')).toEqual({ ok: false, error: limit });
+    answerRpc(failed('violates check constraint "games_url_check"', '23514'));
+    expect(await setLink(hook, 'tile', 'https://tile.example')).toEqual({
+      ok: false,
+      error: expect.stringMatching(/^Couldn’t save the link/) as string,
+    });
   });
 });

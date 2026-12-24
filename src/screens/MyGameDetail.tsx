@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
+import { ChangeLink, PlayOrAddLink } from '../components/GameLink';
 import { Chevron } from '../components/Icons';
-import { PlayLink } from '../components/PlayLink';
 import { PlayOrPost } from '../components/PlayOrPost';
 import { PostBody } from '../components/PostBody';
 import { ScoreText } from '../components/Score';
@@ -42,9 +42,7 @@ export function MyGameDetail({ gameId, today, onBack, onPost, onRemoved }: Props
           <Chevron dir="left" />
           My games
         </button>
-        <PlayLink game={game} className="play">
-          Play {game.name}
-        </PlayLink>
+        <PlayOrAddLink game={game} showToast={setToast} />
       </header>
       <h1 className="detail-title">{game.name}</h1>
       <p className="detail-sub">
@@ -89,6 +87,7 @@ export function MyGameDetail({ gameId, today, onBack, onPost, onRemoved }: Props
         ))}
       </ol>
 
+      <ChangeLink game={game} showToast={setToast} />
       <RemoveGame game={game} onRemoved={() => onRemoved(game)} />
 
       <Toast toast={toast} onDone={clearToast} />

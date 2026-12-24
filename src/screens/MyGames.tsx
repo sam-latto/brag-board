@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { BoardHeader, type BoardNav } from '../components/BoardHeader';
+import { GameRowName } from '../components/GameRowName';
 import { OfferPostSheet } from '../components/OfferPostSheet';
 import { PlayOrPost } from '../components/PlayOrPost';
 import { ScoreText } from '../components/Score';
@@ -137,13 +138,9 @@ function DayGrid({ games, today, onOpenGame, onPost }: GridProps) {
             const best = bestPostIds(posts, game);
             const byDay = new Map(posts.map((p) => [p.day, p]));
             return (
-              // As on a group's board: the whole row opens the game, and the button's click bubbles up to it.
               <tr key={game.id} onClick={() => onOpenGame(game.id)}>
                 <th scope="row">
-                  <button type="button" className="game-btn">
-                    <span className="g">{game.name}</span>
-                    <span className="rule">{game.ruleLabel}</span>
-                  </button>
+                  <GameRowName game={game} />
                 </th>
                 {days.map((day) => {
                   const post = byDay.get(day);
