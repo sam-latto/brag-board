@@ -74,11 +74,12 @@ describe('bestPostIds', () => {
 });
 
 describe('myGames and myPosts', () => {
-  it('lists saved and posted games once, in the library’s order, without other people’s or unknown ones', () => {
+  it('lists saved games in the library’s order, without unknown ones or ones only posted', () => {
     const posts = [post('mine', 5), post('theirs', 9, TODAY, { memberId: 'ann' })];
     posts[1]!.result.gameId = 'grabber';
     const s = state({ myGameIds: ['tiles', 'gone', 'krillion', 'wordle'], posts });
     expect(myGames(s).map((g) => g.id)).toEqual(['wordle', 'krillion', 'tiles']);
+    expect(myGames(state({ posts }))).toEqual([]); // removed since posting
   });
 
   it('gives only my posts for that game, newest first, leaving the state as it was', () => {

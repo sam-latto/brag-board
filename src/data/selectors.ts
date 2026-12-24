@@ -20,7 +20,7 @@ const mostSpecificFirst = (rules: CustomGameRule[]) =>
  * matching game to the library and take over results meant for yours.
  */
 export function postableGames(state: AppState): GameDefinition[] {
-  const played = new Set([...myGames(state).map((g) => g.id), ...myGroups(state).flatMap((g) => g.gameIds)]);
+  const played = new Set([...state.myGameIds, ...myGroups(state).flatMap((g) => g.gameIds)]);
   return [...BUILTIN_GAMES, ...mostSpecificFirst(state.customGames.filter((r) => played.has(r.id))).map(customGame)];
 }
 
@@ -84,13 +84,9 @@ export function gameBoard(state: AppState, group: Group, game: GameDefinition, d
   }));
 }
 
-/** The games on your My games page: ones you've posted or added there, in the library's order. */
+/** The games on your My games page, in the library's order. */
 export function myGames(state: AppState): GameDefinition[] {
-  const mine = new Set([
-    ...state.myGameIds,
-    ...state.posts.filter((p) => p.memberId === state.currentMemberId).map((p) => p.result.gameId),
-  ]);
-  return allGames(state).filter((g) => mine.has(g.id));
+  return allGames(state).filter((g) => state.myGameIds.includes(g.id));
 }
 
 /** Your loaded posts for one game, newest day first. */

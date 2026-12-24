@@ -68,6 +68,8 @@ export interface StoreActions {
   addCustomGame(rule: NewCustomGame, groupId: string | null): Promise<Saved<{ gameId: string }>>;
   /** Puts a game from the shared library on your My games page. */
   addToMyGames(gameId: string): Promise<SaveResult>;
+  /** Takes a game off your My games page. Your scores stay. Posting it (if it's still read) or adding it puts it back. */
+  removeFromMyGames(gameId: string): Promise<SaveResult>;
   /** Adds a new paste-and-tap game to the shared library and to your My games page, but to no group. */
   addMyCustomGame(rule: NewCustomGame): Promise<Saved<{ gameId: string }>>;
   /** Your posting key's details, or null if you haven't made one. */

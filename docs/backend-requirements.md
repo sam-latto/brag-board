@@ -20,7 +20,7 @@ These are rules the server must enforce. The UI checks them too, but a UI check 
 
 ## My games
 
-- Each person's saved games are in `my_games` (migration `20261224000000_my_games.sql`). Only they can read or add to it, and nobody can change or remove rows yet. A trigger adds a game when they post it, including through the iPhone Shortcut.
+- Each person's saved games are in `my_games` (migration `20261224000000_my_games.sql`). Only they can read it, add to it or remove from it (removing: `20261224000100_remove_my_games.sql`), and nobody can change rows. Removing a game never touches posts. A trigger adds a game when they post it, including through the iPhone Shortcut.
 - `add_my_custom_game()` adds a new game to the library and to the person's list together, under the same limits as `add_custom_game()`.
 - Posts themselves are still readable by anyone sharing a group, even for games the group doesn't play. Never tell people their solo scores are private.
 

@@ -65,10 +65,56 @@ describe('my_games', () => {
     await expect(t.as(null, `insert into my_games (game_id) values ('krillion')`)).rejects.toThrow(/permission denied/);
   });
 
-  it('can’t be changed or cleared, and takes only real games', async () => {
+  it('can’t be changed, and takes only real games', async () => {
     await expect(t.as(ana, `update my_games set game_id = 'wordle'`)).rejects.toThrow(/permission denied/);
-    await expect(t.as(ana, 'delete from my_games')).rejects.toThrow(/permission denied/);
     await expect(t.as(ana, `insert into my_games (game_id) values ('nope')`)).rejects.toThrow(/foreign key/);
+  });
+});
+
+describe('removing a game', () => {
+  it('takes off only your own row, keeps your posts and the library, and posting puts it back', async () => {
+    const fay = await person(t, 'Fay');
+    await post(t, fay, 'krillion', '1');
+    await t.as(fay, `insert into my_games (game_id) values ('wordle')`);
+    await t.as(ben, `insert into my_games (game_id) values ('krillion')`);
+
+    await t.as(fay, `delete from my_games where game_id = 'krillion'`);
+    expect(await myGames(fay)).toEqual(['wordle']);
+    expect(await myGames(ben)).toEqual(['krillion']);
+    expect(await t.as(fay, `select puzzle_id from posts where member_id = $1`, [fay])).toEqual([{ puzzle_id: '1' }]);
+    expect(await t.as(fay, `select id from games where id = 'krillion'`)).toHaveLength(1);
+
+    await t.as(
+      fay,
+      `insert into posts (game_id, puzzle_id, day, value, text) values ('krillion', '0', current_date - 1, 200, 'x')`,
+    );
+    expect(await myGames(fay)).toEqual(['krillion', 'wordle']);
+    await t.as(ben, `delete from my_games where game_id = 'krillion'`);
+  });
+
+  it('does nothing to other people’s rows, and needs signing in', async () => {
+    await t.as(ben, 'delete from my_games where member_id = $1', [ana]);
+    expect(await myGames(ana)).toEqual(['contexto']);
+    await expect(t.as(null, 'delete from my_games')).rejects.toThrow(/permission denied/);
+  });
+
+  it('reveals nothing about other people’s rows, even with no filter, a join or returning', async () => {
+    const gil = await person(t, 'Gil');
+    await t.as(gil, `insert into my_games (game_id) values ('krillion')`);
+    const before = await t.admin('select * from my_games where member_id <> $1 order by member_id, game_id', [gil]);
+    expect(before.length).toBeGreaterThan(0);
+
+    for (const sql of [
+      `delete from my_games where member_id <> auth.uid() returning *`,
+      `delete from my_games m using profiles p where p.id = m.member_id and p.id <> auth.uid() returning m.*`,
+      `delete from my_games where game_id in (select game_id from my_games where member_id <> auth.uid()) returning *`,
+    ]) {
+      expect(await t.as(gil, sql)).toEqual([]);
+    }
+    expect(await t.as(gil, 'delete from my_games returning member_id, game_id')).toEqual([
+      { member_id: gil, game_id: 'krillion' },
+    ]);
+    expect(await t.admin('select * from my_games order by member_id, game_id')).toEqual(before);
   });
 });
 

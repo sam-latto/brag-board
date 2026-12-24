@@ -186,12 +186,14 @@ function buildPosts(today: string): Post[] {
 }
 
 export function sampleState(today: string = localDay()): AppState {
+  const posts = buildPosts(today);
+  const mine = posts.filter((p) => p.memberId === SAMPLE_MEMBER_ID);
   return {
     currentMemberId: SAMPLE_MEMBER_ID,
     members,
     groups,
     customGames: [],
-    myGameIds: [],
-    posts: buildPosts(today),
+    myGameIds: [...new Set(mine.map((p) => p.result.gameId))],
+    posts,
   };
 }

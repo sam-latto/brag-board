@@ -1547,17 +1547,21 @@ fieldset.opts legend {
   color: inherit;
 }
 
-/* Group settings: the games line, and leaving at the bottom. */
+/* Group settings: the games line. And leaving a group or removing a game, at the bottom of its page. */
 .group-games {
   margin: 0 0 4px;
   line-height: 1.4;
 }
-.leave-group {
+.page-end {
   margin-top: 32px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
-.leave-group p {
+/* On a game's page, which has no padding of its own */
+.app > .page-end {
+  margin: 32px 16px 0;
+}
+.page-end p {
   margin: 0;
 }
 

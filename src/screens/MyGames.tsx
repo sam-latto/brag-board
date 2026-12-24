@@ -5,8 +5,8 @@ import { PlayOrPost } from '../components/PlayOrPost';
 import { ScoreText } from '../components/Score';
 import { Toast, type ToastMessage } from '../components/Toast';
 import { offerToPost } from '../data/posting';
-import { bestPostIds, myGames, myPosts } from '../data/selectors';
-import { useAppState } from '../data/store';
+import { bestPostIds, hasRecentPost, myGames, myPosts } from '../data/selectors';
+import { useAppState, useStoreActions } from '../data/store';
 import type { Post } from '../data/types';
 import { HISTORY_DAYS } from '../data/validation';
 import type { GameDefinition } from '../games/types';
@@ -19,12 +19,14 @@ interface Props extends BoardNav {
   newGameId?: string;
   /** Right after adding that game: the result pasted to add it, to offer posting. */
   pastedSample?: string;
+  /** Right after taking a game off this page, to say so and offer Undo. */
+  removedGame?: GameDefinition;
   onOpenGame: (gameId: string) => void;
   onAddGame: () => void;
 }
 
-/** Your own page: every game you've posted or added, with your scores by day (docs/design/my-games.md). */
-export function MyGames({ today, newGameId, pastedSample, onOpenGame, onAddGame, ...nav }: Props) {
+/** Your own page: every game you've posted or added, minus ones you've removed, with your scores by day (docs/design/my-games.md). */
+export function MyGames({ today, newGameId, pastedSample, removedGame, onOpenGame, onAddGame, ...nav }: Props) {
   const state = useAppState();
   const games = myGames(state);
   const newGame = games.find((g) => g.id === newGameId);
@@ -34,7 +36,18 @@ export function MyGames({ today, newGameId, pastedSample, onOpenGame, onAddGame,
   const [offer, setOffer] = useState(() =>
     newGame && pastedSample ? offerToPost(state, newGame, pastedSample, today) : null,
   );
-  const [toast, setToast] = useState<ToastMessage | null>(pastedSample && !offer ? added : null);
+  const { addToMyGames } = useStoreActions();
+  const [undoError, setUndoError] = useState<string | null>(null);
+  async function putBack(game: GameDefinition) {
+    const saved = await addToMyGames(game.id);
+    if (!saved.ok) setUndoError(saved.error);
+  }
+  const [toast, setToast] = useState<ToastMessage | null>(() => {
+    if (removedGame) {
+      return { message: `Removed ${removedGame.name} from My games`, undo: () => void putBack(removedGame) };
+    }
+    return pastedSample && !offer ? added : null;
+  });
   const clearToast = useCallback(() => setToast(null), [setToast]);
 
   return (
@@ -48,7 +61,7 @@ export function MyGames({ today, newGameId, pastedSample, onOpenGame, onAddGame,
 
       {games.length === 0 ? (
         <div className="my-games-empty">
-          <h2 className="section-label">Post your first score</h2>
+          <h2 className="section-label">{hasRecentPost(state) ? 'No games here' : 'Post your first score'}</h2>
           <p>
             Play a game, tap Share or Copy in it, then tap <b>+ Post</b>. Every game you post shows up here.
           </p>
@@ -71,6 +84,11 @@ export function MyGames({ today, newGameId, pastedSample, onOpenGame, onAddGame,
         </>
       )}
 
+      {undoError && (
+        <p className="error detail-error" role="alert">
+          {undoError}
+        </p>
+      )}
       <Toast toast={toast} onDone={clearToast} />
       {offer && (
         <OfferPostSheet

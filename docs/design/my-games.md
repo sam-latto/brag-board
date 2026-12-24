@@ -22,7 +22,7 @@ The user agreed to these on 2026-12-23:
 ## The page (frames 1 to 3)
 
 - **Header:** the same top line and name menu as the board. "6 games" replaces "5 people", and **+ Add a game** replaces Group settings.
-- **Games:** every game you've posted, plus any you've added here. The order is the app's own game order, with games people added last, so rows don't move when you post.
+- **Games:** every game you've posted, plus any you've added here, minus ones you've removed. The order is the app's own game order, with games people added last, so rows don't move when you post.
 - **Today:** your empty cell says **Play**, or **Post** for a game with no link, as on the board.
 - **No places.** Scores are written as on the board, with "fail" and "Gave up" in words.
 - **Best:** once a game has 3 scores, the best of the last 14 days gets the wash and the word "best". Equal bests are all marked. A fail is never best.
@@ -56,6 +56,13 @@ My games comes after the groups, set apart by a line, with "Just you" or "✓ Sh
 - Your results newest first, each as pasted, with a screenshot if there is one (not drawn). **Play Wordle** stays top right for games with a link.
 - **Add to a group** shows only while one of your groups doesn't play the game. In one group, it says "Add to Lunch Crew" and adds at once (confirmed 2026-12-21). In no group, it isn't shown.
 
+## Removing a game (confirmed 2026-12-23, not drawn)
+
+- "Remove from My games" is at the bottom of the game's page, laid out like "Leave Lunch Crew".
+- It doesn't ask first. You go back to My games, which says "Removed Krillion from My games" with **Undo**.
+- Your scores are kept, and groups that play it keep it. Adding it again brings it back with its scores, and so does posting it, if it's built in or one of your groups plays it. It stays in the shared library.
+- A game someone added stops reading your results once you remove it, unless one of your groups plays it.
+
 ## Adding it to a group (frame 11)
 
 The existing sheet, plus one sentence: "Everyone in the group will see it, with your scores from the last 14 days." A group that already plays it still says "Plays it".
@@ -85,7 +92,6 @@ What the build had to handle, all done in migration `20261224000000_my_games.sql
 
 - **Extra: scores older than 14 days**, all-time bests and streaks. They're saved, but would need a new query and loading more as you scroll.
 - **Extra: a Play link for games people add.** They have none today.
-- **Extra: taking a game off My games**, for example one set up wrongly. It would stay in the shared library.
 
 ## Smaller choices
 

@@ -11,6 +11,7 @@ const fake = vi.hoisted(() => ({
   tables: {} as Record<string, unknown>,
   rpc: vi.fn(),
   upsert: vi.fn(),
+  remove: vi.fn(),
 }));
 
 vi.mock('./supabaseClient', () => ({
@@ -21,6 +22,17 @@ vi.mock('./supabaseClient', () => ({
         select: () => query,
         eq: () => query,
         gte: () => query,
+        delete: () => {
+          const where: Record<string, unknown> = {};
+          const removal = {
+            eq: (column: string, value: unknown) => {
+              where[column] = value;
+              return removal;
+            },
+            then: (done: (answer: unknown) => void) => void Promise.resolve(fake.remove(table, where)).then(done),
+          };
+          return removal;
+        },
         upsert: (...args: unknown[]) => fake.upsert(table, ...args),
         then: answer.then.bind(answer),
       };
@@ -85,16 +97,8 @@ async function run<T>(action: () => Promise<T>): Promise<T> {
 }
 
 describe('loading', () => {
-  it('shows saved games and posted ones', async () => {
-    expect(shown(await openStore()).sort()).toEqual(['contexto', 'krillion']);
-  });
-
-  it('still loads before the my_games migration, showing what I posted lately', async () => {
-    fake.tables.my_games = failed('Could not find the table', 'PGRST205');
-    const hook = await openStore();
-    expect(hook.result.current.loadError).toBeNull();
-    expect(hook.result.current.state!.myGameIds).toEqual([]);
-    expect(shown(hook)).toEqual(['krillion']);
+  it('shows saved games, not ones removed since posting', async () => {
+    expect(shown(await openStore())).toEqual(['contexto']);
   });
 
   it('keeps my saved games when a later load of them fails', async () => {
@@ -102,6 +106,25 @@ describe('loading', () => {
     fake.tables.my_games = failed('timeout');
     expect(await run(() => hook.result.current.refresh())).toBe(false);
     expect(shown(hook)).toContain('contexto');
+  });
+});
+
+describe('removing', () => {
+  it('deletes only my own row for that game', async () => {
+    const hook = await openStore();
+    fake.remove.mockReturnValue(ok(null));
+    fake.tables.my_games = ok([]);
+    expect(await run(() => hook.result.current.actions.removeFromMyGames('contexto'))).toEqual({ ok: true });
+    expect(fake.remove).toHaveBeenCalledWith('my_games', { member_id: 'me', game_id: 'contexto' });
+    expect(shown(hook)).toEqual([]);
+  });
+
+  it('keeps the game and says so when it fails', async () => {
+    const hook = await openStore();
+    fake.remove.mockReturnValue(failed('permission denied for table my_games', '42501'));
+    const removed = await run(() => hook.result.current.actions.removeFromMyGames('contexto'));
+    expect(removed).toEqual({ ok: false, error: expect.stringMatching(/^Couldn’t save/) as string });
+    expect(shown(hook)).toEqual(['contexto']);
   });
 });
 

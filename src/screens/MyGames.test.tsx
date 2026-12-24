@@ -1,15 +1,25 @@
 // My games, in sample mode as Maya: the day grid, one game's page, adding a
 // game without a group, and playing with no group at all.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { AuthProvider } from '../data/auth';
 import { sampleState } from '../data/sampleData';
-import { StoreProvider } from '../data/store';
+import { StoreProvider, type StoreActions } from '../data/store';
 import type { AppState } from '../data/types';
 import { localDay } from '../lib/dates';
 
 vi.mock('../data/supabaseClient', () => ({ supabase: null }));
+
+// Lets a test make a save slow or fail; otherwise the sample store's own actions run.
+const override = vi.hoisted(() => ({ actions: {} as Partial<StoreActions> }));
+vi.mock('../data/store', async (original) => {
+  const store = await original<typeof import('../data/store')>();
+  return { ...store, useStoreActions: () => ({ ...store.useStoreActions(), ...override.actions }) };
+});
+afterEach(() => {
+  override.actions = {};
+});
 
 const TODAY = localDay();
 const TILE_TRAIL = 'Tile Trail #209\nScore 1310';
@@ -39,7 +49,7 @@ async function openMyGames(state?: AppState) {
 
 function withoutGroups(): AppState {
   const s = sampleState(TODAY);
-  return { ...s, groups: [], posts: [] };
+  return { ...s, groups: [], posts: [], myGameIds: [] };
 }
 
 async function setUpGame(sample = TILE_TRAIL) {
@@ -119,6 +129,87 @@ describe('one game', () => {
   });
 });
 
+describe('removing a game', () => {
+  it('takes it off the page but not the group’s board, and Undo brings it back with its scores', async () => {
+    await openMyGames();
+    await click(button(/^Krillion/));
+    await click(button('Remove from My games'));
+    expect(screen.getByRole('status')).toHaveTextContent('Removed Krillion from My games');
+    expect(screen.queryByRole('button', { name: /^Krillion/ })).not.toBeInTheDocument();
+
+    await click(button('Undo'));
+    expect(screen.queryByText(/^Removed/)).not.toBeInTheDocument();
+    expect(within(row('Krillion')).getAllByRole('cell')[0]).toHaveTextContent('295');
+
+    await click(button(/^Krillion/));
+    await click(button('Remove from My games'));
+    await click(button(/^Lunch Crew/));
+    expect(row('Krillion')).toHaveTextContent('295');
+  });
+
+  it('stops a game nobody in my groups plays from reading my results, until I add it back', async () => {
+    await openMyGames();
+    await addTileTrail();
+    await click(button('Not now'));
+    await click(button(/^Tile Trail/));
+    await click(button('Remove from My games'));
+    await click(button('Post a score'));
+    const sheet = screen.getByRole('dialog', { name: 'Post a score' });
+    fireEvent.change(within(sheet).getByLabelText('Your shared result'), { target: { value: TILE_TRAIL } });
+    expect(within(sheet).getByRole('button', { name: 'Post' })).toBeDisabled();
+    await click(within(sheet).getByRole('button', { name: 'Close' }));
+
+    await setUpGame();
+    await click(button('Add Tile Trail to My games'));
+    await click(button('Not now'));
+    expect(row('Tile Trail')).toBeInTheDocument();
+  });
+
+  it('works for the last game with no group: the page stays, empty, with Undo', async () => {
+    renderApp({ ...withoutGroups(), myGameIds: ['krillion'] });
+    await click(button('Play on my own for now'));
+    await click(button(/^Krillion/));
+    await click(button('Remove from My games'));
+    expect(screen.getByText('Post your first score')).toBeInTheDocument();
+    await click(button('Undo'));
+    expect(row('Krillion')).toBeInTheDocument();
+  });
+
+  it('says so when Undo or removing fails', async () => {
+    const error = 'Couldn’t save. Check your connection and try again.';
+    const fails = () => Promise.resolve({ ok: false as const, error });
+    override.actions = { removeFromMyGames: fails, addToMyGames: fails };
+    await openMyGames();
+    await click(button(/^Krillion/));
+    await click(button('Remove from My games'));
+    expect(screen.getByRole('alert')).toHaveTextContent(error);
+    expect(button('Remove from My games')).toBeEnabled();
+
+    // Actions are read when a page renders, so open the game again for a removal that works.
+    override.actions = { addToMyGames: fails };
+    await click(button('My games'));
+    await click(button(/^Krillion/));
+    await click(button('Remove from My games'));
+    await click(button('Undo'));
+    expect(screen.getByRole('alert')).toHaveTextContent(error);
+    expect(screen.queryByRole('button', { name: /^Krillion/ })).not.toBeInTheDocument();
+  });
+
+  it('leaves me where I went if I move on while it saves, even to that game on a group’s board', async () => {
+    let finish!: () => void;
+    override.actions.removeFromMyGames = () => new Promise((done) => (finish = () => done({ ok: true })));
+    await openMyGames();
+    await click(button(/^Krillion/));
+    await click(button('Remove from My games'));
+    await click(button('My games'));
+    await click(button(/^Lunch Crew/));
+    await click(button(/^Krillion/));
+    const page = screen.getByRole('main').textContent;
+    await act(async () => finish());
+    expect(screen.getByRole('main').textContent).toBe(page);
+  });
+});
+
 describe('adding a game', () => {
   it('offers to post the pasted result, and the score shows on the page', async () => {
     await openMyGames();
@@ -154,6 +245,18 @@ describe('adding a game', () => {
     expect(row('PaintSwirl')).toBeInTheDocument();
     await setUpGame('Krillion #155 🦐\n295\n\n🦑🐟🏮⬛🐟🐟🦑');
     expect(screen.getByText(/it’s already in My games/)).toBeInTheDocument();
+  });
+
+  it('says what’s missing when Next is tapped with only “use the date” ticked', async () => {
+    await openMyGames();
+    await setUpGame('Chainle #126 · 2,953 🔗\nBeat 35% of players\n🟧🟥🟨🟧🟩\nhttps://chainle.io');
+    await click(screen.getByRole('checkbox', { name: /use the date/ }));
+    await click(button('Next'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Tap the number that’s your score');
+    await click(button('2,953, number 2 of 3'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await click(button('Next'));
+    expect(screen.getByRole('heading', { name: 'Name and rules' })).toBeInTheDocument();
   });
 
   it('says when a name is taken, with no list to go back to', async () => {

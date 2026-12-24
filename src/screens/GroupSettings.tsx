@@ -155,7 +155,7 @@ function LeaveGroup({ group, onLeft }: { group: Group; onLeft: () => void }) {
   }
 
   return (
-    <div className="leave-group">
+    <div className="page-end">
       {confirming ? (
         <p>
           <button type="button" className="textbtn danger" disabled={leaving} onClick={leave}>

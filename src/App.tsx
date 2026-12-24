@@ -3,6 +3,7 @@ import type { BoardNav } from './components/BoardHeader';
 import { PostScoreSheet } from './components/PostScoreSheet';
 import { myGames, myGroups, postableGames } from './data/selectors';
 import { useAppState } from './data/store';
+import type { GameDefinition } from './games/types';
 import { readCopiedResult } from './lib/copiedResult';
 import { localDay } from './lib/dates';
 import { isIos } from './lib/installContext';
@@ -22,9 +23,11 @@ import { ShareMenuSetup } from './screens/ShareMenuSetup';
 import { Welcome } from './screens/Welcome';
 
 type View =
-  /** The group's board, or My games. After adding a game to My games: the result pasted to add it. */
-  | { screen: 'grid'; pastedSample?: string }
+  /** The group's board, or My games. After adding a game to My games: the result pasted to add it. After removing one: that game, to offer Undo. */
+  | { screen: 'grid'; pastedSample?: string; removedGame?: GameDefinition }
   | { screen: 'game'; gameId: string }
+  /** A game's page in My games. */
+  | { screen: 'my-game'; gameId: string }
   | { screen: 'choose' }
   | { screen: 'create' }
   | { screen: 'join'; code?: string }
@@ -210,17 +213,30 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
     onPost: startPost,
   };
 
+  const removedGame = view.screen === 'grid' ? view.removedGame : undefined;
   let board: ReactNode = null;
   if (onMyGames) {
     board =
-      view.screen === 'game' && myGames(state).some((g) => g.id === view.gameId) ? (
-        <MyGameDetail gameId={view.gameId} today={today} onBack={toGrid} onPost={startPost} />
+      view.screen === 'my-game' && myGames(state).some((g) => g.id === view.gameId) ? (
+        <MyGameDetail
+          gameId={view.gameId}
+          today={today}
+          onBack={toGrid}
+          onPost={startPost}
+          // Unless they've moved on while it saved.
+          onRemoved={(game) =>
+            setView((v) => (v.screen === 'my-game' && v.gameId === game.id ? { screen: 'grid', removedGame: game } : v))
+          }
+        />
       ) : (
         <MyGames
+          // A fresh page once a game is removed, so its message shows.
+          key={removedGame?.id}
           today={today}
           newGameId={newGameId}
           pastedSample={view.screen === 'grid' ? view.pastedSample : undefined}
-          onOpenGame={openGame}
+          removedGame={removedGame}
+          onOpenGame={(gameId) => setView({ screen: 'my-game', gameId })}
           onAddGame={() => setView({ screen: 'add-my-game' })}
           {...nav}
         />

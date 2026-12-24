@@ -7,7 +7,7 @@ import { ScoreText } from '../components/Score';
 import { Toast, type ToastMessage } from '../components/Toast';
 import { useAddToGroup } from '../components/useAddToGroup';
 import { bestPostIds, myGames, myGroups, myPosts } from '../data/selectors';
-import { useAppState } from '../data/store';
+import { useAppState, useStoreActions } from '../data/store';
 import { HISTORY_DAYS } from '../data/validation';
 import type { GameDefinition } from '../games/types';
 import { addDays, shortDate, timeOfDay } from '../lib/dates';
@@ -17,10 +17,12 @@ interface Props {
   today: string;
   onBack: () => void;
   onPost: () => void;
+  /** After taking the game off My games. */
+  onRemoved: (game: GameDefinition) => void;
 }
 
 /** One of your games: your results as pasted, newest first (docs/design/my-games.md, frames 10 and 12). */
-export function MyGameDetail({ gameId, today, onBack, onPost }: Props) {
+export function MyGameDetail({ gameId, today, onBack, onPost, onRemoved }: Props) {
   const state = useAppState();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
@@ -87,8 +89,40 @@ export function MyGameDetail({ gameId, today, onBack, onPost }: Props) {
         ))}
       </ol>
 
+      <RemoveGame game={game} onRemoved={() => onRemoved(game)} />
+
       <Toast toast={toast} onDone={clearToast} />
     </>
+  );
+}
+
+/** "Remove from My games". It doesn't ask first: nothing is lost, and My games then offers Undo. */
+function RemoveGame({ game, onRemoved }: { game: GameDefinition; onRemoved: () => void }) {
+  const { removeFromMyGames } = useStoreActions();
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function remove() {
+    setError(null);
+    setRemoving(true);
+    const removed = await removeFromMyGames(game.id);
+    setRemoving(false);
+    if (removed.ok) onRemoved();
+    else setError(removed.error);
+  }
+
+  return (
+    <div className="page-end">
+      <button type="button" className="textbtn danger" disabled={removing} onClick={remove}>
+        Remove from My games
+      </button>
+      <p className="hint">Your scores are kept, and groups that play it keep it. You can add it again any time.</p>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 

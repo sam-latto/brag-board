@@ -88,6 +88,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - Your scores show as a grid of days, laid out like the board (frame 1).
   - With no groups, people still start on the Welcome screen, with a "Play on my own for now" link that opens My games (frame 6).
   - After adding a game, the app asks if the result you pasted is from today and offers to post it (frame 8).
+  - You can remove a game from My games, at the bottom of its page, with Undo. Past scores stay, and adding it again brings it back.
   - As drawn: it's last in the menu with "Just you", your best score is marked once a game has 3, and the wording in frames 7, 8 and 11.
 
 ## Waiting on the user
