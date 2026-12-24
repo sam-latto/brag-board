@@ -156,7 +156,7 @@ describe('inviteMessage', () => {
   it('names the group and says what the app is', () => {
     const message = inviteMessage('Lunch Crew');
     expect(message).toContain('Join Lunch Crew on Brag Board!');
-    expect(message).toContain('shared leaderboard for our daily phone games');
+    expect(message).toContain('leaderboard for friends who play daily phone games');
   });
 
   it('can be pasted whole, with its link, to join', () => {

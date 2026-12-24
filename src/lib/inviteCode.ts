@@ -55,8 +55,8 @@ export function inviteLink(code: string, origin: string = window.location.origin
 export function inviteMessage(groupName: string): string {
   return [
     `Join ${groupName} on Brag Board!`,
-    'It’s a shared leaderboard for our daily phone games, like Wordle and Connections. Post your results and see who won each game today.',
-    'No email or password needed, just pick a name.',
+    'Brag Board is a leaderboard for friends who play daily phone games, like Wordle, Krillion and PaintSwirl. Play as usual, post the result each game lets you share, and see how everyone in the group did that day.',
+    'Groups are private, so you need this invite to get in. There’s no email or password: just open the link and pick a name.',
   ].join('\n\n');
 }
 
