@@ -28,7 +28,7 @@ Mockup: `mockups/add-game.html` (14 frames at 375px, Tally in Slate blue, light 
 - The puzzle number gets the pale wash and the word "puzzle". "No puzzle number: use the date" is a checkbox that clears the puzzle pick.
 - A list under the text says "Score 27" and "Puzzle number 1,042" in words, so colour is never the only signal.
 - Tapping a picked number again clears it. The score and the puzzle can't be the same number.
-- Next works once there's a score and either a puzzle number or "use the date".
+- Next moves on once there's a score and either a puzzle number or "use the date". Before that it can still be tapped, and says what's missing (changed 2026-12-23: a greyed-out Next didn't explain that "use the date" still needs a score).
 
 **Step 3, name and rules** (frame 8).
 

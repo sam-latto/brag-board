@@ -54,8 +54,10 @@ describe('AddGames', () => {
         .map((b) => b.textContent),
     ).toEqual(['1042', '27']);
     expect(sample.textContent).toBe(QUORDLE_SAMPLE);
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Tap the number that’s your score');
     fireEvent.click(within(sample).getByRole('button', { name: '27, number 2 of 2' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Tap the puzzle number too');
     fireEvent.click(within(sample).getByRole('button', { name: '1042, number 1 of 2' }));
     expect(within(sample).getByRole('button', { name: '27, the score' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(sample).getByRole('button', { name: '1042, the puzzle number' })).toBeInTheDocument();

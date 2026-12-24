@@ -358,6 +358,17 @@ function TapNumbers({ sample, numbers, scoreIndex, puzzleIndex, useDate, onChang
   const pieces = splitAtNumbers(sample, numbers);
   const puzzleDone = useDate || puzzleIndex !== null;
   const done = scoreIndex !== null && puzzleDone;
+  // Next always answers: with something still to pick, it says what.
+  const [triedNext, setTriedNext] = useState(false);
+  const missing =
+    scoreIndex === null
+      ? 'Tap the number that’s your score, in the result above. If it isn’t one of the boxed numbers, this game can’t be added for now.'
+      : 'Tap the puzzle number too, or tick “use the date”.';
+
+  function next() {
+    setTriedNext(true);
+    if (done) onNext();
+  }
 
   function tap(index: number) {
     if (index === scoreIndex) onChange(null, puzzleIndex, useDate);
@@ -428,7 +439,12 @@ function TapNumbers({ sample, numbers, scoreIndex, puzzleIndex, useDate, onChang
           <input type="checkbox" checked={useDate} onChange={(e) => onChange(scoreIndex, null, e.target.checked)} />
           <span className="name">No puzzle number: use the date</span>
         </label>
-        <button type="button" className="primary" disabled={!done} onClick={onNext}>
+        {triedNext && !done && (
+          <p className="error" role="alert">
+            {missing}
+          </p>
+        )}
+        <button type="button" className="primary" onClick={next}>
           Next
         </button>
       </div>
