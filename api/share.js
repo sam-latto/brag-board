@@ -1,4 +1,4 @@
-// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source 15d9a0651442dcd9). Don't edit.
+// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source 5a73f8ff2448ca62). Don't edit.
 // src/lib/dates.ts
 /** The local calendar day of a date, as YYYY-MM-DD. */
 function localDay(date = /* @__PURE__ */ new Date()) {

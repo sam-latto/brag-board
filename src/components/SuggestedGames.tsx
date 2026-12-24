@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { myGroups } from '../data/selectors';
-import { useAppState, useStoreActions } from '../data/store';
 import { useSuggestions, type SuggestedGame } from '../data/suggestions';
 import type { GameDefinition } from '../games/types';
-import { AddToGroupsSheet } from './AddToGroupsSheet';
 import { Toast, type ToastMessage } from './Toast';
+import { useAddToGroup } from './useAddToGroup';
 
 const SHOWN_AT_FIRST = 2;
 const SHOWN_WITH_MORE = 5;
@@ -16,19 +14,12 @@ interface Props {
 
 /** The profile's "Suggested for you" section (docs/design/profile-v2.md). */
 export function SuggestedGames({ focusGameId }: Props) {
-  const state = useAppState();
-  const { addGroupGames } = useStoreActions();
   const { loaded, error, suggestions, hidden, hide, unhide, reload } = useSuggestions();
   const [showMore, setShowMore] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
-  const [addingTo, setAddingTo] = useState<GameDefinition | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
-  const [addError, setAddError] = useState<string | null>(null);
-  const groups = myGroups(state);
-  const onlyGroup = groups.length === 1 ? groups[0] : undefined;
-  // Where "Add to …" adds: your one group, a choice of groups, or nowhere when you're in none.
-  const addTo = onlyGroup?.name ?? (groups.length > 0 ? 'a group' : null);
+  const { addTo, add, error: addError, sheet } = useAddToGroup((message) => setToast({ message }));
 
   // The board's card links to one game: scroll to it once.
   const focusIndex = suggestions.findIndex((s) => s.game.id === focusGameId);
@@ -41,17 +32,6 @@ export function SuggestedGames({ focusGameId }: Props) {
 
   async function notInterested(game: GameDefinition) {
     if (await hide(game.id)) setToast({ message: `${game.name} hidden`, undo: () => void unhide(game.id) });
-  }
-
-  async function add(game: GameDefinition) {
-    if (!onlyGroup) {
-      setAddingTo(game);
-      return;
-    }
-    setAddError(null);
-    const saved = await addGroupGames(onlyGroup.id, [game.id]);
-    if (saved.ok) setToast({ message: `Added ${game.name} to ${onlyGroup.name}` });
-    else setAddError(saved.error);
   }
 
   // A focused game further down opens the longer list, so it's on the page.
@@ -130,13 +110,7 @@ export function SuggestedGames({ focusGameId }: Props) {
         </div>
       )}
 
-      {addingTo && (
-        <AddToGroupsSheet
-          game={addingTo}
-          onClose={() => setAddingTo(null)}
-          onAdded={(message) => setToast({ message })}
-        />
-      )}
+      {sheet}
       <Toast toast={toast} onDone={clearToast} />
     </section>
   );

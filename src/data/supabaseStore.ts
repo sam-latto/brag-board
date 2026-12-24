@@ -58,6 +58,8 @@ interface GameRow {
 const FAILED_TO_SAVE = 'Couldn’t save. Check your connection and try again.';
 const LOAD_FAILED = 'Couldn’t load your groups. Check your connection and try again.';
 const UNIQUE_VIOLATION = '23505';
+/** A missing table, as Postgres and as Supabase's API report it. */
+const NO_SUCH_TABLE = ['42P01', 'PGRST205'];
 
 /**
  * Passes on the server's own messages meant for people (lockout, posting day,
@@ -93,7 +95,7 @@ function resultFor(row: PostRow, state: Pick<AppState, 'customGames'>): ParsedRe
 async function load(userId: string): Promise<AppState> {
   if (!supabase) throw new Error('Supabase is not configured');
   const since = addDays(localDay(), -HISTORY_DAYS);
-  const [profiles, groups, games, posts] = await Promise.all([
+  const [profiles, groups, games, posts, mine] = await Promise.all([
     supabase.from('profiles').select('id, display_name'),
     supabase
       .from('groups')
@@ -106,8 +108,11 @@ async function load(userId: string): Promise<AppState> {
       .from('posts')
       .select('id, member_id, game_id, puzzle_id, day, value, failed, text, screenshot_path, posted_at')
       .gte('day', since),
+    supabase.from('my_games').select('game_id'),
   ]);
-  const error = profiles.error ?? groups.error ?? games.error ?? posts.error;
+  // Until the My games migration is applied, the rest still works; My games shows what you've posted lately.
+  const noMyGamesYet = NO_SUCH_TABLE.includes(mine.error?.code ?? '');
+  const error = profiles.error ?? groups.error ?? games.error ?? posts.error ?? (noMyGamesYet ? null : mine.error);
   if (error) throw error;
 
   // Oldest first, so the library lists games in the order they were added.
@@ -143,6 +148,7 @@ async function load(userId: string): Promise<AppState> {
       joinedAt: Object.fromEntries(g.group_members.map((m) => [m.member_id, m.joined_at])),
     })),
     customGames,
+    myGameIds: ((mine.data as { game_id: string }[] | null) ?? []).map((r) => r.game_id),
     posts: postRows.map((row): Post => ({
       id: row.id,
       memberId: row.member_id,
@@ -314,6 +320,32 @@ export function useSupabaseStore(userId: string): Store {
         if (!check.ok) return check;
         const { data, error } = await db.rpc('add_custom_game', {
           target_group: groupId,
+          game_name: check.rule.name,
+          game_direction: check.rule.direction,
+          match: check.rule.matchText,
+          score_index: check.rule.scoreIndex,
+          puzzle_index: check.rule.puzzleIndex,
+        });
+        if (error?.code === UNIQUE_VIOLATION) return { ok: false, error: NAME_TAKEN };
+        if (error || typeof data !== 'string') return { ok: false, error: friendlyError(error) };
+        await reload();
+        return { ok: true, gameId: data };
+      },
+
+      async addToMyGames(gameId) {
+        const { error } = await db
+          .from('my_games')
+          .upsert({ member_id: userId, game_id: gameId }, { ignoreDuplicates: true });
+        if (error) return { ok: false, error: friendlyError(error) };
+        await reload();
+        return { ok: true };
+      },
+
+      async addMyCustomGame(rule) {
+        if (!state) return { ok: false, error: FAILED_TO_SAVE };
+        const check = checkNewGame(state, userId, null, rule);
+        if (!check.ok) return check;
+        const { data, error } = await db.rpc('add_my_custom_game', {
           game_name: check.rule.name,
           game_direction: check.rule.direction,
           match: check.rule.matchText,

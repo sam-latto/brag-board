@@ -53,6 +53,7 @@ describe('hostile game links never render', () => {
           onOpenProfile={noop}
           onOpenGroupSettings={noop}
           onCreateOrJoin={noop}
+          onOpenMyGames={() => {}}
           onPost={noop}
         />
       </StoreProvider>,

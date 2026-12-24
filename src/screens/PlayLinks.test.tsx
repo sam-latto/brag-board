@@ -53,6 +53,7 @@ function renderGrid(
         onOpenProfile={noop}
         onOpenGroupSettings={noop}
         onCreateOrJoin={noop}
+        onOpenMyGames={() => {}}
         onPost={opts.onPost ?? noop}
       />
     </StoreProvider>,

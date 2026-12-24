@@ -5,14 +5,17 @@ import { plural } from '../lib/plural';
 
 interface Props {
   groups: Group[];
-  current: Group;
+  /** The group showing, or null on My games. */
+  current: Group | null;
   onSelect: (groupId: string) => void;
+  onSelectMyGames: () => void;
   onCreateOrJoin: () => void;
 }
 
-/** The group name, which opens a menu that only switches groups (or makes or joins one). */
-export function GroupSwitcher({ groups, current, onSelect, onCreateOrJoin }: Props) {
+/** The group's name (or My games), which opens a menu that only switches between them, or makes or joins a group. */
+export function GroupSwitcher({ groups, current, onSelect, onSelectMyGames, onCreateOrJoin }: Props) {
   const details = useRef<HTMLDetailsElement>(null);
+  const name = current?.name ?? 'My games';
 
   function close() {
     if (details.current) details.current.open = false;
@@ -20,12 +23,12 @@ export function GroupSwitcher({ groups, current, onSelect, onCreateOrJoin }: Pro
 
   return (
     <details className="switcher" ref={details}>
-      <summary aria-label={`Switch group. Showing ${current.name}`}>
-        {current.name} <Chevron dir="down" size={18} />
+      <summary aria-label={`Switch group. Showing ${name}`}>
+        {name} <Chevron dir="down" size={18} />
       </summary>
       <ul className="menu">
         {groups.map((group) => {
-          const isCurrent = group.id === current.id;
+          const isCurrent = group.id === current?.id;
           return (
             <li key={group.id}>
               <button
@@ -44,6 +47,19 @@ export function GroupSwitcher({ groups, current, onSelect, onCreateOrJoin }: Pro
             </li>
           );
         })}
+        <li className={groups.length > 0 ? 'own' : undefined}>
+          <button
+            type="button"
+            aria-current={current === null}
+            onClick={() => {
+              close();
+              if (current) onSelectMyGames();
+            }}
+          >
+            My games
+            <span className="sub">{current ? 'Just you' : '✓ Showing now'}</span>
+          </button>
+        </li>
         <li>
           <button
             type="button"

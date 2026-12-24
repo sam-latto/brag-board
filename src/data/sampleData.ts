@@ -129,6 +129,29 @@ function samplePosts(day: string, offset: number): SamplePost[] {
   ];
 }
 
+/** Maya's scores on the days before, so My games has something to show. */
+function earlierPosts(day: string, offset: number): SamplePost[] {
+  const w = wordleNumber(day);
+  const scores: Record<number, SamplePost[]> = {
+    [-2]: [
+      ['maya', 75, share.wordle(w, 3)],
+      ['maya', 80, share.mini(day, '0:52')],
+      ['maya', 95, share.farflung(74 + offset, 290)],
+    ],
+    [-3]: [
+      ['maya', 75, share.wordle(w, 'X')],
+      ['maya', 80, share.mini(day, '0:29')],
+      ['maya', 100, share.contexto(day, 'gave up')],
+    ],
+    [-4]: [
+      ['maya', 75, share.wordle(w, 5)],
+      ['maya', 95, share.farflung(74 + offset, 412)],
+      ['maya', 100, share.contexto(day, 58)],
+    ],
+  };
+  return scores[offset] ?? [];
+}
+
 // A plain placeholder image, so the screenshot viewer has something to show.
 const PLACEHOLDER_SCREENSHOT =
   'data:image/svg+xml;charset=utf-8,' +
@@ -139,9 +162,11 @@ const PLACEHOLDER_SCREENSHOT =
 
 function buildPosts(today: string): Post[] {
   const posts: Post[] = [];
-  for (const offset of [0, -1]) {
+  for (const offset of [0, -1, -2, -3, -4]) {
     const day = addDays(today, offset);
-    for (const [memberId, minutes, text, hasScreenshot] of samplePosts(day, offset)) {
+    for (const [memberId, minutes, text, hasScreenshot] of offset >= -1
+      ? samplePosts(day, offset)
+      : earlierPosts(day, offset)) {
       const outcome = parseShare(text, undefined, fromDay(day));
       if (!outcome.ok) throw new Error(`Sample result did not parse: ${text}`);
       const postedAt = fromDay(day);
@@ -161,5 +186,12 @@ function buildPosts(today: string): Post[] {
 }
 
 export function sampleState(today: string = localDay()): AppState {
-  return { currentMemberId: SAMPLE_MEMBER_ID, members, groups, customGames: [], posts: buildPosts(today) };
+  return {
+    currentMemberId: SAMPLE_MEMBER_ID,
+    members,
+    groups,
+    customGames: [],
+    myGameIds: [],
+    posts: buildPosts(today),
+  };
 }

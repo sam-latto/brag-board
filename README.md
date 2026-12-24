@@ -4,7 +4,7 @@ A shared leaderboard for a friend group's daily phone games. You post your resul
 
 It's a phone-first web app that you save to your home screen. Signing up is just picking a name: no email or password. Groups are private, and you join one with an invite link or code.
 
-**Games it reads out of the box:** Wordle, Contexto, Connections, Strands, NYT Mini, Jinxed, Karman, Krillion, Closest2thePin, PaintSwirl and Farflung. You can add any other game by pasting a sample result and tapping the number that's the score.
+**Games it reads out of the box:** Wordle, Contexto, Connections, Strands, NYT Mini, Jinxed, Karman, Krillion, Closest2thePin, PaintSwirl and Farflung. You can add any other game by pasting a sample result and tapping the number that's the score, for a group or just for yourself on your **My games** page.
 
 ## Try it on your computer
 

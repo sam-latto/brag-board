@@ -10,6 +10,8 @@ type Checked<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 export const NOT_A_MEMBER = 'Only people in the group can add its games.';
 export const NAME_TAKEN = 'There’s already a game called that. Pick it from the list, or use another name.';
+/** For My games, which has no list to pick from. */
+export const MY_GAME_NAME_TAKEN = 'There’s already a game called that. Use another name.';
 const TOO_MANY = `A group can have up to ${MAX_GROUP_GAMES} games.`;
 
 const MAX_INDEX = MAX_TOKENS - 1;

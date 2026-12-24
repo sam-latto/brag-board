@@ -66,6 +66,10 @@ export interface StoreActions {
    * groupId is null (while creating a group, which doesn't exist yet).
    */
   addCustomGame(rule: NewCustomGame, groupId: string | null): Promise<Saved<{ gameId: string }>>;
+  /** Puts a game from the shared library on your My games page. */
+  addToMyGames(gameId: string): Promise<SaveResult>;
+  /** Adds a new paste-and-tap game to the shared library and to your My games page, but to no group. */
+  addMyCustomGame(rule: NewCustomGame): Promise<Saved<{ gameId: string }>>;
   /** Your posting key's details, or null if you haven't made one. */
   getPostingKey(): Promise<Saved<{ postingKey: PostingKeyInfo | null }>>;
   /** Saves a new posting key (made on the phone), replacing the old one. */

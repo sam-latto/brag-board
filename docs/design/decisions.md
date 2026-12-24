@@ -84,6 +84,11 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-23: Strands is a built-in game, and fewest hints wins.** The app counts the bulbs in the shared result. It can't be failed.
 - **2026-12-23: Jinxed (its Daily Brew) is a built-in game, and the highest score wins.** Its puzzle changes at midnight US Eastern, so a score goes on the day it's posted, like Krillion.
 - **2026-12-23: Karman (KÁRMÁN's daily flight) is a built-in game, and the highest climb wins.** The board shows miles or km as shared, but ranks everyone in km so the two compare fairly. (A flight that used a clue and was shared in miles can be about 1 km off, because the miles are rounded.) Unlimited flights aren't accepted.
+- **2026-12-23: Everyone gets a "My games" page, for games played with or without a group.** Reference: `my-games.md`, `mockups/my-games.html`. It's a personal page in the group menu, not a real group: no invite, people or places. This changes the 2026-12-21 rule that games are added only in Group settings: My games has its own "+ Add a game". The profile still has no "My games" section and no way to add a game.
+  - Your scores show as a grid of days, laid out like the board (frame 1).
+  - With no groups, people still start on the Welcome screen, with a "Play on my own for now" link that opens My games (frame 6).
+  - After adding a game, the app asks if the result you pasted is from today and offers to post it (frame 8).
+  - As drawn: it's last in the menu with "Just you", your best score is marked once a game has 3, and the wording in frames 7, 8 and 11.
 
 ## Waiting on the user
 

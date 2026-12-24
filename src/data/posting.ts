@@ -1,3 +1,4 @@
+import { parseShare } from '../games/parseShare';
 import type { GameDefinition, ParsedResult } from '../games/types';
 import { addDays, relativeDayName, shortDate } from '../lib/dates';
 import type { AppState } from './types';
@@ -38,4 +39,23 @@ export function checkNewPost(
     return { ok: false, error: `You already posted ${game.name} for ${relativeDayName(day, today).toLowerCase()}.` };
   }
   return { ok: true, day };
+}
+
+/** A result that can be posted with one tap. */
+export interface PostOffer {
+  game: GameDefinition;
+  text: string;
+  result: ParsedResult;
+  /** "today" or "yesterday". */
+  dayName: string;
+}
+
+/** The result pasted to add a game, if it could also be posted now. */
+export function offerToPost(state: AppState, game: GameDefinition, sample: string, today: string): PostOffer | null {
+  const outcome = parseShare(sample, [game]);
+  if (!outcome.ok) return null;
+  const check = checkNewPost(state, state.currentMemberId, game, outcome.result, today);
+  if (!check.ok) return null;
+  const dayName = relativeDayName(check.day, today).toLowerCase();
+  return { game, text: outcome.text, result: outcome.result, dayName };
 }

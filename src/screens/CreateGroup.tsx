@@ -52,7 +52,13 @@ export function CreateGroup({ onCreated, onCancel }: Props) {
   }
 
   if (games.settingUp) {
-    return <NewGameFlow {...games.newGameProps} groupName={name.trim() || null} inGroup={games.picked} />;
+    return (
+      <NewGameFlow
+        {...games.newGameProps}
+        destination={{ kind: 'group', name: name.trim() || null }}
+        alreadyThere={games.picked}
+      />
+    );
   }
 
   if (step === 'name') {

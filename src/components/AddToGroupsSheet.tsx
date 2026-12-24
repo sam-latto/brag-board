@@ -8,13 +8,15 @@ import { CloseIcon } from './Icons';
 
 interface Props {
   game: GameDefinition;
+  /** A line under the title. */
+  note?: string;
   onClose: () => void;
   /** After adding, with a line for the toast, e.g. "Added Strands to 2 groups". */
   onAdded: (message: string) => void;
 }
 
 /** Tick one or more of your groups to add a game to (docs/design/profile-v2.md, frame 3). */
-export function AddToGroupsSheet({ game, onClose, onAdded }: Props) {
+export function AddToGroupsSheet({ game, note, onClose, onAdded }: Props) {
   const state = useAppState();
   const { addGroupGames } = useStoreActions();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -61,6 +63,7 @@ export function AddToGroupsSheet({ game, onClose, onAdded }: Props) {
           <CloseIcon />
         </button>
       </div>
+      {note && <p className="sheet-lede">{note}</p>}
       <ul className="pick-list add-to-list">
         {groups.map((group) => {
           const plays = group.gameIds.includes(game.id);

@@ -30,6 +30,12 @@ export function shortDate(day: string): string {
   return fromDay(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
+/** "Tue 22". */
+export function weekdayAndDate(day: string): string {
+  const date = fromDay(day);
+  return `${date.toLocaleDateString(undefined, { weekday: 'short' })} ${date.getDate()}`;
+}
+
 /** "7:42 AM". */
 export function timeOfDay(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });

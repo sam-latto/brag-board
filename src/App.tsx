@@ -1,24 +1,29 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import type { BoardNav } from './components/BoardHeader';
 import { PostScoreSheet } from './components/PostScoreSheet';
-import { myGroups, postableGames } from './data/selectors';
+import { myGames, myGroups, postableGames } from './data/selectors';
 import { useAppState } from './data/store';
 import { readCopiedResult } from './lib/copiedResult';
 import { localDay } from './lib/dates';
 import { isIos } from './lib/installContext';
 import { savedPostingKey, SHORTCUT_URL } from './lib/postingKey';
 import { AddGames } from './screens/AddGames';
+import { AddMyGame } from './screens/AddMyGame';
 import { CreateGroup } from './screens/CreateGroup';
 import { DisplayName } from './screens/DisplayName';
 import { GameDetail } from './screens/GameDetail';
 import { GroupGrid } from './screens/GroupGrid';
 import { GroupSettings } from './screens/GroupSettings';
 import { JoinGroup } from './screens/JoinGroup';
+import { MyGameDetail } from './screens/MyGameDetail';
+import { MyGames } from './screens/MyGames';
 import { Profile } from './screens/Profile';
 import { ShareMenuSetup } from './screens/ShareMenuSetup';
 import { Welcome } from './screens/Welcome';
 
 type View =
-  | { screen: 'grid' }
+  /** The group's board, or My games. After adding a game to My games: the result pasted to add it. */
+  | { screen: 'grid'; pastedSample?: string }
   | { screen: 'game'; gameId: string }
   | { screen: 'choose' }
   | { screen: 'create' }
@@ -27,7 +32,8 @@ type View =
   | { screen: 'profile'; focusGameId?: string }
   | { screen: 'edit-name' }
   | { screen: 'share-menu' }
-  | { screen: 'add-games'; groupId: string };
+  | { screen: 'add-games'; groupId: string }
+  | { screen: 'add-my-game' };
 
 interface Props {
   /** A result shared into the app from another app, to pre-fill the post sheet. */
@@ -50,6 +56,10 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
   const me = state.members.find((m) => m.id === state.currentMemberId);
 
   const [groupId, setGroupId] = useState(groups[0]?.id);
+  // My games instead of a group's board. The app opens on a group's board, if there is one. With no
+  // group it opens on Welcome, unless a result was shared in: that needs a page to post from.
+  const [onMyGames, setOnMyGames] = useState(initialShare !== null && groups.length === 0);
+  const [newGameId, setNewGameId] = useState<string>();
   const [day, setDay] = useState(today);
   const [view, setView] = useState<View>(initialJoin ? { screen: 'join', code: initialJoin } : { screen: 'grid' });
   // The post sheet, when open: a shared result, or a copied one still being read.
@@ -59,6 +69,11 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
   const toGrid = () => setView({ screen: 'grid' });
   const openGroup = (id: string) => {
     setGroupId(id);
+    setOnMyGames(false);
+    toGrid();
+  };
+  const openMyGames = () => {
+    setOnMyGames(true);
     toGrid();
   };
 
@@ -93,8 +108,8 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
   // No profile yet (saving the name at sign-up failed): ask again before anything else.
   if (!me) return <DisplayName />;
 
-  // With no groups there's no grid: Create or join takes its place.
-  const screen = !group && view.screen === 'grid' ? 'choose' : view.screen;
+  // With no groups there's no board: Create or join takes its place, until they choose My games.
+  const screen = !group && !onMyGames && view.screen === 'grid' ? 'choose' : view.screen;
 
   switch (screen) {
     case 'create':
@@ -132,7 +147,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
     case 'profile':
       return (
         <Profile
-          backLabel={group?.name ?? 'Back'}
+          backLabel={onMyGames ? 'My games' : (group?.name ?? 'Back')}
           onBack={toGrid}
           onEditName={() => setView({ screen: 'edit-name' })}
           onOpenGroupSettings={(id) => setView({ screen: 'group-settings', groupId: id })}
@@ -153,6 +168,16 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
         />
       );
     }
+    case 'add-my-game':
+      return (
+        <AddMyGame
+          onCancel={openMyGames}
+          onAdded={(gameId, pastedSample) => {
+            setNewGameId(gameId);
+            setView({ screen: 'grid', pastedSample });
+          }}
+        />
+      );
     case 'share-menu':
       return <ShareMenuSetup onBack={() => setView({ screen: 'profile' })} />;
     case 'edit-name':
@@ -170,24 +195,46 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           isFirstGroup={!group}
           onCreate={() => setView({ screen: 'create' })}
           onJoin={() => setView({ screen: 'join' })}
-          onBack={group ? toGrid : undefined}
+          onBack={group || onMyGames ? toGrid : undefined}
+          onPlayAlone={group || onMyGames ? undefined : openMyGames}
         />
       );
   }
 
-  // Only reached with a group: without one, 'grid' became 'choose' above.
-  if (!group) return null;
+  const openGame = (gameId: string) => setView({ screen: 'game', gameId });
+  const nav: BoardNav = {
+    onGroupChange: openGroup,
+    onOpenMyGames: openMyGames,
+    onOpenProfile: (focusGameId) => setView({ screen: 'profile', focusGameId }),
+    onCreateOrJoin: () => setView({ screen: 'choose' }),
+    onPost: startPost,
+  };
 
-  return (
-    <main className="app">
-      {view.screen === 'game' ? (
+  let board: ReactNode = null;
+  if (onMyGames) {
+    board =
+      view.screen === 'game' && myGames(state).some((g) => g.id === view.gameId) ? (
+        <MyGameDetail gameId={view.gameId} today={today} onBack={toGrid} onPost={startPost} />
+      ) : (
+        <MyGames
+          today={today}
+          newGameId={newGameId}
+          pastedSample={view.screen === 'grid' ? view.pastedSample : undefined}
+          onOpenGame={openGame}
+          onAddGame={() => setView({ screen: 'add-my-game' })}
+          {...nav}
+        />
+      );
+  } else if (group) {
+    board =
+      view.screen === 'game' ? (
         <GameDetail
           group={group}
           gameId={view.gameId}
           day={day}
           today={today}
           onDayChange={setDay}
-          onGameChange={(gameId) => setView({ screen: 'game', gameId })}
+          onGameChange={openGame}
           onBack={toGrid}
         />
       ) : (
@@ -196,14 +243,16 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           day={day}
           today={today}
           onDayChange={setDay}
-          onGroupChange={openGroup}
-          onOpenGame={(gameId) => setView({ screen: 'game', gameId })}
-          onOpenProfile={(focusGameId) => setView({ screen: 'profile', focusGameId })}
+          onOpenGame={openGame}
           onOpenGroupSettings={() => setView({ screen: 'group-settings', groupId: group.id })}
-          onCreateOrJoin={() => setView({ screen: 'choose' })}
-          onPost={startPost}
+          {...nav}
         />
-      )}
+      );
+  }
+
+  return (
+    <main className="app">
+      {board}
       {post && (
         <PostScoreSheet
           initialText={post.text}

@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - My games (proposed)</title>
+<style>
+  /* A personal page, "My games". See docs/design/my-games.md. Status: Proposed.
+     Tally in Slate blue, same tokens as src/styles.css. No web font is loaded: it shows Archivo
+     if installed, otherwise the system font. The real app ships Archivo. */
+  .light {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f3f6; --line: #d5dae1;
+    --text: #1a2230; --muted: #5a6472; --accent: #34495e; --on-accent: #ffffff;
+    --wash: #d7e3f0; --on-wash: #1f3147; --wash-line: #34495e;
+    --mine: #f0f4f8; --mine-line: #34495e; --fail: #c0141b;
+    color-scheme: light;
+  }
+  .dark {
+    --bg: #15181c; --surface: #1c2026; --surface-2: #252a31; --line: #383e47;
+    --text: #e8edf2; --muted: #a6afbb; --accent: #b8c8da; --on-accent: #141b24;
+    --wash: #33475e; --on-wash: #e2ebf5; --wash-line: #33475e;
+    --mine: #1b2028; --mine-line: #b8c8da; --fail: #ff7b72;
+    color-scheme: dark;
+  }
+
+  /* Presentation page (not part of the design) */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: #5d6169; font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .intro { max-width: 1640px; margin: 0 auto 20px; color: #fff; }
+  .intro h1 { margin: 0 0 4px; font-size: 22px; }
+  .intro p { margin: 0 0 6px; max-width: 860px; font-size: 14px; line-height: 1.5; color: #e7e9ed; }
+  .frames { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { color: #fff; font-size: 13px; margin: 0 0 8px; max-width: 375px; min-height: 90px; line-height: 1.4; }
+  figcaption b { font-size: 15px; display: block; }
+  .status { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #e7e9ed; color: #1a2230; font-size: 12px; font-weight: 700; }
+  .symbols { position: absolute; width: 0; height: 0; }
+
+  .app { width: 375px; height: 812px; overflow: hidden auto; position: relative; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.35; border-radius: 28px; scrollbar-width: none; }
+  .app > * { flex-shrink: 0; }
+  .app a { color: inherit; text-decoration: none; }
+  .app svg { display: block; flex: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Header, as on the board */
+  .top { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; }
+  .brand { margin-right: auto; font-size: 17px; font-weight: 800; font-stretch: 75%; }
+  .postbtn { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 44px; padding: 0 14px; border-radius: 6px; background: var(--wash); border: 2px solid var(--wash-line); color: var(--on-wash) !important; font-size: 18px; font-weight: 800; font-stretch: 75%; }
+  .metile { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-weight: 800; font-size: 17px; }
+  .switcher { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 4px 16px 0; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.01em; }
+  .switcher.open svg { transform: rotate(180deg); }
+  .meta { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin: 0 16px; }
+  .meta .count { font-weight: 500; color: var(--muted); }
+  .metabtn { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; font-weight: 700; color: var(--accent) !important; }
+  .menu { position: absolute; z-index: 30; top: 112px; left: 16px; right: 16px; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 0 0 8px 8px; box-shadow: 0 10px 24px rgba(20, 27, 36, .18); }
+  .menu a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 12px; border-radius: 6px; font-size: 16px; font-weight: 700; }
+  .menu a[aria-current] { background: var(--surface-2); }
+  .menu .sub { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .menu .own { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+  .menu .new { border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; color: var(--accent); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+  /* Option A: the board's grid, with days instead of people */
+  .grid-wrap { margin-top: 8px; border-top: 2px solid var(--accent); overflow-x: auto; scrollbar-width: none; }
+  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  th, td { padding: 0; }
+  thead th { min-width: 64px; padding: 10px 4px 8px; font-size: 15px; font-weight: 700; font-stretch: 75%; text-align: center; white-space: nowrap; border-bottom: 2px solid var(--accent); }
+  thead th.now { min-width: 80px; background: var(--accent); color: var(--on-accent); }
+  thead th.corner { position: sticky; left: 0; z-index: 2; padding-left: 16px; background: var(--bg); text-align: left; color: var(--muted); font-weight: 600; font-stretch: 100%; }
+  tbody th { position: sticky; left: 0; z-index: 1; min-width: 122px; background: var(--bg); text-align: left; border-bottom: 1px solid var(--line); }
+  .gcell { display: flex; flex-direction: column; justify-content: center; min-height: 66px; padding: 8px 6px 8px 16px; }
+  .g { font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .rule { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  tbody td { height: 66px; text-align: center; border-bottom: 1px solid var(--line); }
+  tbody td.now { background: var(--mine); }
+  .c { position: relative; isolation: isolate; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; }
+  .sc { font-size: 24px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .sc small { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .sc.word { font-size: 16px; }
+  .bad { color: var(--fail); }
+  .tag { font-size: 13px; font-weight: 700; }
+  .best .c::before, .bestmark::before { content: ""; position: absolute; inset: 0 -2px; z-index: -1; background: var(--wash); transform: skewX(-8deg); border-radius: 2px; }
+  .best .c, .best .c small, .bestmark { color: var(--on-wash); }
+  .dash { font-size: 17px; color: var(--muted); }
+  .add { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; padding: 0 12px; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-weight: 800; }
+  .note { margin: 0; padding: 12px 16px 16px; font-size: 13px; color: var(--muted); }
+  .note b { color: var(--text); }
+
+  /* Option B: a list with recent scores written under each game. Option C: small bars */
+  .glist { list-style: none; margin: 8px 0 0; padding: 0; border-top: 2px solid var(--accent); }
+  .glist li { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .grow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+  .grow > a:first-child { display: flex; flex-direction: column; justify-content: center; min-height: 44px; min-width: 104px; }
+  .today { min-width: 72px; text-align: right; }
+  .today .lbl { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .recent { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 6px 0 0; }
+  .recent div { display: flex; flex-direction: column; }
+  .recent dt { font-size: 12px; color: var(--muted); }
+  .recent dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 44px; border-bottom: 1px solid var(--muted); }
+  .bars i { width: 7px; height: var(--h); background: var(--accent); }
+  .bars i.no { height: 0; }
+  .bars i.f { height: 9px; background: none; border: 2px solid var(--fail); border-bottom: 0; }
+
+  /* Screens */
+  .stop { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px 0 8px; }
+  .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; font-size: 16px; font-weight: 700; }
+  .steplabel { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .title { margin: 4px 16px 0; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.01em; }
+  .lede { margin: 10px 16px 0; font-size: 16px; line-height: 1.45; color: var(--muted); }
+  .body { padding: 0 16px 24px; }
+  .h2 { margin: 24px 0 8px; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .p { margin: 0; font-size: 15px; line-height: 1.45; }
+  .hint { margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .field { display: flex; justify-content: space-between; margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .input { display: flex; align-items: center; min-height: 52px; padding: 0 14px; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); font-size: 17px; }
+  .textlink { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--accent) !important; text-decoration: underline !important; text-decoration-thickness: 2px !important; text-underline-offset: 3px; }
+  .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 2px solid var(--accent); border-radius: 6px; font-weight: 700; white-space: nowrap; }
+  .bigbtn { display: flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 16px; border-radius: 8px; background: var(--wash); border: 2px solid var(--wash-line); color: var(--on-wash) !important; font-size: 22px; font-weight: 800; font-stretch: 75%; }
+  .choices { display: grid; gap: 12px; }
+  .choice { display: block; padding: 14px 16px; border: 2px solid var(--accent); border-radius: 8px; background: var(--surface); }
+  .choice b { display: block; font-size: 24px; font-weight: 800; font-stretch: 75%; line-height: 1.1; }
+  .choice span { display: block; margin-top: 4px; color: var(--muted); line-height: 1.4; }
+  .notice { margin-top: 14px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); font-size: 14px; line-height: 1.45; }
+  .notice b { display: block; font-size: 15px; }
+  .center { text-align: center; }
+
+  /* Ticks and radios */
+  .picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .pick { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  .pick.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .pick .nm { flex: 1; font-weight: 700; }
+  .pick small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .box { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border: 2px solid var(--muted); border-radius: 4px; }
+  .pick.on .box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .box.round { border-radius: 50%; }
+  .pick.on .box.round { background: none; }
+  .pick.on .box.round::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  .preview { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 6px; background: var(--surface-2); }
+  .preview b { display: block; font-size: 17px; }
+  .preview small { font-size: 13px; color: var(--muted); }
+  .preview .sc { font-size: 30px; }
+
+  /* One game's page */
+  .sub { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 16px 0; font-weight: 500; color: var(--muted); }
+  .menu .sub { margin: 0; }
+  .sub b { color: var(--text); font-size: 20px; font-weight: 800; font-stretch: 75%; }
+  .grouprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; margin: 12px 16px 0; border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); }
+  .cards { list-style: none; margin: 12px 0 0; padding: 0 12px 24px; display: grid; gap: 10px; }
+  .card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .cardrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+  .when { font-size: 16px; font-weight: 700; }
+  .when small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .right { display: flex; align-items: center; gap: 12px; }
+  .bestmark { position: relative; isolation: isolate; padding: 4px 8px; font-size: 18px; font-weight: 800; font-stretch: 75%; }
+  .card .sc { font-size: 32px; }
+  .share { margin: 10px 0 0; padding: 10px 12px; border-radius: 4px; background: var(--surface-2); font: inherit; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* Sheet and toast */
+  .scrim { position: absolute; inset: 0; z-index: 10; background: rgba(10, 14, 20, .6); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; padding: 10px 16px 20px; border-radius: 14px 14px 0 0; background: var(--surface); }
+  .sheethead { display: flex; align-items: center; justify-content: space-between; }
+  .sheet h2 { margin: 0; font-size: 30px; font-weight: 800; font-stretch: 75%; line-height: 1.1; }
+  .x { width: 44px; height: 44px; margin-right: -10px; display: grid; place-items: center; }
+  .sheet .p { margin: 4px 0 12px; }
+  .toast { position: sticky; bottom: 16px; margin: auto 16px 16px; min-height: 48px; padding: 0 14px; display: flex; align-items: center; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true">
+  <symbol id="down" viewBox="0 0 18 18"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></symbol>
+  <symbol id="left" viewBox="0 0 18 18"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></symbol>
+  <symbol id="close" viewBox="0 0 18 18"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2.5"/></symbol>
+  <symbol id="tick" viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol>
+</svg>
+
+<div class="intro">
+  <h1>My games: a page that's just yours</h1>
+  <p>Status: <b>Proposed</b>. Frames 1 to 3 are three ways to show your scores over time, with the same scores in each. Frame 4 is the group menu. Frames 5 and 6 are two starts for someone in no group. Frames 7 to 9 add a new game without a group. Frames 10 to 12 are one game's page, and adding that game to a group.</p>
+  <p>People, groups, scores and the game "Tile Trail" are made up. Today is Wed, Dec 23, except in frames 7 to 9, which happen on Sun, Dec 20.</p>
+</div>
+
+<div class="frames">
+
+<!-- 1 -->
+<figure>
+<figcaption><b>1. My games, option A: a day grid <span class="status">Recommended</span></b>The board's own grid, with days instead of people and no places. Swipe sideways for earlier days (8 of 14 drawn). Your best score in that time gets the wash and the word "best".</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#">+ Post</a><a class="metile" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f4" aria-label="Switch group. Showing My games">My games <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">6 games</span><a class="metabtn" href="#f7">+ Add a game</a></div>
+  <div class="grid-wrap" tabindex="0" aria-label="Your scores, scroll sideways for earlier days">
+    <table>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="now" scope="col">Today</th><th scope="col">Tue 22</th><th scope="col">Mon 21</th><th scope="col">Sun 20</th><th scope="col">Sat 19</th><th scope="col">Fri 18</th><th scope="col">Thu 17</th><th scope="col">Wed 16</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a class="gcell" href="#f12"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></a></th>
+          <td class="now"><span class="c"><span class="sc">4<small>/6</small></span></span></td>
+          <td class="best"><span class="c"><span class="sc">3<small>/6</small></span><span class="tag">best</span></span></td>
+          <td><span class="c"><span class="sc">5<small>/6</small></span></span></td>
+          <td><span class="c"><span class="sc bad">X<small>/6</small></span><span class="tag bad">fail</span></span></td>
+          <td><span class="c"><span class="sc">4<small>/6</small></span></span></td>
+          <td><span class="c"><span class="sc">4<small>/6</small></span></span></td>
+          <td><span class="c"><span class="sc">5<small>/6</small></span></span></td>
+          <td><span class="c"><span class="sc">4<small>/6</small></span></span></td></tr>
+        <tr><th scope="row"><a class="gcell" href="#"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></a></th>
+          <td class="now"><a class="add" href="#">Play</a></td>
+          <td><span class="c"><span class="sc">0:52</span></span></td>
+          <td><span class="c"><span class="sc">1:14</span></span></td>
+          <td class="best"><span class="c"><span class="sc">0:41</span><span class="tag">best</span></span></td>
+          <td><span class="dash" aria-label="didn't play">—</span></td>
+          <td><span class="c"><span class="sc">1:05</span></span></td>
+          <td><span class="c"><span class="sc">0:58</span></span></td>
+          <td><span class="c"><span class="sc">1:20</span></span></td></tr>
+        <tr><th scope="row"><a class="gcell" href="#"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></a></th>
+          <td class="now"><span class="c"><span class="sc">365<small> km</small></span></span></td>
+          <td><span class="c"><span class="sc">290<small> km</small></span></span></td>
+          <td><span class="dash" aria-label="didn't play">—</span></td>
+          <td class="best"><span class="c"><span class="sc">412<small> km</small></span><span class="tag">best</span></span></td>
+          <td><span class="c"><span class="sc">338<small> km</small></span></span></td>
+          <td><span class="dash" aria-label="didn't play">—</span></td>
+          <td><span class="c"><span class="sc">301<small> km</small></span></span></td>
+          <td><span class="c"><span class="sc">277<small> km</small></span></span></td></tr>
+        <tr><th scope="row"><a class="gcell" href="#"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></a></th>
+          <td class="now"><span class="c"><span class="sc">31</span></span></td>
+          <td><span class="c"><span class="sc word bad">Gave up</span></span></td>
+          <td class="best"><span class="c"><span class="sc">24</span><span class="tag">best</span></span></td>
+          <td><span class="dash" aria-label="didn't play">—</span></td>
+          <td><span class="c"><span class="sc">58</span></span></td>
+          <td><span class="c"><span class="sc">40</span></span></td>
+          <td><span class="dash" aria-label="didn't play">—</span></td>
+          <td><span class="c"><span class="sc">77</span></span></td></tr>
+        <tr><th scope="row"><a class="gcell" href="#"><span class="g">Connections</span><span class="rule">Fewest mistakes</span></a></th>
+          <td class="now"><a class="add" href="#">Play</a></td>
+          <td><span class="c"><span class="sc">1</span></span></td>
+          <td class="best"><span class="c"><span class="sc">0</span><span class="tag">best</span></span></td>
+          <td><span class="c"><span class="sc">2</span></span></td>
+          <td><span class="dash" aria-label="didn't play">—</span></td>
+          <td><span class="c"><span class="sc bad">X</span><span class="tag bad">fail</span></span></td>
+          <td><span class="c"><span class="sc">1</span></span></td>
+          <td><span class="c"><span class="sc">2</span></span></td></tr>
+        <tr><th scope="row"><a class="gcell" href="#f10"><span class="g">Tile Trail</span><span class="rule">Highest score</span></a></th>
+          <td class="now"><a class="add" href="#">Post</a></td>
+          <td><span class="c"><span class="sc">1,240</span></span></td>
+          <td><span class="c"><span class="sc">980</span></span></td>
+          <td class="best"><span class="c"><span class="sc">1,310</span><span class="tag">best</span></span></td>
+          <td><span class="dash" aria-label="didn't play">—</span></td><td><span class="dash" aria-label="didn't play">—</span></td><td><span class="dash" aria-label="didn't play">—</span></td><td><span class="dash" aria-label="didn't play">—</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Swipe sideways for earlier days, up to 14 days back. Tap a game for its full results.</p>
+</div>
+</figure>
+
+<!-- 2 -->
+<figure>
+<figcaption><b>2. My games, option B: a list <span class="status">Alternative</span></b>One block per game: today on the right, then the last five days written underneath. Nothing scrolls sideways, but it's taller, shows fewer days, and days don't line up as clearly between games.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#">+ Post</a><a class="metile" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f4" aria-label="Switch group. Showing My games">My games <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">6 games</span><a class="metabtn" href="#f7">+ Add a game</a></div>
+  <ul class="glist">
+    <li><div class="grow"><a href="#"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></a><span class="today"><span class="lbl">Today</span><span class="sc">4<small>/6</small></span></span></div>
+      <dl class="recent"><div><dt>Tue</dt><dd>3/6 best</dd></div><div><dt>Mon</dt><dd>5/6</dd></div><div><dt>Sun</dt><dd class="bad">X/6 fail</dd></div><div><dt>Sat</dt><dd>4/6</dd></div><div><dt>Fri</dt><dd>4/6</dd></div></dl></li>
+    <li><div class="grow"><a href="#"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></a><a class="add" href="#">Play</a></div>
+      <dl class="recent"><div><dt>Tue</dt><dd>0:52</dd></div><div><dt>Mon</dt><dd>1:14</dd></div><div><dt>Sun</dt><dd>0:41 best</dd></div><div><dt>Sat</dt><dd>—</dd></div><div><dt>Fri</dt><dd>1:05</dd></div></dl></li>
+    <li><div class="grow"><a href="#"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></a><span class="today"><span class="lbl">Today</span><span class="sc">365<small> km</small></span></span></div>
+      <dl class="recent"><div><dt>Tue</dt><dd>290</dd></div><div><dt>Mon</dt><dd>—</dd></div><div><dt>Sun</dt><dd>412 best</dd></div><div><dt>Sat</dt><dd>338</dd></div><div><dt>Fri</dt><dd>—</dd></div></dl></li>
+    <li><div class="grow"><a href="#"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></a><span class="today"><span class="lbl">Today</span><span class="sc">31</span></span></div>
+      <dl class="recent"><div><dt>Tue</dt><dd class="bad">Gave up</dd></div><div><dt>Mon</dt><dd>24 best</dd></div><div><dt>Sun</dt><dd>—</dd></div><div><dt>Sat</dt><dd>58</dd></div><div><dt>Fri</dt><dd>40</dd></div></dl></li>
+    <li><div class="grow"><a href="#"><span class="g">Connections</span><span class="rule">Fewest mistakes</span></a><a class="add" href="#">Play</a></div>
+      <dl class="recent"><div><dt>Tue</dt><dd>1</dd></div><div><dt>Mon</dt><dd>0 best</dd></div><div><dt>Sun</dt><dd>2</dd></div><div><dt>Sat</dt><dd>—</dd></div><div><dt>Fri</dt><dd class="bad">X fail</dd></div></dl></li>
+    <li><div class="grow"><a href="#f10"><span class="g">Tile Trail</span><span class="rule">Highest score</span></a><a class="add" href="#">Post</a></div>
+      <dl class="recent"><div><dt>Tue</dt><dd>1,240</dd></div><div><dt>Mon</dt><dd>980</dd></div><div><dt>Sun</dt><dd>1,310 best</dd></div><div><dt>Sat</dt><dd>—</dd></div><div><dt>Fri</dt><dd>—</dd></div></dl></li>
+  </ul>
+</div>
+</figure>
+
+<!-- 3 -->
+<figure>
+<figcaption><b>3. My games, option C: small bars <span class="status">Alternative</span></b>Two weeks at a glance. A taller bar is always a better day, even in games where the lowest score wins, so it needs explaining. The exact past scores are a tap away. An outlined stub is a fail.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#">+ Post</a><a class="metile" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f4" aria-label="Switch group. Showing My games">My games <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">6 games</span><a class="metabtn" href="#f7">+ Add a game</a></div>
+  <ul class="glist">
+    <li><div class="grow"><a href="#"><span class="g">Wordle</span><span class="rule">Best 3/6</span></a>
+      <span class="bars" role="img" aria-label="Wordle, last 14 days. Best 3/6 on Tuesday, one fail on Sunday."><i style="--h:60%"></i><i style="--h:40%"></i><i class="no"></i><i style="--h:60%"></i><i style="--h:40%"></i><i style="--h:60%"></i><i style="--h:60%"></i><i style="--h:40%"></i><i style="--h:60%"></i><i style="--h:60%"></i><i class="f"></i><i style="--h:40%"></i><i style="--h:80%"></i><i style="--h:60%"></i></span>
+      <span class="today"><span class="lbl">Today</span><span class="sc">4<small>/6</small></span></span></div></li>
+    <li><div class="grow"><a href="#"><span class="g">NYT Mini</span><span class="rule">Best 0:41</span></a>
+      <span class="bars" role="img" aria-label="NYT Mini, last 14 days. Best 0:41 on Sunday."><i style="--h:35%"></i><i class="no"></i><i style="--h:50%"></i><i style="--h:42%"></i><i style="--h:30%"></i><i class="no"></i><i style="--h:32%"></i><i style="--h:62%"></i><i style="--h:52%"></i><i class="no"></i><i style="--h:90%"></i><i style="--h:40%"></i><i style="--h:70%"></i><i class="no"></i></span>
+      <span class="today"><a class="add" href="#">Play</a></span></div></li>
+    <li><div class="grow"><a href="#"><span class="g">Farflung</span><span class="rule">Best 412 km</span></a>
+      <span class="bars" role="img" aria-label="Farflung, last 14 days. Best 412 km on Sunday."><i class="no"></i><i class="no"></i><i style="--h:40%"></i><i style="--h:52%"></i><i class="no"></i><i style="--h:48%"></i><i style="--h:55%"></i><i style="--h:60%"></i><i class="no"></i><i style="--h:68%"></i><i style="--h:85%"></i><i class="no"></i><i style="--h:58%"></i><i style="--h:73%"></i></span>
+      <span class="today"><span class="lbl">Today</span><span class="sc">365<small> km</small></span></span></div></li>
+    <li><div class="grow"><a href="#"><span class="g">Contexto</span><span class="rule">Best 24</span></a>
+      <span class="bars" role="img" aria-label="Contexto, last 14 days. Best 24 on Monday, gave up on Tuesday."><i style="--h:35%"></i><i class="no"></i><i style="--h:45%"></i><i class="no"></i><i style="--h:50%"></i><i style="--h:40%"></i><i style="--h:30%"></i><i class="no"></i><i style="--h:62%"></i><i style="--h:45%"></i><i class="no"></i><i style="--h:90%"></i><i class="f"></i><i style="--h:75%"></i></span>
+      <span class="today"><span class="lbl">Today</span><span class="sc">31</span></span></div></li>
+    <li><div class="grow"><a href="#"><span class="g">Connections</span><span class="rule">Best 0</span></a>
+      <span class="bars" role="img" aria-label="Connections, last 14 days. Best 0 mistakes on Monday, one fail on Friday."><i class="no"></i><i style="--h:50%"></i><i style="--h:70%"></i><i style="--h:30%"></i><i class="no"></i><i style="--h:70%"></i><i style="--h:50%"></i><i style="--h:70%"></i><i class="f"></i><i class="no"></i><i style="--h:50%"></i><i style="--h:95%"></i><i style="--h:70%"></i><i class="no"></i></span>
+      <span class="today"><a class="add" href="#">Play</a></span></div></li>
+    <li><div class="grow"><a href="#f10"><span class="g">Tile Trail</span><span class="rule">Best 1,310</span></a>
+      <span class="bars" role="img" aria-label="Tile Trail, last 14 days. Best 1,310 on Sunday."><i class="no"></i><i class="no"></i><i class="no"></i><i class="no"></i><i class="no"></i><i class="no"></i><i class="no"></i><i class="no"></i><i class="no"></i><i class="no"></i><i style="--h:90%"></i><i style="--h:55%"></i><i style="--h:82%"></i><i class="no"></i></span>
+      <span class="today"><a class="add" href="#">Post</a></span></div></li>
+  </ul>
+  <p class="note">Last 14 days, today on the right. Taller is better. A red outline is a fail, and a gap is a day you didn't play.</p>
+</div>
+</figure>
+
+<!-- 4 -->
+<figure id="f4">
+<figcaption><b>4. The group menu, dark</b>My games sits after your groups, set apart by a line. When it isn't showing, its note says "Just you". Its header has no people count, Group settings or invite: "+ Add a game" takes that spot.</figcaption>
+<div class="app dark">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#">+ Post</a><a class="metile" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher open" href="#" aria-expanded="true" aria-label="Switch group. Showing My games">My games <svg width="18" height="18"><use href="#down"/></svg></a>
+  <ul class="menu">
+    <li><a href="#">Lunch Crew <span class="sub">5 people</span></a></li>
+    <li><a href="#">Family <span class="sub">4 people</span></a></li>
+    <li><a href="#">Book Club <span class="sub">3 people</span></a></li>
+    <li class="own"><a href="#" aria-current="true">My games <span class="sub">✓ Showing now</span></a></li>
+    <li><a class="new" href="#">+ Create or join a group</a></li>
+  </ul>
+  <div class="meta"><span class="count">6 games</span><a class="metabtn" href="#f7">+ Add a game</a></div>
+  <div class="grid-wrap">
+    <table>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="now" scope="col">Today</th><th scope="col">Tue 22</th><th scope="col">Mon 21</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span class="gcell"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></span></th><td class="now"><span class="c"><span class="sc">4<small>/6</small></span></span></td><td class="best"><span class="c"><span class="sc">3<small>/6</small></span><span class="tag">best</span></span></td><td><span class="c"><span class="sc">5<small>/6</small></span></span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></span></th><td class="now"><a class="add" href="#">Play</a></td><td><span class="c"><span class="sc">0:52</span></span></td><td><span class="c"><span class="sc">1:14</span></span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></span></th><td class="now"><span class="c"><span class="sc">365<small> km</small></span></span></td><td><span class="c"><span class="sc">290<small> km</small></span></span></td><td><span class="dash" aria-label="didn't play">—</span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></span></th><td class="now"><span class="c"><span class="sc">31</span></span></td><td><span class="c"><span class="sc word bad">Gave up</span></span></td><td class="best"><span class="c"><span class="sc">24</span><span class="tag">best</span></span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">Connections</span><span class="rule">Fewest mistakes</span></span></th><td class="now"><a class="add" href="#">Play</a></td><td><span class="c"><span class="sc">1</span></span></td><td class="best"><span class="c"><span class="sc">0</span><span class="tag">best</span></span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">Tile Trail</span><span class="rule">Highest score</span></span></th><td class="now"><a class="add" href="#">Post</a></td><td><span class="c"><span class="sc">1,240</span></span></td><td><span class="c"><span class="sc">980</span></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</figure>
+
+<!-- 5 -->
+<figure>
+<figcaption><b>5. New person, no groups: start on My games <span class="status">Recommended</span></b>Works right away for someone playing alone, with Create and Join still two equal cards on the first screen. An invite link still goes straight to Join, as today.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#">+ Post</a><a class="metile" href="#" aria-label="Your profile, Sana">S</a></div>
+  <a class="switcher" href="#" aria-label="Switch group. Showing My games">My games <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">No games yet</span><a class="metabtn" href="#f7">+ Add a game</a></div>
+  <div class="body" style="margin-top:8px;border-top:2px solid var(--accent)">
+    <h2 class="h2" style="margin-top:16px">Post your first score</h2>
+    <p class="p">Play a game, tap Share or Copy in it, then tap <b>+ Post</b>. Every game you post shows up here.</p>
+    <a class="textlink" href="#">See suggested games</a>
+    <h2 class="h2" style="margin-top:16px">Play with friends</h2>
+    <div class="choices">
+      <a class="choice" href="#"><b>Create a group</b><span>Name it, pick your games, and invite friends with a link.</span></a>
+      <a class="choice" href="#"><b>Join a group</b><span>Got an invite link or code from a friend? Start here.</span></a>
+    </div>
+  </div>
+</div>
+</figure>
+
+<!-- 6 -->
+<figure>
+<figcaption><b>6. New person: keep today's Welcome screen <span class="status">Alternative</span></b>Create and Join stay the first thing anyone sees, as confirmed on 2026-12-17. A quiet link underneath opens My games (frame 5, without the two cards).</figcaption>
+<div class="app light">
+  <div class="top" style="min-height:64px"><span class="brand">Brag Board</span></div>
+  <h1 class="title">Welcome!</h1>
+  <p class="lede">Brag Board keeps your group’s daily game scores in one place. Start a group, or join your friends’.</p>
+  <div class="body" style="padding-top:20px">
+    <div class="choices">
+      <a class="choice" href="#"><b>Create a group</b><span>Name it, pick your games, and invite friends with a link.</span></a>
+      <a class="choice" href="#"><b>Join a group</b><span>Got an invite link or code from a friend? Start here.</span></a>
+    </div>
+    <div class="center" style="margin-top:12px"><a class="textlink" href="#">Play on my own for now</a></div>
+  </div>
+</div>
+</figure>
+
+<!-- 7 -->
+<figure id="f7">
+<figcaption><b>7. Add a game, last step (Sun, Dec 20)</b>Same three steps as in a group: paste, tap the score, name and rules. Only step 3's note changes. It's now a clear notice, since there's no group to notice a mistake.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#"><svg width="18" height="18"><use href="#left"/></svg>Back</a><span class="steplabel">Step 3 of 3</span></div>
+  <h1 class="title">Name and rules</h1>
+  <div class="body">
+    <div class="field"><span>Game name</span><span>10 / 40</span></div>
+    <div class="input">Tile Trail</div>
+    <div class="field"><span>Which score wins?</span></div>
+    <ul class="picks">
+      <li class="pick"><span class="box round"></span><span class="nm">Lower is better<small>Like guesses or seconds</small></span></li>
+      <li class="pick on"><span class="box round"></span><span class="nm">Higher is better<small>Like points</small></span></li>
+    </ul>
+    <div class="field"><span>Preview</span></div>
+    <div class="preview"><div><b>Tile Trail: score 1,310, higher wins</b><small>Puzzle 209</small></div></div>
+    <div class="notice"><b>Check it’s right: it can’t be changed later</b>Tile Trail goes into the shared library, so any group can pick it. Your name isn’t shown with it. Brag Board will spot results that contain “Tile Trail #”.</div>
+    <a class="bigbtn" href="#f8">Add Tile Trail</a>
+  </div>
+</div>
+</figure>
+
+<!-- 8 -->
+<figure id="f8">
+<figcaption><b>8. After adding: offer to post that result <span class="status">Recommended</span></b>You've just pasted a real result, so one tap can post it. It asks first, because the sample might be an old one. The alternative skips this sheet and goes straight to frame 9.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#">+ Post</a><a class="metile" href="#">M</a></div>
+  <div class="switcher">My games <svg width="18" height="18"><use href="#down"/></svg></div>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-labelledby="s8">
+    <div class="sheethead"><h2 id="s8">Tile Trail is added</h2><a class="x" href="#f9" aria-label="Close"><svg width="18" height="18"><use href="#close"/></svg></a></div>
+    <p class="p">Is the result you pasted from today? Post it as your first score.</p>
+    <div class="preview"><div><b>Tile Trail</b><small>Puzzle 209</small></div><span class="sc">1,310</span></div>
+    <a class="bigbtn" href="#">Post 1,310 for today</a>
+    <div class="center" style="margin-top:4px"><a class="textlink" href="#f9">Not now</a></div>
+  </div>
+</div>
+</figure>
+
+<!-- 9 -->
+<figure id="f9">
+<figcaption><b>9. A new game with no score yet (Sun, Dec 20)</b>It has its row at once. A game someone added has no web link, so its cell says "Post", as on a group's board. The line below the grid says how, until you've posted it.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#">+ Post</a><a class="metile" href="#" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f4" aria-label="Switch group. Showing My games">My games <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">6 games</span><a class="metabtn" href="#f7">+ Add a game</a></div>
+  <div class="grid-wrap">
+    <table>
+      <thead><tr><th class="corner" scope="col">Game</th><th class="now" scope="col">Today</th><th scope="col">Sat 19</th><th scope="col">Fri 18</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span class="gcell"><span class="g">Wordle</span><span class="rule">Fewest guesses</span></span></th><td class="now"><span class="c"><span class="sc bad">X<small>/6</small></span><span class="tag bad">fail</span></span></td><td><span class="c"><span class="sc">4<small>/6</small></span></span></td><td><span class="c"><span class="sc">4<small>/6</small></span></span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">NYT Mini</span><span class="rule">Fastest time</span></span></th><td class="now best"><span class="c"><span class="sc">0:41</span><span class="tag">best</span></span></td><td><span class="dash" aria-label="didn't play">—</span></td><td><span class="c"><span class="sc">1:05</span></span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">Farflung</span><span class="rule">Highest, of 500 km</span></span></th><td class="now best"><span class="c"><span class="sc">412<small> km</small></span><span class="tag">best</span></span></td><td><span class="c"><span class="sc">338<small> km</small></span></span></td><td><span class="dash" aria-label="didn't play">—</span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">Contexto</span><span class="rule">Fewest guesses</span></span></th><td class="now"><a class="add" href="#">Play</a></td><td><span class="c"><span class="sc">58</span></span></td><td class="best"><span class="c"><span class="sc">40</span><span class="tag">best</span></span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">Connections</span><span class="rule">Fewest mistakes</span></span></th><td class="now"><span class="c"><span class="sc">2</span></span></td><td><span class="dash" aria-label="didn't play">—</span></td><td><span class="c"><span class="sc bad">X</span><span class="tag bad">fail</span></span></td></tr>
+        <tr><th scope="row"><span class="gcell"><span class="g">Tile Trail</span><span class="rule">Highest score</span></span></th><td class="now"><a class="add" href="#">Post</a></td><td><span class="dash" aria-label="no score">—</span></td><td><span class="dash" aria-label="no score">—</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note"><b>Tile Trail has no scores yet.</b> Tap Copy in the game, then <b>+ Post</b>.</p>
+  <div class="toast" role="status">Added Tile Trail to My games</div>
+</div>
+</figure>
+
+<!-- 10 -->
+<figure id="f10">
+<figcaption><b>10. One game's page, with your past results</b>Every result as you pasted it, newest first, up to 14 days back. "Add to a group" shows only while one of your groups doesn't play the game. In just one group, it names that group and adds at once.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#"><svg width="18" height="18"><use href="#left"/></svg>My games</a></div>
+  <h1 class="title">Tile Trail</h1>
+  <p class="sub"><span>Highest score wins</span><span><b>3</b> in the last 14 days</span></p>
+  <div class="grouprow"><span>Not on a group’s board</span><a class="secondary" href="#f11">Add to a group</a></div>
+  <ol class="cards">
+    <li class="card"><div class="cardrow"><span class="when">Today<small>Not posted yet</small></span><a class="add" href="#">Post</a></div></li>
+    <li class="card"><div class="cardrow"><span class="when">Tue, Dec 22<small>posted 8:41 am</small></span><span class="sc">1,240</span></div><pre class="share">Tile Trail #211
+Score 1,240
+🟩🟩🟨🟩🟩</pre></li>
+    <li class="card"><div class="cardrow"><span class="when">Mon, Dec 21<small>posted 9:15 pm</small></span><span class="sc">980</span></div><pre class="share">Tile Trail #210
+Score 980
+🟩🟨🟨🟩🟥</pre></li>
+    <li class="card"><div class="cardrow"><span class="when">Sun, Dec 20<small>posted 10:02 am</small></span><span class="right"><span class="bestmark">best</span><span class="sc">1,310</span></span></div><pre class="share">Tile Trail #209
+Score 1,310
+🟩🟩🟩🟩🟩</pre></li>
+  </ol>
+</div>
+</figure>
+
+<!-- 11 -->
+<figure id="f11">
+<figcaption><b>11. Adding it to a group</b>The sheet the profile already uses. New here: one sentence saying your past scores come along, so nobody is surprised.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#"><svg width="18" height="18"><use href="#left"/></svg>My games</a></div>
+  <h1 class="title">Tile Trail</h1>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-labelledby="s11">
+    <div class="sheethead"><h2 id="s11">Add Tile Trail to</h2><a class="x" href="#f10" aria-label="Close"><svg width="18" height="18"><use href="#close"/></svg></a></div>
+    <p class="p">Everyone in the group will see it, with your scores from the last 14 days.</p>
+    <ul class="picks">
+      <li class="pick on"><span class="box"><svg width="14" height="14"><use href="#tick"/></svg></span><span class="nm">Lunch Crew<small>5 people, 7 games</small></span></li>
+      <li class="pick"><span class="box"></span><span class="nm">Family<small>4 people, 3 games</small></span></li>
+      <li class="pick"><span class="box"></span><span class="nm">Book Club<small>3 people, 4 games</small></span></li>
+    </ul>
+    <a class="bigbtn" href="#">Add to Lunch Crew</a>
+  </div>
+</div>
+</figure>
+
+<!-- 12 -->
+<figure id="f12">
+<figcaption><b>12. A built-in game's page, dark</b>Wordle, with a best day and a fail. All of Maya's groups already play it, so there's no group row. "Play Wordle" is where it is on a group's game page.</figcaption>
+<div class="app dark">
+  <div class="stop"><a class="back" href="#"><svg width="18" height="18"><use href="#left"/></svg>My games</a><a class="secondary" href="#">Play Wordle</a></div>
+  <h1 class="title">Wordle</h1>
+  <p class="sub"><span>Fewest guesses wins</span><span><b>13</b> in the last 14 days</span></p>
+  <ol class="cards" style="border-top:2px solid var(--accent);padding-top:12px">
+    <li class="card"><div class="cardrow"><span class="when">Today<small>posted 7:52 am</small></span><span class="sc">4<small>/6</small></span></div><pre class="share">Wordle 2,013 4/6
+
+⬜🟨⬜⬜⬜
+⬜🟩⬜🟨⬜
+🟩🟩⬜🟩⬜
+🟩🟩🟩🟩🟩</pre></li>
+    <li class="card"><div class="cardrow"><span class="when">Tue, Dec 22<small>posted 8:10 am</small></span><span class="right"><span class="bestmark">best</span><span class="sc">3<small>/6</small></span></span></div><pre class="share">Wordle 2,012 3/6
+
+⬜🟨🟨⬜⬜
+🟩🟩⬜⬜🟩
+🟩🟩🟩🟩🟩</pre></li>
+    <li class="card"><div class="cardrow"><span class="when">Mon, Dec 21<small>posted 7:58 am</small></span><span class="sc">5<small>/6</small></span></div><pre class="share">Wordle 2,011 5/6
+
+⬜⬜⬜🟨⬜
+⬜🟨⬜⬜⬜
+🟨⬜🟩⬜⬜
+⬜🟩🟩⬜🟩
+🟩🟩🟩🟩🟩</pre></li>
+    <li class="card"><div class="cardrow"><span class="when">Sun, Dec 20<small>posted 9:31 am</small></span><span class="right"><span class="tag bad">fail</span><span class="sc bad">X<small>/6</small></span></span></div><pre class="share">Wordle 2,010 X/6
+
+⬜⬜🟨⬜⬜
+⬜🟩⬜⬜⬜
+⬜🟩🟩⬜⬜
+⬜🟩🟩⬜🟩
+⬜🟩🟩⬜🟩
+⬜🟩🟩⬜🟩</pre></li>
+  </ol>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

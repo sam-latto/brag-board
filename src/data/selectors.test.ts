@@ -38,6 +38,7 @@ function state(posts: Post[] = []): AppState {
     customGames: [
       { id: 'custom-q', name: 'Quordle', direction: 'lower', matchText: 'Quordle #', scoreIndex: 1, puzzleIndex: 0 },
     ],
+    myGameIds: [],
     posts,
   };
 }

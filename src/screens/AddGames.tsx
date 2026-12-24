@@ -63,7 +63,13 @@ export function AddGames({ groupId, onDone, onCancel }: Props) {
   const full = group.gameIds.length + games.count >= MAX_GROUP_GAMES;
 
   if (games.settingUp) {
-    return <NewGameFlow {...games.newGameProps} groupName={group.name} inGroup={group.gameIds} />;
+    return (
+      <NewGameFlow
+        {...games.newGameProps}
+        destination={{ kind: 'group', name: group.name }}
+        alreadyThere={group.gameIds}
+      />
+    );
   }
 
   return (

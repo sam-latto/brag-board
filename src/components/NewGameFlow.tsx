@@ -17,7 +17,7 @@ import { normalizeShareText } from '../games/text';
 import type { Direction, GameDefinition } from '../games/types';
 import { canReadClipboard, readClipboardText } from '../lib/copiedResult';
 import { MAX_GAME_NAME, sameGameName } from '../data/validation';
-import { NAME_TAKEN } from '../data/groupGames';
+import { MY_GAME_NAME_TAKEN, NAME_TAKEN } from '../data/groupGames';
 import { Chevron } from './Icons';
 
 interface Props {
@@ -25,22 +25,37 @@ interface Props {
   findKnown: (sample: string, matchText: string | null) => GameDefinition | undefined;
   /** Names already taken, including new games picked but not saved yet. */
   takenNames: string[];
-  /** The group's name, or null while creating it. */
-  groupName: string | null;
-  /** Ids already in the group (or already picked, while creating it). */
-  inGroup: string[];
+  destination: Destination;
+  /** Ids already in the group (or picked, while creating it), or on My games. */
+  alreadyThere: string[];
+  /** While the game is being saved, and why it couldn't be, if this flow is what saves it. */
+  saving?: boolean;
+  saveError?: string | null;
   onCancel: () => void;
   /** The paste is from a library game: pick that instead. */
-  onPickExisting: (gameId: string) => void;
-  onDone: (rule: NewCustomGame) => void;
+  onPickExisting: (gameId: string, sample: string) => void;
+  onDone: (rule: NewCustomGame, sample: string) => void;
 }
+
+/** Where the game is going: a group (no name yet while creating it), or your My games page. */
+type Destination = { kind: 'group'; name: string | null } | { kind: 'my-games' };
 
 type Step = 'paste' | 'numbers' | 'rules';
 
 const LOWER_EXAMPLE = 'Like guesses or seconds';
 const HIGHER_EXAMPLE = 'Like points';
 
-export function NewGameFlow({ findKnown, takenNames, groupName, inGroup, onCancel, onPickExisting, onDone }: Props) {
+export function NewGameFlow({
+  findKnown,
+  takenNames,
+  destination,
+  alreadyThere,
+  saving = false,
+  saveError = null,
+  onCancel,
+  onPickExisting,
+  onDone,
+}: Props) {
   const [step, setStep] = useState<Step>('paste');
   const [raw, setRaw] = useState('');
   const [checked, setChecked] = useState(false);
@@ -78,16 +93,21 @@ export function NewGameFlow({ findKnown, takenNames, groupName, inGroup, onCance
     }
   }
 
-  const where = groupName ?? 'the group';
-  const groupLabel = groupName ? `to ${groupName}` : '';
+  const forMyGames = destination.kind === 'my-games';
+  const placeName = forMyGames ? 'My games' : destination.name;
+  const error = saveError && (
+    <p className="error" role="alert">
+      {saveError}
+    </p>
+  );
 
   if (step === 'paste') {
     return (
       <main className="app screen">
         <div className="screen-top">
-          <button type="button" className="back" onClick={onCancel}>
+          <button type="button" className="back" disabled={saving} onClick={onCancel}>
             <Chevron dir="left" />
-            Games
+            {forMyGames ? 'My games' : 'Games'}
           </button>
           <span className="step-label">Step 1 of 3</span>
         </div>
@@ -123,13 +143,20 @@ export function NewGameFlow({ findKnown, takenNames, groupName, inGroup, onCance
               <b>That’s {knownGame.name}</b>
               <p>
                 Brag Board already knows it
-                {inGroup.includes(knownGame.id) ? `, and it’s already in ${where}` : ''}. There’s nothing to set up.
+                {alreadyThere.includes(knownGame.id) ? `, and it’s already in ${placeName ?? 'the group'}` : ''}.
+                There’s nothing to set up.
               </p>
-              {!inGroup.includes(knownGame.id) && (
-                <button type="button" className="secondary" onClick={() => onPickExisting(knownGame.id)}>
-                  Add {knownGame.name} {groupLabel}
+              {!alreadyThere.includes(knownGame.id) && (
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={saving}
+                  onClick={() => onPickExisting(knownGame.id, sample)}
+                >
+                  Add {knownGame.name} {placeName && `to ${placeName}`}
                 </button>
               )}
+              {error}
             </div>
           ) : checked && !canAdd ? (
             <div className="notice bad" role="alert">
@@ -182,7 +209,7 @@ export function NewGameFlow({ findKnown, takenNames, groupName, inGroup, onCance
   if (scoreIndex === null || matchText === null) return null;
   const trimmedName = name.trim();
   const puzzle = useDate ? null : puzzleIndex;
-  const nameTaken = takenNames.some((taken) => sameGameName(taken, trimmedName));
+  const nameTaken = !saving && takenNames.some((taken) => sameGameName(taken, trimmedName));
   // The preview reads the sample with the rule itself, so it shows exactly what will be saved.
   const preview = customGame({
     id: 'preview',
@@ -198,7 +225,7 @@ export function NewGameFlow({ findKnown, takenNames, groupName, inGroup, onCance
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" onClick={() => setStep('numbers')}>
+        <button type="button" className="back" disabled={saving} onClick={() => setStep('numbers')}>
           <Chevron dir="left" />
           Back
         </button>
@@ -224,11 +251,13 @@ export function NewGameFlow({ findKnown, takenNames, groupName, inGroup, onCance
         {nameTaken && (
           <>
             <p id="new-game-name-taken" className="error" role="alert">
-              {NAME_TAKEN}
+              {forMyGames ? MY_GAME_NAME_TAKEN : NAME_TAKEN}
             </p>
-            <button type="button" className="textbtn" onClick={onCancel}>
-              Back to the list
-            </button>
+            {!forMyGames && (
+              <button type="button" className="textbtn" onClick={onCancel}>
+                Back to the list
+              </button>
+            )}
           </>
         )}
 
@@ -260,20 +289,29 @@ export function NewGameFlow({ findKnown, takenNames, groupName, inGroup, onCance
             </p>
           </>
         )}
-        <p className="hint">
-          Brag Board will spot results that contain <q className="match-text">{matchText}</q>. {shownName} goes into the
-          shared library, so any group can pick it, and it can’t be changed later.
-        </p>
+        {forMyGames ? (
+          <p className="notice-line">
+            <b>Check it’s right: it can’t be changed later</b>
+            {shownName} goes into the shared library, so any group can pick it. Your name isn’t shown with it. Brag
+            Board will spot results that contain <q className="match-text">{matchText}</q>.
+          </p>
+        ) : (
+          <p className="hint">
+            Brag Board will spot results that contain <q className="match-text">{matchText}</q>. {shownName} goes into
+            the shared library, so any group can pick it, and it can’t be changed later.
+          </p>
+        )}
+        {error}
 
         <button
           type="button"
           className="primary"
-          disabled={!ready || direction === null}
+          disabled={!ready || direction === null || saving}
           onClick={() =>
-            direction && onDone({ name: trimmedName, direction, matchText, scoreIndex, puzzleIndex: puzzle })
+            direction && onDone({ name: trimmedName, direction, matchText, scoreIndex, puzzleIndex: puzzle }, sample)
           }
         >
-          Add {trimmedName || 'game'}
+          {saving ? 'Adding…' : `Add ${trimmedName || 'game'}`}
         </button>
       </div>
     </main>

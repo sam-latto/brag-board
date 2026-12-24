@@ -221,6 +221,7 @@ describe('hostile names', () => {
           today={TODAY}
           onDayChange={() => {}}
           onGroupChange={() => {}}
+          onOpenMyGames={() => {}}
           onOpenGame={() => {}}
           onOpenProfile={() => {}}
           onOpenGroupSettings={onOpen}
@@ -247,6 +248,7 @@ describe('no other group’s data', () => {
           today={TODAY}
           onDayChange={() => {}}
           onGroupChange={() => {}}
+          onOpenMyGames={() => {}}
           onOpenGame={() => {}}
           onOpenProfile={() => {}}
           onOpenGroupSettings={() => {}}

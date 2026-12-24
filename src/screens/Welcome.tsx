@@ -5,10 +5,12 @@ interface Props {
   onCreate: () => void;
   onJoin: () => void;
   onBack?: () => void;
+  /** Opens My games, for someone with no group. */
+  onPlayAlone?: () => void;
 }
 
 /** Create a group or join one: two equal choices, since many people arrive with an invite. */
-export function Welcome({ isFirstGroup, onCreate, onJoin, onBack }: Props) {
+export function Welcome({ isFirstGroup, onCreate, onJoin, onBack, onPlayAlone }: Props) {
   return (
     <main className="app screen">
       <div className="screen-top">
@@ -37,6 +39,13 @@ export function Welcome({ isFirstGroup, onCreate, onJoin, onBack }: Props) {
           <span>Got an invite link or code from a friend? Start here.</span>
         </button>
       </div>
+      {onPlayAlone && (
+        <div className="play-alone">
+          <button type="button" className="textbtn" onClick={onPlayAlone}>
+            Play on my own for now
+          </button>
+        </div>
+      )}
     </main>
   );
 }

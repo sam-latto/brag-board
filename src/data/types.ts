@@ -39,5 +39,7 @@ export interface AppState {
   members: Member[];
   groups: Group[];
   customGames: CustomGameRule[];
+  /** Games saved to your My games page. Ones in your loaded posts show there too (see myGames). */
+  myGameIds: string[];
   posts: Post[];
 }

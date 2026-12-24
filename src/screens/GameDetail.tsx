@@ -1,12 +1,10 @@
-import { useState } from 'react';
 import { Chevron } from '../components/Icons';
 import { DayBar } from '../components/DayBar';
-import { PhotoViewer } from '../components/PhotoViewer';
 import { PlayLink } from '../components/PlayLink';
+import { PostBody } from '../components/PostBody';
 import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
-import { ScreenshotInput } from '../components/ScreenshotInput';
 import { gameBoard, groupGames, type BoardEntry } from '../data/selectors';
-import { useAppState, useStoreActions } from '../data/store';
+import { useAppState } from '../data/store';
 import type { Group, Post } from '../data/types';
 import { timeOfDay } from '../lib/dates';
 import type { Placement } from '../ranking/rank';
@@ -27,9 +25,6 @@ interface Props {
 /** One game's results for the day: everyone's full shared result and screenshot, best first. */
 export function GameDetail({ group, gameId, day, today, onDayChange, onGameChange, onBack }: Props) {
   const state = useAppState();
-  const { attachScreenshot } = useStoreActions();
-  const [viewing, setViewing] = useState<{ url: string; label: string } | null>(null);
-  const [attachError, setAttachError] = useState<string | null>(null);
 
   const games = groupGames(state, group);
   const game = games.find((g) => g.id === gameId);
@@ -38,10 +33,6 @@ export function GameDetail({ group, gameId, day, today, onDayChange, onGameChang
   const board = gameBoard(state, group, game, day);
   const posted = board.filter(hasPosted).sort((a, b) => a.placement.place - b.placement.place);
 
-  async function addScreenshot(postId: string, screenshot: Blob) {
-    const saved = await attachScreenshot(postId, screenshot);
-    setAttachError(saved.ok ? null : saved.error);
-  }
   const notPosted = board.filter((e) => !e.post);
 
   return (
@@ -85,7 +76,6 @@ export function GameDetail({ group, gameId, day, today, onDayChange, onGameChang
         {posted.map(({ member, post, placement }) => {
           const isMe = member.id === state.currentMemberId;
           const name = isMe ? `${member.name} (you)` : member.name;
-          const { screenshotUrl } = post;
           return (
             <li key={member.id} className={`card${isMe ? ' you' : ''}${isWinner(placement) ? ' win' : ''}`}>
               <div className="card-row">
@@ -97,43 +87,17 @@ export function GameDetail({ group, gameId, day, today, onDayChange, onGameChang
                 </span>
                 <ScoreText result={post.result} />
               </div>
-              <div className="card-body">
-                {/* Shared text is rendered as plain text: React escapes it, and links stay unclickable. */}
-                <pre className="share">{post.text}</pre>
-                {screenshotUrl ? (
-                  <button
-                    type="button"
-                    className="thumb"
-                    aria-label={`Open ${member.name}’s screenshot`}
-                    onClick={() => setViewing({ url: screenshotUrl, label: `${member.name}’s screenshot` })}
-                  >
-                    <img src={screenshotUrl} alt="" />
-                  </button>
-                ) : (
-                  isMe && (
-                    <ScreenshotInput className="attach" onPicked={(blob) => addScreenshot(post.id, blob)}>
-                      + Add a screen&shy;shot
-                    </ScreenshotInput>
-                  )
-                )}
-              </div>
+              <PostBody post={post} screenshotLabel={`${member.name}’s screenshot`} isMine={isMe} />
             </li>
           );
         })}
       </ol>
-      {attachError && (
-        <p className="error detail-error" role="alert">
-          {attachError}
-        </p>
-      )}
 
       {notPosted.length > 0 && (
         <p className="waiting">
           <b>{day === today ? 'Not posted yet:' : 'Didn’t play:'}</b> {notPosted.map((e) => e.member.name).join(', ')}
         </p>
       )}
-
-      {viewing && <PhotoViewer url={viewing.url} label={viewing.label} onClose={() => setViewing(null)} />}
     </>
   );
 }

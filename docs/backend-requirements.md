@@ -18,6 +18,12 @@ These are rules the server must enforce. The UI checks them too, but a UI check 
 - A post's `day` must be today or yesterday for date-based games (the same rule as `src/data/posting.ts`). Check it in a database function or a trigger.
 - Test with two users: neither can read or write in a group they haven't joined.
 
+## My games
+
+- Each person's saved games are in `my_games` (migration `20261224000000_my_games.sql`). Only they can read or add to it, and nobody can change or remove rows yet. A trigger adds a game when they post it, including through the iPhone Shortcut.
+- `add_my_custom_game()` adds a new game to the library and to the person's list together, under the same limits as `add_custom_game()`.
+- Posts themselves are still readable by anyone sharing a group, even for games the group doesn't play. Never tell people their solo scores are private.
+
 ## Groups and invites
 
 - Invite codes: 12 characters (60 bits) from a cryptographic random source, never sequential or derived from the group id. Done in the initial migration.
