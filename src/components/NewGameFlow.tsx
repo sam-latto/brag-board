@@ -1,17 +1,10 @@
-// Setting up a game that isn't in the library: paste a result, tap its numbers,
-// then name it and say which score wins. See docs/design/add-game.md (frames 5 to 8, 11, 12).
-// The pasted text is only ever shown as text: each number becomes a button whose
-// label is that number's text, and everything else is a plain text node.
+// Setting up a game that isn't in the library: paste a result, pick the number that's
+// the score, then name it and say which score wins. The app guesses the puzzle number.
+// See docs/design/add-game.md (frames 5, 8, 11, 12) and docs/design/pick-score.md.
+// The pasted text is only ever shown as text.
 import { useState } from 'react';
-import {
-  customGame,
-  draftMatchText,
-  findNumbers,
-  splitAtNumbers,
-  suggestGameName,
-  type NewCustomGame,
-  type NumberToken,
-} from '../games/customGame';
+import { customGame, draftMatchText, findNumbers, suggestGameName, type NewCustomGame } from '../games/customGame';
+import { describeNumbers, guessPuzzleIndex, nextPuzzleText, puzzleChoices } from '../games/sampleNumbers';
 import { MAX_SHARE_LENGTH } from '../games/parseShare';
 import { normalizeShareText } from '../games/text';
 import type { Direction, GameDefinition } from '../games/types';
@@ -19,6 +12,9 @@ import { canReadClipboard, readClipboardText } from '../lib/copiedResult';
 import { MAX_GAME_NAME, sameGameName } from '../data/validation';
 import { MY_GAME_NAME_TAKEN, NAME_TAKEN } from '../data/groupGames';
 import { Chevron } from './Icons';
+import { NO_NUMBER, type NumberPick } from './NumberChoices';
+import { PickScore } from './PickScore';
+import { PuzzleSheet } from './PuzzleSheet';
 
 interface Props {
   /** The library game a paste is already from, if any (knownGameFor in selectors). */
@@ -40,7 +36,7 @@ interface Props {
 /** Where the game is going: a group (no name yet while creating it), or your My games page. */
 type Destination = { kind: 'group'; name: string | null } | { kind: 'my-games' };
 
-type Step = 'paste' | 'numbers' | 'rules';
+type Step = 'paste' | 'score' | 'rules';
 
 const LOWER_EXAMPLE = 'Like guesses or seconds';
 const HIGHER_EXAMPLE = 'Like points';
@@ -59,9 +55,10 @@ export function NewGameFlow({
   const [step, setStep] = useState<Step>('paste');
   const [raw, setRaw] = useState('');
   const [checked, setChecked] = useState(false);
-  const [scoreIndex, setScoreIndex] = useState<number | null>(null);
-  const [puzzleIndex, setPuzzleIndex] = useState<number | null>(null);
-  const [useDate, setUseDate] = useState(false);
+  const [picked, setPicked] = useState<NumberPick | null>(null);
+  // Set only if they change the app's guess: a number's index, or null for the date.
+  const [chosenPuzzle, setChosenPuzzle] = useState<number | null | undefined>(undefined);
+  const [changingPuzzle, setChangingPuzzle] = useState(false);
   const [name, setName] = useState('');
   const [direction, setDirection] = useState<Direction | null>(null);
 
@@ -74,10 +71,10 @@ export function NewGameFlow({
   function changePaste(text: string) {
     setRaw(text.slice(0, MAX_SHARE_LENGTH));
     setChecked(false);
-    setScoreIndex(null);
-    setPuzzleIndex(null);
-    setUseDate(false);
+    setPicked(null);
+    setChosenPuzzle(undefined);
     setName('');
+    setDirection(null);
   }
 
   async function paste() {
@@ -89,7 +86,7 @@ export function NewGameFlow({
     setChecked(true);
     if (!knownGame && canAdd) {
       if (!name && matchText) setName(suggestGameName(matchText).slice(0, MAX_GAME_NAME));
-      setStep('numbers');
+      setStep('score');
     }
   }
 
@@ -175,7 +172,7 @@ export function NewGameFlow({
               </p>
             </div>
           ) : (
-            <p className="hint">Next you’ll tap the number that’s the score. Nothing is posted.</p>
+            <p className="hint">Next you’ll pick your score. Nothing is posted.</p>
           )}
 
           <button type="button" className="primary" disabled={!sample || (checked && !canAdd)} onClick={next}>
@@ -186,46 +183,53 @@ export function NewGameFlow({
     );
   }
 
-  if (step === 'numbers') {
+  if (step === 'score') {
     return (
-      <TapNumbers
+      <PickScore
         sample={sample}
-        numbers={numbers}
-        scoreIndex={scoreIndex}
-        puzzleIndex={puzzleIndex}
-        useDate={useDate}
-        onChange={(score, puzzle, date) => {
-          setScoreIndex(score);
-          setPuzzleIndex(puzzle);
-          setUseDate(date);
+        numbers={describeNumbers(sample, numbers)}
+        likelyPuzzle={guessPuzzleIndex(sample, numbers, null)}
+        picked={picked}
+        onPick={(pick) => {
+          setPicked(pick);
+          // Their puzzle number can't also be the score: go back to guessing.
+          if (pick === chosenPuzzle) setChosenPuzzle(undefined);
         }}
         onBack={() => setStep('paste')}
         onNext={() => setStep('rules')}
+        onPasteAnother={() => {
+          changePaste('');
+          setStep('paste');
+        }}
+        onCancel={onCancel}
       />
     );
   }
 
   // Step 3: name and rules. Step 2 only moves on with a score, and step 1 with match text.
-  if (scoreIndex === null || matchText === null) return null;
+  if (picked === null || picked === NO_NUMBER || matchText === null) return null;
+  const scoreIndex = picked;
+  const puzzleIndex = chosenPuzzle === undefined ? guessPuzzleIndex(sample, numbers, scoreIndex) : chosenPuzzle;
+  const puzzle = puzzleIndex === null ? undefined : numbers[puzzleIndex];
+  const canBePuzzle = puzzleChoices(sample, numbers, scoreIndex);
   const trimmedName = name.trim();
-  const puzzle = useDate ? null : puzzleIndex;
   const nameTaken = !saving && takenNames.some((taken) => sameGameName(taken, trimmedName));
-  // The preview reads the sample with the rule itself, so it shows exactly what will be saved.
-  const preview = customGame({
+  // Reads the sample with the rule itself, so the check shows exactly what will be saved.
+  const reading = customGame({
     id: 'preview',
     name: trimmedName,
     direction: direction ?? 'lower',
     matchText,
     scoreIndex,
-    puzzleIndex: puzzle,
+    puzzleIndex,
   }).parse(sample, new Date());
-  const ready = trimmedName.length > 0 && !nameTaken && preview !== null;
+  const ready = trimmedName.length > 0 && !nameTaken && reading !== null;
   const shownName = trimmedName || 'This game';
 
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" disabled={saving} onClick={() => setStep('numbers')}>
+        <button type="button" className="back" disabled={saving} onClick={() => setStep('score')}>
           <Chevron dir="left" />
           Back
         </button>
@@ -279,14 +283,52 @@ export function NewGameFlow({
           />
         </fieldset>
 
-        {preview && (
+        {reading && (
           <>
-            <p className="field-label">Preview</p>
-            <p className="rule-preview">
-              {shownName}: score {preview.display.main}
-              {direction && `, ${direction} wins`}
-              <span>{puzzle === null ? 'Puzzle: the date' : `Puzzle ${numbers[puzzle]?.text}`}</span>
-            </p>
+            <h2 className="field-label" id="check-these">
+              Check these
+            </h2>
+            <dl className="checks" aria-labelledby="check-these">
+              <div>
+                <dt>Score</dt>
+                <dd className="value">
+                  <b>{reading.display.main}</b>
+                </dd>
+                <dd>
+                  <button
+                    type="button"
+                    className="textbtn"
+                    aria-label="Change the score"
+                    disabled={saving}
+                    onClick={() => setStep('score')}
+                  >
+                    Change
+                  </button>
+                </dd>
+              </div>
+              <div>
+                <dt>Puzzle</dt>
+                <dd className="value">
+                  <b>{puzzle ? puzzle.text : 'No number'}</b>
+                  {puzzle
+                    ? `The next one should say ${nextPuzzleText(puzzle)}.`
+                    : 'One score a day, by the date you post.'}
+                </dd>
+                {canBePuzzle.length > 0 && (
+                  <dd>
+                    <button
+                      type="button"
+                      className="textbtn"
+                      aria-label="Change the puzzle number"
+                      disabled={saving}
+                      onClick={() => setChangingPuzzle(true)}
+                    >
+                      Change
+                    </button>
+                  </dd>
+                )}
+              </div>
+            </dl>
           </>
         )}
         {forMyGames ? (
@@ -308,12 +350,20 @@ export function NewGameFlow({
           className="primary"
           disabled={!ready || direction === null || saving}
           onClick={() =>
-            direction && onDone({ name: trimmedName, direction, matchText, scoreIndex, puzzleIndex: puzzle }, sample)
+            direction && onDone({ name: trimmedName, direction, matchText, scoreIndex, puzzleIndex }, sample)
           }
         >
           {saving ? 'Adding…' : `Add ${trimmedName || 'game'}`}
         </button>
       </div>
+      {changingPuzzle && (
+        <PuzzleSheet
+          numbers={describeNumbers(sample, numbers).filter((n) => canBePuzzle.includes(n.index))}
+          current={puzzleIndex}
+          onChange={setChosenPuzzle}
+          onClose={() => setChangingPuzzle(false)}
+        />
+      )}
     </main>
   );
 }
@@ -339,115 +389,5 @@ function DirectionOption({
         <small>{example}</small>
       </span>
     </label>
-  );
-}
-
-interface TapProps {
-  sample: string;
-  numbers: NumberToken[];
-  scoreIndex: number | null;
-  puzzleIndex: number | null;
-  useDate: boolean;
-  onChange: (score: number | null, puzzle: number | null, useDate: boolean) => void;
-  onBack: () => void;
-  onNext: () => void;
-}
-
-/** Step 2: the pasted result as text, with every number a button. */
-function TapNumbers({ sample, numbers, scoreIndex, puzzleIndex, useDate, onChange, onBack, onNext }: TapProps) {
-  const pieces = splitAtNumbers(sample, numbers);
-  const puzzleDone = useDate || puzzleIndex !== null;
-  const done = scoreIndex !== null && puzzleDone;
-  // Next always answers: with something still to pick, it says what.
-  const [triedNext, setTriedNext] = useState(false);
-  const missing =
-    scoreIndex === null
-      ? 'Tap the number that’s your score, in the result above. If it isn’t one of the boxed numbers, this game can’t be added for now.'
-      : 'Tap the puzzle number too, or tick “use the date”.';
-
-  function next() {
-    setTriedNext(true);
-    if (done) onNext();
-  }
-
-  function tap(index: number) {
-    if (index === scoreIndex) onChange(null, puzzleIndex, useDate);
-    else if (index === puzzleIndex) onChange(scoreIndex, null, useDate);
-    else if (scoreIndex === null) onChange(index, puzzleIndex, useDate);
-    else onChange(scoreIndex, index, false);
-  }
-
-  const prompt =
-    scoreIndex === null
-      ? { title: 'Tap the score', note: 'The number that says how well you did today.' }
-      : !puzzleDone
-        ? {
-            title: 'Now tap the puzzle number',
-            note: `The number that changes each day, if there is one. Tap ${numbers[scoreIndex]?.text} again to change the score.`,
-          }
-        : { title: 'All set', note: 'Tap a number again to change it.' };
-
-  return (
-    <main className="app screen">
-      <div className="screen-top">
-        <button type="button" className="back" onClick={onBack}>
-          <Chevron dir="left" />
-          Back
-        </button>
-        <span className="step-label">Step 2 of 3</span>
-      </div>
-      <h1 className="screen-title">Tap the numbers</h1>
-      <div className="screen-body">
-        <p className="prompt" aria-live="polite">
-          {prompt.title}
-          <small>{prompt.note}</small>
-        </p>
-        <div className="sample" role="group" aria-label="Your pasted result. Numbers are buttons.">
-          {pieces.map((piece, i) => {
-            if (piece.number === undefined) return <span key={i}>{piece.text}</span>;
-            const n = piece.number;
-            const pickedAs = n === scoreIndex ? 'score' : n === puzzleIndex ? 'puzzle' : null;
-            const label = pickedAs
-              ? `${piece.text}, the ${pickedAs === 'score' ? 'score' : 'puzzle number'}`
-              : `${piece.text}, number ${n + 1} of ${numbers.length}`;
-            return (
-              <button
-                key={i}
-                type="button"
-                className={`num${pickedAs ? ` ${pickedAs}` : done ? ' off' : ''}`}
-                aria-pressed={pickedAs !== null}
-                aria-label={label}
-                onClick={() => tap(n)}
-              >
-                {piece.text}
-                {pickedAs && <i aria-hidden="true">{pickedAs}</i>}
-              </button>
-            );
-          })}
-        </div>
-        <dl className="picked">
-          <dt>Score</dt>
-          <dd className={scoreIndex === null ? 'none' : undefined}>
-            {scoreIndex === null ? 'not picked yet' : numbers[scoreIndex]?.text}
-          </dd>
-          <dt>Puzzle number</dt>
-          <dd className={puzzleIndex === null ? 'none' : undefined}>
-            {useDate ? 'the date' : puzzleIndex === null ? 'not picked yet' : numbers[puzzleIndex]?.text}
-          </dd>
-        </dl>
-        <label className="pick nopuzzle">
-          <input type="checkbox" checked={useDate} onChange={(e) => onChange(scoreIndex, null, e.target.checked)} />
-          <span className="name">No puzzle number: use the date</span>
-        </label>
-        {triedNext && !done && (
-          <p className="error" role="alert">
-            {missing}
-          </p>
-        )}
-        <button type="button" className="primary" onClick={next}>
-          Next
-        </button>
-      </div>
-    </main>
   );
 }

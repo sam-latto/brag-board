@@ -89,8 +89,8 @@ it('adding a game named with HTML, up to the offer to post', async () => {
   await click(button('+ Add a game'));
   fireEvent.change(screen.getByLabelText('A shared result'), { target: { value: '<b>Bold</b> #7\n50' } });
   await click(button('Next'));
-  await click(button('50, number 2 of 2'));
-  await click(button('7, number 1 of 2'));
+  expect(screen.getByRole('radio', { name: /^7 <b>Bold<\/b> #7/ })).toBeInTheDocument();
+  await click(screen.getByRole('radio', { name: /^50 / }));
   await click(button('Next'));
   const name = '<iframe src=//evil.example>';
   fireEvent.change(screen.getByLabelText(/Game name/), { target: { value: name } });

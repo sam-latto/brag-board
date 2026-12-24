@@ -90,6 +90,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - After adding a game, the app asks if the result you pasted is from today and offers to post it (frame 8).
   - You can remove a game from My games, at the bottom of its page, with Undo. Past scores stay, and adding it again brings it back.
   - As drawn: it's last in the menu with "Just you", your best score is marked once a game has 3, and the wording in frames 7, 8 and 11.
+- **2026-12-23: Adding a game asks one question, "Which number is your score?"** Reference: `pick-score.md` (option A), `mockups/pick-score.html`. Each number in the pasted result is a large choice shown with the words around it, and nothing is picked in advance. The app guesses the puzzle number from a "#", "No." or "Puzzle" before it, and otherwise uses the date. Step 3 shows the guess under "Check these", with Change. This replaces tapping the numbers inside the result.
 
 ## Waiting on the user
 

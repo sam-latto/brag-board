@@ -60,8 +60,7 @@ async function setUpGame(sample = TILE_TRAIL) {
 
 async function addTileTrail() {
   await setUpGame();
-  await click(button('1310, number 2 of 2'));
-  await click(button('209, number 1 of 2'));
+  await click(screen.getByRole('radio', { name: /^1310 / }));
   await click(button('Next'));
   await click(screen.getByRole('radio', { name: /Higher is better/ }));
   await click(button('Add Tile Trail'));
@@ -247,23 +246,52 @@ describe('adding a game', () => {
     expect(screen.getByText(/it’s already in My games/)).toBeInTheDocument();
   });
 
-  it('says what’s missing when Next is tapped with only “use the date” ticked', async () => {
+  it('reads a real Chainle result: pick the score, and the app finds the puzzle number', async () => {
     await openMyGames();
     await setUpGame('Chainle #126 · 2,953 🔗\nBeat 35% of players\n🟧🟥🟨🟧🟩\nhttps://chainle.io');
-    await click(screen.getByRole('checkbox', { name: /use the date/ }));
+    expect(screen.getByRole('radio', { name: /^126 / }).closest('label')).toHaveTextContent('Looks like the puzzle');
+    await click(screen.getByRole('radio', { name: /^2,953 / }));
     await click(button('Next'));
-    expect(screen.getByRole('alert')).toHaveTextContent('Tap the number that’s your score');
-    await click(button('2,953, number 2 of 3'));
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('The next one should say 127.')).toBeInTheDocument();
+
+    // Going back to pick 126 as the score leaves no puzzle number. Looking without changing it isn't a choice.
+    await click(button('Change the score'));
+    expect(screen.getByRole('radio', { name: /^2,953 / })).toBeChecked();
+    await click(screen.getByRole('radio', { name: /^126 / }));
     await click(button('Next'));
-    expect(screen.getByRole('heading', { name: 'Name and rules' })).toBeInTheDocument();
+    expect(screen.getByText('One score a day, by the date you post.')).toBeInTheDocument();
+    await click(button('Change the puzzle number'));
+    await click(button('Done'));
+    await click(button('Change the score'));
+    await click(screen.getByRole('radio', { name: /^2,953 / }));
+    await click(button('Next'));
+    expect(screen.getByText('The next one should say 127.')).toBeInTheDocument();
+  });
+
+  it('explains when the score is only in the emoji, and takes another paste', async () => {
+    await openMyGames();
+    await setUpGame('Hue Hunt #88\n🟩🟩🟨🟥🟩');
+    await click(screen.getByRole('radio', { name: 'None of these' }));
+    expect(screen.getByRole('status')).toHaveTextContent('This game can’t be added for now');
+    await click(button('Paste a different result'));
+    expect(screen.getByLabelText('A shared result')).toHaveValue('');
+  });
+
+  it('cuts a long result, and keeps dates, links and totals out of the way', async () => {
+    await openMyGames();
+    await setUpGame('Crate Stack · 12/23/2026\nRound 1: 40\nRound 2: 55\n\nA\nB\nTotal: 95/500\nx.example/r/7');
+    expect(screen.queryByText(/x\.example/, { selector: 'pre' })).not.toBeInTheDocument();
+    await click(button('Show all 8 lines'));
+    expect(screen.getByText(/x\.example/, { selector: 'pre' })).toBeInTheDocument();
+    const more = screen.getByText('5 more numbers, from dates, links and totals').closest('details')!;
+    expect(more).not.toHaveAttribute('open');
+    expect(more).toHaveTextContent('500');
   });
 
   it('says when a name is taken, with no list to go back to', async () => {
     await openMyGames();
     await setUpGame();
-    await click(button('1310, number 2 of 2'));
-    await click(button('209, number 1 of 2'));
+    await click(screen.getByRole('radio', { name: /^1310 / }));
     await click(button('Next'));
     fireEvent.change(screen.getByLabelText(/Game name/), { target: { value: 'wordle' } });
     expect(screen.getByRole('alert')).toHaveTextContent('There’s already a game called that. Use another name.');

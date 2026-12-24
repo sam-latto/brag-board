@@ -1122,9 +1122,6 @@ dialog::backdrop {
   font-size: 14px;
   line-height: 1.45;
 }
-.rule-preview + .notice-line {
-  margin-top: 14px;
-}
 .notice-line b {
   display: block;
   font-size: 15px;
@@ -1164,94 +1161,120 @@ textarea.sample-input {
 .notice p + .secondary {
   margin-top: 8px;
 }
-.prompt {
-  margin: 0;
-  padding-left: 12px;
-  border-left: 3px solid var(--accent);
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.3;
+/* Picking a number out of a pasted result (docs/design/pick-score.md) */
+.pick.number {
+  min-height: 64px;
+  padding: 8px 14px;
+  border-color: var(--muted);
 }
-.prompt small {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
+.pick.number:has(input:checked) {
+  border-color: var(--accent);
 }
-/* The pasted result as text. The buttons are inline blocks, so only lines with numbers grow to fit them. */
-.sample {
-  margin: 10px 0 0;
-  padding: 10px 12px;
-  border-radius: 4px;
-  background: var(--surface-2);
-  font-size: 15px;
-  line-height: 1.3;
-  white-space: pre-wrap;
+.pick.number input {
+  flex: none;
+  /* Clear of the buttons below when moving through the choices with a keyboard */
+  scroll-margin-bottom: 150px;
+}
+.pick.number .name {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
-.num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 44px;
-  min-height: 44px;
-  margin: 4px 0;
-  padding: 0 10px;
-  vertical-align: middle;
-  border: 2px solid var(--accent);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 20px;
+.pick.number .value {
+  display: block;
+  font-size: 28px;
   font-weight: 800;
   font-stretch: 75%;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
-  white-space: nowrap;
+  line-height: 1.1;
+}
+.pick.number .name small {
+  font-size: 14px;
+}
+.pick.number small b {
+  unicode-bidi: isolate;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pick.number .name .hint-line {
+  font-weight: 600;
+  color: var(--text);
+}
+.pick.number .yours {
+  flex: none;
+  font-weight: 700;
+}
+.more-numbers summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
-.num i {
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 700;
-  font-stretch: 100%;
+.more-numbers .pick + .pick {
+  margin-top: 8px;
 }
-.num.score {
-  background: var(--accent);
-  color: var(--on-accent);
+/* Buttons that stay in view under a long list */
+.screen:has(.screen-foot) {
+  padding-bottom: 0;
 }
-.num.puzzle {
-  background: var(--wash);
-  border-color: var(--wash-line);
-  color: var(--on-wash);
+.screen-body:has(+ .screen-foot) {
+  padding-bottom: 20px;
 }
-.num.off {
-  border-color: var(--line);
+.screen-foot {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.screen-foot .primary {
+  margin-top: 0;
+}
+.screen-foot .textbtn {
+  display: flex;
+  margin: 0 auto;
+}
+.screen-foot .error {
+  margin: 0 0 10px;
+}
+.checks {
+  margin: 0 0 14px;
+  border-top: 2px solid var(--accent);
+}
+.checks > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.checks dt {
+  width: 58px;
+  font-weight: 600;
   color: var(--muted);
 }
-dl.picked {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
-  margin: 14px 0 0;
-  font-size: 15px;
-}
-dl.picked dt {
-  color: var(--muted);
-}
-dl.picked dd {
+.checks dd {
   margin: 0;
-  font-weight: 700;
 }
-dl.picked dd.none {
-  color: var(--muted);
-  font-weight: 500;
+.checks .value {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
-.pick.nopuzzle {
-  margin-top: 12px;
-  min-height: 48px;
+.checks .value b {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 1.1;
 }
 fieldset.opts {
   display: grid;
@@ -1264,21 +1287,8 @@ fieldset.opts legend {
   padding: 0;
   margin-bottom: 6px;
 }
-.rule-preview {
-  margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 700;
-}
-.rule-preview span {
-  display: block;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-}
 .match-text {
+  unicode-bidi: isolate;
   color: var(--text);
   font-weight: 700;
 }

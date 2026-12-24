@@ -1,5 +1,5 @@
 // Safety of the add-games helpers: the keycap-aware findNumbers regex on nasty
-// input, splitAtNumbers keeping the sample intact, and custom games never
+// input, and custom games never
 // taking over a built-in game's results.
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -10,7 +10,6 @@ import {
   draftMatchText,
   findNumbers,
   MAX_MATCH_TEXT,
-  splitAtNumbers,
   suggestGameName,
   type CustomGameRule,
 } from './customGame';
@@ -86,18 +85,6 @@ describe('findNumbers and keycaps', () => {
   it('caps the token count even when keycaps are mixed in', () => {
     expect(findNumbers(`1${KEYCAP} 2 `.repeat(1000)).length).toBe(200);
   });
-});
-
-describe('splitAtNumbers', () => {
-  it.each([...NASTY_KEYCAP, 'Evil <img src=x onerror=alert(1)> 5', `Quordle #1,042\n7${KEYCAP}\nTime 1:05`])(
-    'joins back to exactly the sample (%#)',
-    (sample) => {
-      const pieces = splitAtNumbers(sample, findNumbers(sample));
-      expect(pieces.map((p) => p.text).join('')).toBe(sample);
-      // Number pieces are only digits and separators, so a button label can't carry markup.
-      for (const piece of pieces) if (piece.number !== undefined) expect(piece.text).toMatch(/^[\d,.:]+$/);
-    },
-  );
 });
 
 describe('draftMatchText and suggestGameName', () => {

@@ -88,14 +88,14 @@ function nameGroup(name: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Next: pick games' }));
 }
 
-/** Runs the paste-and-tap flow: the sample's first number is the puzzle, its last is the score. */
+/** Sets up a new game from a sample whose last number is the score. */
 function setUpGame(sample: string, name: string) {
   fireEvent.click(screen.getByRole('button', { name: '+ Add a game that isn’t listed' }));
   fireEvent.change(screen.getByLabelText('A shared result'), { target: { value: sample } });
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  const buttons = within(screen.getByRole('group', { name: /Your pasted result/ })).getAllByRole('button');
-  fireEvent.click(buttons.at(-1)!);
-  fireEvent.click(buttons[0]!);
+  const question = screen.getByRole('group', { name: 'Which number is your score?' });
+  const isScore = (radio: HTMLElement) => /^\d/.test(radio.closest('label')!.textContent) && !radio.closest('details');
+  fireEvent.click(within(question).getAllByRole('radio').filter(isScore).at(-1)!);
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   fireEvent.change(screen.getByLabelText(/Game name/), { target: { value: name } });
   fireEvent.click(screen.getByRole('radio', { name: /Higher is better/ }));

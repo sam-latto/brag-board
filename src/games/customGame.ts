@@ -50,13 +50,16 @@ export function findNumbers(text: string): NumberToken[] {
   return tokens;
 }
 
+/** Whether a line has any letters. The first that does is the one a game is recognized by. */
+export const hasLetters = (line: string) => /\p{L}/u.test(line);
+
 /**
  * Picks the text that identifies a game from a sample result: the first line up
  * to its first number, e.g. "Quordle #" from "Quordle #1,042 ...".
  * Returns null when there is nothing distinctive enough to match on.
  */
 export function suggestMatchText(sample: string): string | null {
-  const firstLine = sample.split('\n').find((line) => /\p{L}/u.test(line)) ?? '';
+  const firstLine = sample.split('\n').find(hasLetters) ?? '';
   const beforeNumber = firstLine.split(/\d/)[0] ?? '';
   const candidate = beforeNumber.trim();
   return /\p{L}{2}/u.test(candidate) ? candidate : null;
@@ -104,19 +107,4 @@ export function draftMatchText(sample: string): string | null {
 /** A name from the match text: "Quordle #" becomes "Quordle". */
 export function suggestGameName(matchText: string): string {
   return matchText.replace(/[^\p{L}\p{N}]+$/u, '');
-}
-
-export type SamplePiece = { text: string; number?: undefined } | { text: string; number: number };
-
-/** Splits a sample into plain text and its numbers (by index), for showing the numbers as buttons. */
-export function splitAtNumbers(sample: string, numbers: NumberToken[]): SamplePiece[] {
-  const pieces: SamplePiece[] = [];
-  let at = 0;
-  numbers.forEach((token, index) => {
-    if (token.start > at) pieces.push({ text: sample.slice(at, token.start) });
-    pieces.push({ text: token.text, number: index });
-    at = token.start + token.text.length;
-  });
-  if (at < sample.length) pieces.push({ text: sample.slice(at) });
-  return pieces;
 }

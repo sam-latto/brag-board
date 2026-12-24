@@ -4,7 +4,6 @@ import {
   draftMatchText,
   findNumbers,
   MAX_MATCH_TEXT,
-  splitAtNumbers,
   suggestGameName,
   suggestMatchText,
   type CustomGameRule,
@@ -102,15 +101,5 @@ describe('paste-and-tap helpers', () => {
     expect(suggestGameName('Quordle #')).toBe('Quordle');
     expect(suggestGameName('Daily Quordle')).toBe('Daily Quordle');
     expect(suggestGameName('Bandle 2')).toBe('Bandle 2');
-  });
-
-  it('splits a sample into text and numbers that join back exactly', () => {
-    const pieces = splitAtNumbers(SAMPLE, findNumbers(SAMPLE));
-    expect(pieces.map((p) => p.text).join('')).toBe(SAMPLE);
-    expect(pieces.filter((p) => p.number !== undefined).map((p) => [p.number, p.text])).toEqual([
-      [0, '1,042'],
-      [1, '1:05'],
-      [2, '88'],
-    ]);
   });
 });
