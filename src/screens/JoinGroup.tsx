@@ -109,7 +109,7 @@ export function JoinGroup({ initialCode = '', myGroupIds, onJoined, onCancel }: 
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
-              maxLength={200}
+              maxLength={1000}
               placeholder="XXXX-XXXX-XXXX"
               value={code}
               onChange={(e) => {

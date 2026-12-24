@@ -7,6 +7,7 @@ import { sampleState } from '../data/sampleData';
 import { StoreProvider, useAppState, type SaveResult } from '../data/store';
 import type { AppState } from '../data/types';
 import { localDay } from '../lib/dates';
+import { inviteLink, inviteMessage } from '../lib/inviteCode';
 import { GroupGrid } from './GroupGrid';
 import { GroupSettings } from './GroupSettings';
 
@@ -109,6 +110,24 @@ describe('just created', () => {
     await click(screen.getByRole('button', { name: 'Skip for now' }));
     await click(screen.getByRole('button', { name: 'Go to Lunch Crew' }));
     expect(onDone).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('sharing the invite', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'share');
+  });
+
+  it('sends the welcome message with the link', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    await renderPage({ groupId: 'lunch-crew' });
+    await click(screen.getByRole('button', { name: 'Share invite link' }));
+    expect(share).toHaveBeenCalledExactlyOnceWith({
+      title: 'Join Lunch Crew on Brag Board',
+      text: inviteMessage('Lunch Crew'),
+      url: inviteLink('7KQ2-M9XD-4HPT'),
+    });
   });
 });
 

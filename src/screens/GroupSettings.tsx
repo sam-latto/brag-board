@@ -4,7 +4,7 @@ import { PeopleList } from '../components/PeopleList';
 import { groupGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
 import type { Group } from '../data/types';
-import { inviteLink } from '../lib/inviteCode';
+import { inviteLink, inviteMessage } from '../lib/inviteCode';
 
 interface Props {
   group: Group;
@@ -94,7 +94,7 @@ function InviteButtons({ group }: { group: Group }) {
     try {
       await navigator.share({
         title: `Join ${group.name} on Brag Board`,
-        text: `Join ${group.name} on Brag Board`,
+        text: inviteMessage(group.name),
         url: link,
       });
     } catch {

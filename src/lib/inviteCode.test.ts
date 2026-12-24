@@ -1,8 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BUILTIN_GAMES } from '../games/builtins';
+import { customGame } from '../games/customGame';
+import { readCopiedResult } from './copiedResult';
 import {
   clearJoinCode,
   inviteFromPaste,
   inviteLink,
+  inviteMessage,
   normalizeInviteCode,
   readJoinCode,
   sampleInviteCode,
@@ -11,6 +15,7 @@ import {
 const CODE_FORMAT = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
 
@@ -144,6 +149,35 @@ describe('inviteLink', () => {
     const link = inviteLink('A&text=evil#x');
     expect(new URL(link).searchParams.get('join')).toBe('A&text=evil#x');
     expect(new URL(link).searchParams.get('text')).toBeNull();
+  });
+});
+
+describe('inviteMessage', () => {
+  it('names the group and says what the app is', () => {
+    const message = inviteMessage('Lunch Crew');
+    expect(message).toContain('Join Lunch Crew on Brag Board!');
+    expect(message).toContain('shared leaderboard for our daily phone games');
+  });
+
+  it('can be pasted whole, with its link, to join', () => {
+    const pasted = `${inviteMessage('Who’s best?')} ${inviteLink('7KQ2-M9XD-4HPT')}`;
+    expect(inviteFromPaste(pasted)).toBe('7KQ2-M9XD-4HPT');
+  });
+
+  // It names real games, and the code has digits. "+ Post" reads the clipboard,
+  // so a copied invite must not be filled in as a score.
+  it.each([' ', '\n'])('isn’t taken for a game result when copied (link after %j)', async (separator) => {
+    const copied = `${inviteMessage('Lunch Crew')}${separator}${inviteLink('7KQ2-M9XD-4HPT')}`;
+    const wordleLike = customGame({
+      id: 'wordle-like',
+      name: 'Wordle Unlimited',
+      direction: 'lower',
+      matchText: 'Wordle',
+      scoreIndex: 0,
+      puzzleIndex: null,
+    });
+    vi.stubGlobal('navigator', { clipboard: { readText: () => Promise.resolve(copied) } });
+    expect(await readCopiedResult([...BUILTIN_GAMES, wordleLike])).toBe('');
   });
 });
 

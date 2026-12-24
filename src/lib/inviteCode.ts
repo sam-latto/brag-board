@@ -50,6 +50,15 @@ export function inviteLink(code: string, origin: string = window.location.origin
   return `${origin}/?join=${encodeURIComponent(code)}`;
 }
 
+/** The welcome message sent along with the invite link, for friends who haven't heard of the app. */
+export function inviteMessage(groupName: string): string {
+  return [
+    `Join ${groupName} on Brag Board!`,
+    'It’s a shared leaderboard for our daily phone games, like Wordle and Connections. Post your results and see who won each game today.',
+    'No email or password needed, just pick a name.',
+  ].join('\n\n');
+}
+
 /** Reads the invite code from an address's query string (?join=…), if there is one. */
 export function readJoinCode(search: string): string | null {
   const code = new URLSearchParams(search).get('join')?.trim();

@@ -7,7 +7,9 @@ import { AuthProvider } from './data/auth';
 import { sampleState } from './data/sampleData';
 import { StoreProvider } from './data/store';
 import type { AppState } from './data/types';
+import { MAX_GROUP_NAME } from './data/validation';
 import { localDay } from './lib/dates';
+import { inviteLink, inviteMessage } from './lib/inviteCode';
 import { Root } from './Root';
 
 // Sample mode even if a developer has a .env.local with real Supabase keys.
@@ -184,7 +186,18 @@ describe('Welcome, with no groups', () => {
   it('the code box has a length limit', async () => {
     renderApp(mayaWithoutGroups());
     await click(screen.getByRole('button', { name: /Join a group/ }));
-    expect(screen.getByLabelText('Invite link or code')).toHaveAttribute('maxLength', '200');
+    expect(screen.getByLabelText('Invite link or code')).toHaveAttribute('maxLength', '1000');
+  });
+
+  it('the code box fits a whole pasted invite message, even with the longest group name', async () => {
+    renderApp(mayaWithoutGroups());
+    await click(screen.getByRole('button', { name: /Join a group/ }));
+    const box = screen.getByLabelText<HTMLInputElement>('Invite link or code');
+    const message = `${inviteMessage('W'.repeat(MAX_GROUP_NAME))}\n${inviteLink('F4MV-2RTB-9KXQ')}`;
+    // A browser drops line breaks and cuts a paste at maxLength; jsdom doesn't, so do it here.
+    fireEvent.change(box, { target: { value: message.replace(/\n/g, '').slice(0, box.maxLength) } });
+    await click(screen.getByRole('button', { name: 'Find group' }));
+    expect(screen.getByRole('button', { name: 'Join Family' })).toBeInTheDocument();
   });
 });
 
