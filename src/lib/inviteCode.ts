@@ -14,7 +14,8 @@ const formatCode = (chars: string) => `${chars.slice(0, 4)}-${chars.slice(4, 8)}
  */
 export function normalizeInviteCode(raw: string): string | null {
   // A whole invite message ("Join Lunch Crew on Brag Board https://…/?join=…"): use the link's code.
-  const fromLink = /[?&]join=([^\s&#]+)/.exec(raw)?.[1];
+  // The last one, because the link follows the group's name, which could itself contain "?join=…".
+  const fromLink = [...raw.matchAll(/[?&]join=([^\s&#]+)/g)].at(-1)?.[1];
   const source = fromLink ? safeDecode(fromLink) : raw;
   const chars = source
     .replace(/[^A-Za-z0-9]/g, '')

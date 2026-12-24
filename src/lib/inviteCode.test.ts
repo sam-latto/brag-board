@@ -164,6 +164,16 @@ describe('inviteMessage', () => {
     expect(inviteFromPaste(pasted)).toBe('7KQ2-M9XD-4HPT');
   });
 
+  it.each(['?join=AAAA-BBBB-CCCC', '?join=x', '&join=AAAA-BBBB-CCCC'])(
+    'joins with the link’s code when the group is named %s',
+    (name) => {
+      const pasted = `${inviteMessage(name)}\n${inviteLink('7KQ2-M9XD-4HPT')}`;
+      expect(inviteFromPaste(pasted)).toBe('7KQ2-M9XD-4HPT');
+      // The Join a group box drops line breaks.
+      expect(normalizeInviteCode(pasted.replace(/\n/g, ''))).toBe('7KQ2-M9XD-4HPT');
+    },
+  );
+
   // It names real games, and the code has digits. "+ Post" reads the clipboard,
   // so a copied invite must not be filled in as a score.
   it.each([' ', '\n'])('isn’t taken for a game result when copied (link after %j)', async (separator) => {
