@@ -308,13 +308,13 @@ describe('untrusted text from ?join=', () => {
 });
 
 describe('copying on the iPhone step when the clipboard refuses', () => {
-  it('keeps the "copy it now" hint instead of claiming it was copied', async () => {
+  it('still shows the code, and doesn’t claim it was copied', async () => {
     phone.context = 'ios-safari';
     const writeText = vi.fn(() => Promise.reject(new DOMException('denied', 'NotAllowedError')));
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     renderRoot(CODE);
     await act(async () => click('Copy invite'));
-    expect(screen.getByText(/Copy it now/)).toBeInTheDocument();
+    expect(screen.getByText(CODE)).toBeInTheDocument();
     expect(screen.queryByText(/Invite copied/)).toBeNull();
   });
 

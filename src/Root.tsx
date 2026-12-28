@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { App } from './App';
 import { useAuth } from './data/auth';
 import { StoreProvider, useStoreStatus } from './data/store';
+import { finishIconInvite, takeInviteOutOfIcon } from './lib/iconInvite';
 import {
   asksToInstall,
   detectInstallContext,
@@ -32,11 +33,18 @@ export function Root({ initialShare, initialJoin }: Props) {
   useEffect(() => {
     if (auth.userId) forgetJoinCode();
   }, [auth.userId]);
+  const asksForIcon = auth.ready && !auth.userId && asksToInstall(context) && !skippedInstall;
+  useEffect(() => {
+    if (auth.ready && !asksForIcon) takeInviteOutOfIcon();
+  }, [auth.ready, asksForIcon]);
+  const finishInvite = () => {
+    if (initialJoin) finishIconInvite(initialJoin);
+  };
   // Only a real code is shown on the sign-up screens, so a made-up ?join= can't put its own words there.
   const shownInvite = joinCode && normalizeInviteCode(joinCode);
   if (!auth.ready) return <Centered>Loading…</Centered>;
   if (!auth.userId) {
-    if (asksToInstall(context) && !skippedInstall) {
+    if (asksForIcon) {
       return (
         <AddToHomeScreen
           context={context}
@@ -60,7 +68,7 @@ export function Root({ initialShare, initialJoin }: Props) {
   return (
     <StoreProvider key={auth.userId} userId={auth.userId}>
       <WhenLoaded>
-        <App initialShare={initialShare} initialJoin={joinCode} />
+        <App initialShare={initialShare} initialJoin={joinCode} onInviteDone={finishInvite} />
       </WhenLoaded>
     </StoreProvider>
   );

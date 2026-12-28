@@ -5,7 +5,7 @@ import { promptInstall, useInstallPrompt } from '../lib/installPrompt';
 
 interface Props {
   context: PhoneBrowser;
-  /** From an invite link: shown so it can be copied into the home-screen app. */
+  /** From an invite link. On iPhone the icon carries it into the app (src/lib/iconInvite.ts). */
   inviteCode: string | null;
   onContinueInBrowser: () => void;
 }
@@ -60,8 +60,6 @@ function IosSteps({
         Screen app.
       </p>
       <div className="screen-body">
-        {inviteCode && <InviteToCopy code={inviteCode} />}
-        {inviteCode && <h2 className="section-label">Then add the app</h2>}
         <ol className="steps">
           {!inSafari && (
             <Step icon={<SafariIcon />} title="Open this page in Safari">
@@ -90,9 +88,10 @@ function IosSteps({
             Don’t see it? Tap <b>View More</b>, or scroll down the list.
           </Step>
           <Step icon={<AppIcon />} title="Open Brag Board from your Home Screen">
-            {inviteCode ? 'Then tap Paste invite.' : 'You pick your name there.'}
+            {inviteCode ? 'Your invite comes with it. Pick a name, then join.' : 'You pick your name there.'}
           </Step>
         </ol>
+        {inviteCode && <InviteBackup code={inviteCode} />}
         <button type="button" className="textbtn" onClick={() => setConfirming(true)}>
           {inviteCode ? 'Join' : 'Continue'} in {browser} instead
         </button>
@@ -190,28 +189,30 @@ function ConfirmBrowser({
   );
 }
 
-function InviteToCopy({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false);
+/** In case the icon didn't bring the invite: the code, to paste or type in the app. */
+function InviteBackup({ code }: { code: string }) {
+  const [status, setStatus] = useState<string | null>(null);
   async function copy() {
     try {
       await navigator.clipboard.writeText(inviteLink(code));
-      setCopied(true);
+      setStatus('✓ Invite copied. Paste it in the app.');
     } catch {
-      setCopied(false);
+      setStatus('Couldn’t copy. Type the code in the app instead.');
     }
   }
   return (
     <div className="group-card">
-      <span className="section-label flush">Your invite code</span>
-      <p className="code-display" aria-label={`Invite code ${code.split('').join(' ')}`}>
-        {code}
+      <p className="hint flush">
+        If the app doesn’t say “You’re invited!”, use your invite code there:{' '}
+        <strong aria-label={`Invite code ${code.split('').join(' ')}`}>{code}</strong>
       </p>
-      <button type="button" className="primary" onClick={copy}>
+      <button type="button" className="textbtn" onClick={copy}>
         Copy invite
       </button>
-      <p className="hint" role="status">
-        {copied ? '✓ Invite copied. You’ll paste it in the app.' : 'Copy it now: you’ll paste it in the app.'}
+      <p className="hint flush" role="status">
+        {status}
       </p>
+      <p className="hint flush">Already have the app? Copy the invite, then paste it there under Join a group.</p>
     </div>
   );
 }

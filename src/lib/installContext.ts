@@ -59,8 +59,8 @@ export const asksToInstall = (context: InstallContext): context is PhoneBrowser 
   context === 'ios-safari' || context === 'ios-other' || context === 'android';
 
 /**
- * Where the name step offers "Paste invite": the home-screen app, which always
- * opens at "/" and so loses an invite link, and Android, as a fallback.
+ * Where the name step offers "Paste invite": the home-screen app, in case its icon
+ * didn't bring the invite (see iconInvite.ts), and Android, as a fallback.
  */
 export const offersPasteInvite = (context: InstallContext) => context === 'standalone' || context === 'android';
 

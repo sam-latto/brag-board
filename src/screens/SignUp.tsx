@@ -10,7 +10,7 @@ interface Props {
   stepLabel?: string;
   /**
    * Offers "Paste invite" when there's no invite yet. Used in the home-screen app,
-   * which always opens at "/" and so loses the invite link (see add-to-home-screen.md).
+   * in case its icon didn't bring the invite (see add-to-home-screen.md).
    */
   onPasteInvite?: (code: string | null) => void;
 }

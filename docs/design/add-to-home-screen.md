@@ -36,6 +36,15 @@ Copy rules: name the buttons exactly as the phone does (**Share**, **Add to Home
 
 ## Invites (iPhone)
 
+**Since 2026-12-28, the icon carries the invite** (`src/lib/iconInvite.ts`). This is Option C below, done without a `start_url`:
+
+- While the step shows in Safari, the page keeps `?join=CODE` in its address and points to `invite.webmanifest`, which has no `start_url`. By the web app manifest rules, the icon then opens the page's own address, with the invite in it.
+- The icon opens with that invite every time. Once the person joins or turns it down, the app remembers that and ignores it. A different invite still works.
+- Copying and pasting the invite, described below, is now only the backup.
+- **Not yet checked on a real iPhone or iPad.** If Safari uses the usual manifest anyway, the app opens without the invite and offers Paste invite, as before.
+
+The original design:
+
 The Home Screen app always starts at `/` (`start_url`), so `?join=…` is lost. Tapping the invite link again doesn't help on iPhone, because links always open in Safari, never in a Home Screen app.
 
 **Proposed (Decision 1, Option A):**
@@ -45,7 +54,7 @@ The Home Screen app always starts at `/` (`start_url`), so `?join=…` is lost. 
 - If the paste has no invite: "We couldn't find an invite in what you copied. Paste it again, or type the code after you pick a name." The code can still be typed on the Join screen.
 - Android: an installed app usually catches links in its scope, so tapping the invite link again opens it in the app. The paste row is shown there too, as a fallback.
 
-An optional experiment (Decision 1, Option C): before the person adds the icon, swap the page's manifest for one whose `start_url` is `/?join=CODE`, so the icon opens straight into the invite. iPhone reads the manifest when "Add" is tapped, so this may work, but it is untested, ties the icon to one group forever, and must be checked on a real phone.
+Option C was to swap the page's manifest for one that opens straight into the invite. It's now built: see the top of this section.
 
 ## The escape
 

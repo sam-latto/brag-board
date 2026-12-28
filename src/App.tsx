@@ -50,6 +50,8 @@ interface Props {
   initialShare?: string | null;
   /** An invite code from an invite link. */
   initialJoin?: string | null;
+  /** They joined with that invite, or turned it down. */
+  onInviteDone?: () => void;
 }
 
 interface PostStart extends PostDraft {
@@ -58,7 +60,7 @@ interface PostStart extends PostDraft {
 }
 
 /** The signed-in app. Expects the store to be loaded. */
-export function App({ initialShare = null, initialJoin = null }: Props) {
+export function App({ initialShare = null, initialJoin = null, onInviteDone }: Props) {
   const state = useAppState();
   const today = localDay();
   const groups = myGroups(state);
@@ -139,15 +141,27 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           }}
         />
       );
-    case 'join':
+    case 'join': {
+      const code = view.screen === 'join' ? view.code : undefined;
+      // Joining by hand says nothing about an invite they were sent.
+      const finishInvite = () => {
+        if (code) onInviteDone?.();
+      };
       return (
         <JoinGroup
-          initialCode={view.screen === 'join' ? view.code : undefined}
+          initialCode={code}
           myGroupIds={groups.map((g) => g.id)}
-          onJoined={openGroup}
-          onCancel={toGrid}
+          onJoined={(id) => {
+            finishInvite();
+            openGroup(id);
+          }}
+          onCancel={(lookUpFailed) => {
+            if (!lookUpFailed) finishInvite();
+            toGrid();
+          }}
         />
       );
+    }
     case 'group-settings': {
       const settingsGroup = view.screen === 'group-settings' && groups.find((g) => g.id === view.groupId);
       if (!settingsGroup) break;

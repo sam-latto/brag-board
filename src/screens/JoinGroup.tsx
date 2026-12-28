@@ -10,7 +10,8 @@ interface Props {
   /** Group ids the person is already in. */
   myGroupIds: string[];
   onJoined: (groupId: string) => void;
-  onCancel: () => void;
+  /** `lookUpFailed`: the last look-up didn't work (no connection, say), so they may not be turning it down. */
+  onCancel: (lookUpFailed: boolean) => void;
 }
 
 /** Join with an invite link or code: look up the group, show what it is, then confirm. */
@@ -20,6 +21,7 @@ export function JoinGroup({ initialCode = '', myGroupIds, onJoined, onCancel }: 
   const [preview, setPreview] = useState<GroupPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lookUpFailed, setLookUpFailed] = useState(false);
 
   // The store cleans up the code (case, look-alike letters, whole links).
   async function lookUp() {
@@ -27,6 +29,7 @@ export function JoinGroup({ initialCode = '', myGroupIds, onJoined, onCancel }: 
     setBusy(true);
     const found = await previewGroup(code);
     setBusy(false);
+    setLookUpFailed(!found.ok);
     if (!found.ok) setError(found.error);
     else if (!found.preview) setError(WRONG_INVITE_CODE);
     else setPreview(found.preview);
@@ -46,7 +49,7 @@ export function JoinGroup({ initialCode = '', myGroupIds, onJoined, onCancel }: 
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" onClick={onCancel}>
+        <button type="button" className="back" onClick={() => onCancel(lookUpFailed)}>
           <Chevron dir="left" />
           Cancel
         </button>
