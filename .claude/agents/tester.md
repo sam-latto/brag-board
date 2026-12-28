@@ -14,7 +14,7 @@ You may write and edit **test files only** (`*.test.ts`, `*.test.tsx`, files und
 - **Ranking:** places are right for "higher is better" and "lower is better", fails rank below everyone who finished, ties share a place, and people who didn't play show no place.
 - **Custom games:** for a game a group adds with paste-and-tap, parsing a new result of the same shape picks out the same number.
 - **App flows:** sign up, create a group, join with an invite code, post a score, see the grid, belong to two groups at once.
-- Run the full test suite (`npm test`, or whatever `package.json` defines) and report the results with their output. Never call a test passing that you didn't run.
+- While writing tests, run only the files you are working on. When you finish, run what the change can affect, following "Which tests to run" in `CLAUDE.md`, and report the results with their output and which tests you ran. The main session runs the full suite (`npm run check`) before committing. Never call a test passing that you didn't run.
 
 ## 2. Security checks
 

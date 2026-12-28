@@ -44,12 +44,26 @@ For each feature:
 2. **Build** the feature.
 3. **Review:** run `code-reviewer`, then fix what it finds.
 4. **Test:** run `tester`, then fix any failures or security issues.
-5. Commit only after review and tests are clean, and only when the user asks.
+5. Run `npm run check` once, when the change is finished. Commit only after review and checks are clean, and only when the user asks.
+
+## Which tests to run
+
+Don't run the full suite after every edit. While working, run what the change can affect:
+
+- Docs or text only: `npm run format:check`
+- App code: `npm run test:changed` and `npm run typecheck`
+- Anything in `supabase/`: `npm run test:db`
+- `fixtures/`, or anything else tests read from disk: the tests that use it, by path (`npx vitest run src/games`)
+
+`test:changed` follows imports from uncommitted files, so it misses files that tests read from disk, such as migrations and fixtures.
+
+Before committing, `npm run check` must pass on the final code. Nothing else runs the tests before a deploy. If it already passed and nothing has changed since, don't run it again. For a change to docs only, `npm run format:check` is enough.
 
 ## Commands
 
 - `npm run dev`: run the app at http://localhost:5173
-- `npm test`, `npm run lint`, `npm run typecheck`, `npm run format:check`: all must pass before committing
+- `npm run check`: runs `npm test`, `npm run lint`, `npm run typecheck` and `npm run format:check` at the same time; must pass before committing
+- `npm run test:changed`, `npm run test:db`: only the tests for uncommitted changes, or only the database tests
 - `npm run format`: format with Prettier
 - `node scripts/make-icons.mjs`: regenerate the PNG app icons
 - `npm run build:api`: rebuild `api/share.js` after changing `src/server`, `src/games` or `src/lib/dates.ts` (a test fails if it's out of date)

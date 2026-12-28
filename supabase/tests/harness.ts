@@ -55,8 +55,11 @@ export interface TestDb {
 
 export const migrationSql = (file: string) => readFileSync(join(MIGRATIONS, file), 'utf8');
 
-/** A database with every migration applied, or only those before the file `before`. */
-export async function createTestDb({ before }: { before?: string } = {}): Promise<TestDb> {
+// Building a database takes seconds and copying one is much faster, so each test
+// file builds it once and every test gets its own copy of that untouched snapshot.
+const snapshots = new Map<string | undefined, Promise<Blob>>();
+
+async function buildSnapshot(before?: string): Promise<Blob> {
   const db = new PGlite();
   await db.exec(SUPABASE_STANDIN);
   for (const file of readdirSync(MIGRATIONS)
@@ -64,6 +67,16 @@ export async function createTestDb({ before }: { before?: string } = {}): Promis
     .sort()) {
     await db.exec(migrationSql(file));
   }
+  const snapshot = await db.dumpDataDir('none');
+  await db.close();
+  return snapshot;
+}
+
+/** A new database with every migration applied, or only those before the file `before`. */
+export async function createTestDb({ before }: { before?: string } = {}): Promise<TestDb> {
+  const snapshot = snapshots.get(before) ?? buildSnapshot(before);
+  snapshots.set(before, snapshot);
+  const db = await PGlite.create({ loadDataDir: await snapshot });
 
   async function as<T>(userId: string | null, sql: string, params: unknown[] = []): Promise<T[]> {
     return db.transaction(async (tx) => {

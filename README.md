@@ -21,14 +21,13 @@ The real app is hosted by Sam, and its database is on Supabase. You don't need e
 
 ## Checks
 
-These must all pass before a change is committed:
+This must pass before a change is committed. It runs the tests, lint, type check and format check at the same time:
 
 ```sh
-npm test
-npm run lint
-npm run typecheck
-npm run format:check
+npm run check
 ```
+
+While you work, `npm run test:changed` runs only the tests affected by your uncommitted changes. After changing a database migration, run `npm run test:db` instead.
 
 `npm run format` fixes formatting. The database tests in `supabase/tests` run on PGlite, an in-memory Postgres, so they need no setup.
 
