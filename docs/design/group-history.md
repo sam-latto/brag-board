@@ -68,7 +68,7 @@ Days nobody played are left out. The list starts with 14 days, and "Show earlier
 ## Who counts
 
 - **Someone who joined later:** scores count from 14 days before they joined, for averages and records. A line under the days says so (frame 7).
-- **A game added later:** the same, from 14 days before the group added it.
+- **A game added later:** the same, from 14 days before the group added it. A game that's removed and added back keeps its first date.
 - **Someone removed, or who left:** their scores go. Past places are worked out again, and a record they held passes to the next best.
 - **Someone who rejoins:** counts from 14 days before they rejoined, because the join date is reset.
 

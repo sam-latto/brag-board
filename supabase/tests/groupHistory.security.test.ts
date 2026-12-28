@@ -94,16 +94,9 @@ describe('nobody can widen what counts', () => {
     expect(await oldPosts(ana)).toEqual([]);
   });
 
-  it('by adding a game with an earlier date; adding it again starts afresh', async () => {
-    await t.as(ana, 'delete from group_games where group_id = $1', [group]);
-    const insert = `insert into group_games (group_id, game_id, added_at) values ($1, 'krillion', $2)`;
+  it('by adding a game with an earlier date', async () => {
+    const insert = `insert into group_games (group_id, game_id, added_at) values ($1, 'contexto', $2)`;
     await expect(t.as(ana, insert, [group, LONG_AGO])).rejects.toThrow(/row-level security/);
-    await t.as(ana, `select add_group_games($1, '{krillion}')`, [group]);
-    const [added] = await t.admin<{ fresh: boolean }>(
-      `select added_at > now() - interval '1 hour' as fresh from group_games where group_id = $1`,
-      [group],
-    );
-    expect(added).toEqual({ fresh: true });
   });
 
   it('by changing when they joined', async () => {

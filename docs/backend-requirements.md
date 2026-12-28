@@ -28,7 +28,7 @@ These are rules the server must enforce. The UI checks them too, but a UI check 
 ## Group history
 
 - Averages, finishes and records are worked out in the database (migration `20261227000000_group_history.sql`): `group_history()`, `group_game_days()` and `group_day()`. Only members of the group can call them, and they return only its current members' scores in its games.
-- Scores count from 14 days before someone joined and before the game was added (`group_games.added_at`). Keep the places in step with `src/ranking/rank.ts` and `src/data/sampleHistory.ts`: `supabase/tests/groupHistory.test.ts` compares them.
+- Scores count from 14 days before someone joined and before the game was added (`group_games.added_at`). A game removed and added back keeps its first date (migration `20261228000000_keep_game_start.sql`). Keep the places in step with `src/ranking/rank.ts` and `src/data/sampleHistory.ts`: `supabase/tests/groupHistory.test.ts` compares them.
 
 ## Groups and invites
 
