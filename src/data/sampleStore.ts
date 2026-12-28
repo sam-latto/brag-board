@@ -1,12 +1,13 @@
 // The in-memory store used without Supabase (local trying out, and tests).
-import { useEffect, useMemo, useReducer, useRef } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { localDay } from '../lib/dates';
 import { normalizeInviteCode, sampleInviteCode } from '../lib/inviteCode';
 import { checkAddGames, checkNewGame, checkSetGameLink } from './groupGames';
 import { checkRemoveMember, checkStarter, REMOVED_FROM_GROUP } from './members';
 import { checkNewPost } from './posting';
-import { sampleState } from './sampleData';
-import { allGames } from './selectors';
+import { olderSamplePosts, sampleState } from './sampleData';
+import { gameDays, groupHistory, groupPosts } from './sampleHistory';
+import { allGames, myGroups } from './selectors';
 import type { PostingKeyInfo, Store, StoreActions } from './store';
 import type { CustomGameRule } from '../games/customGame';
 import { EXAMPLE_GAMES, EXAMPLE_SUGGESTIONS, SUGGESTIONS } from '../games/suggestions';
@@ -118,12 +119,16 @@ function addToGroup(state: AppState, groupId: string, gameIds: string[]): AppSta
   };
 }
 
+const NOT_IN_GROUP = { ok: false, error: 'You’re not in this group.' } as const;
+
 // Stand-in for uploading to storage: a URL that works only in this browser tab.
 const storeScreenshot = (blob: Blob) => URL.createObjectURL(blob);
 
 export function useSampleStore(initialState?: AppState): Store {
-  const [state, dispatch] = useReducer(reducer, initialState ?? sampleState());
+  const [state, dispatch] = useReducer(reducer, null, () => initialState ?? sampleState());
   const me = state.currentMemberId;
+  // Posts from before the days in the state, which only a group's history shows.
+  const [olderPosts] = useState(() => (initialState ? [] : olderSamplePosts()));
   // Sample mode has no server: the key's details live here, and it's never "used".
   const postingKey = useRef<PostingKeyInfo | null>(null);
   const hiddenSuggestions = useRef<string[]>([]);
@@ -146,6 +151,8 @@ export function useSampleStore(initialState?: AppState): Store {
       const normalized = normalizeInviteCode(code);
       return normalized ? state.groups.find((g) => g.inviteCode === normalized) : undefined;
     };
+    const findMyGroup = (groupId: string) => myGroups(state).find((g) => g.id === groupId);
+    const everyPost = [...olderPosts, ...state.posts];
     const isRemoved = (groupId: string) => removals.current.some((r) => r.groupId === groupId && r.memberId === me);
     return {
       async addPost({ text, result, screenshot }) {
@@ -244,6 +251,20 @@ export function useSampleStore(initialState?: AppState): Store {
           }));
         return { ok: true, removed };
       },
+      async getGroupHistory(groupId) {
+        const group = findMyGroup(groupId);
+        if (!group) return NOT_IN_GROUP;
+        return { ok: true, history: groupHistory(everyPost, group, allGames(state), localDay()) };
+      },
+      async getGameDays(groupId, gameId, before) {
+        const group = findMyGroup(groupId);
+        return group ? { ok: true, posts: gameDays(everyPost, group, gameId, before) } : NOT_IN_GROUP;
+      },
+      async getDayPosts(groupId, day) {
+        const group = findMyGroup(groupId);
+        if (!group) return NOT_IN_GROUP;
+        return { ok: true, posts: groupPosts(everyPost, group).filter((p) => p.day === day) };
+      },
       async addGroupGames(groupId, gameIds) {
         // A made-up suggested game joins the sample library when it's first added to a group.
         const newExamples = EXAMPLE_GAMES.filter(
@@ -311,7 +332,7 @@ export function useSampleStore(initialState?: AppState): Store {
         return { ok: true };
       },
     };
-  }, [state, me]);
+  }, [state, me, olderPosts]);
 
   return { state, loadError: null, actions, refresh: async () => true };
 }

@@ -96,6 +96,15 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - Only the person who added a game can add, change or remove its link, from the game's page. Everyone who plays it gets Play.
   - The site's name shows inside the Play button on the game's page (frame 8) and in small text under the game's name on the board and My games (frame 10). Frames 9 and 11 are dropped.
 
+- **2026-12-27: Each group gets a history of past finishes and records.** Reference: `group-history.md`, `mockups/group-history.html`.
+  - The way in is a small clock and "History" in the day bar, on the board and on each game's page (frames 5, 8). There's no Scores / History toggle with two equal halves: Scores is the main thing.
+  - It's a grid like the board, with each game's record and the name of who holds it.
+  - The big number in each cell is the person's average place in that game. Under it, how many times they won ("9 wins"), and nothing else, to keep the cells calm (frame 2). The 1st, 2nd and 3rd counts are on the game's page (frame 6).
+  - An average needs 5 days. In All time, being marked best needs 15.
+  - A day when only one person played doesn't count as a win. The score can still be a record.
+  - People who equal a record share it, however many there are: "2/6 Ana, Leo" or "2/6 Ana +2" on the grid, and every name on the game's page.
+  - Connections and Strands show no record at all, on the grid or the game's page, because perfect scores are common (frame 7).
+
 ## Waiting on the user
 
 _None._

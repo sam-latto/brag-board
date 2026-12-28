@@ -8,6 +8,7 @@ import type { Direction, ParsedResult } from '../games/types';
 import { addDays, fromDay, localDay } from '../lib/dates';
 import { normalizeInviteCode } from '../lib/inviteCode';
 import { checkAddGames, checkNewGame, checkSetGameLink, NAME_TAKEN } from './groupGames';
+import type { Finishes, GroupHistory } from './history';
 import { checkRemoveMember, checkStarter } from './members';
 import { checkNewPost } from './posting';
 import { useRefreshingState } from './refreshingState';
@@ -56,8 +57,16 @@ interface GameRow {
   created_at: string;
 }
 
+/** What group_history() returns (migration 20261227000000_group_history.sql). */
+interface HistoryRow {
+  finishes: (Omit<Finishes, 'gameId' | 'memberId'> & { game_id: string; member_id: string })[];
+  records: { game_id: string; score_count: number; holders: PostRow[] }[];
+  first_days: Record<string, string>;
+}
+
 const FAILED_TO_SAVE = 'Couldn’t save. Check your connection and try again.';
 const LOAD_FAILED = 'Couldn’t load your groups. Check your connection and try again.';
+const HISTORY_FAILED = 'Couldn’t load the history. Check your connection and try again.';
 const UNIQUE_VIOLATION = '23505';
 
 /**
@@ -88,6 +97,47 @@ function resultFor(row: PostRow, state: Pick<AppState, 'customGames'>): ParsedRe
     failed: row.failed,
     display,
     note: outcome.ok ? outcome.result.note : undefined,
+  };
+}
+
+function toPost(row: PostRow, state: Pick<AppState, 'customGames'>, screenshotUrl?: string): Post {
+  return {
+    id: row.id,
+    memberId: row.member_id,
+    day: row.day,
+    postedAt: row.posted_at,
+    text: row.text,
+    result: resultFor(row, state),
+    screenshotUrl,
+  };
+}
+
+/** Turns rows into posts, with links to their screenshots. */
+async function toPostsWithScreenshots(rows: PostRow[], state: Pick<AppState, 'customGames'>): Promise<Post[]> {
+  if (!supabase) throw new Error('Supabase is not configured');
+  const paths = rows.flatMap((p) => p.screenshot_path ?? []);
+  // If signing fails the posts still load, just without their screenshots.
+  const signed = paths.length
+    ? await supabase.storage.from(SCREENSHOTS).createSignedUrls(paths, SIGNED_URL_SECONDS)
+    : { data: [], error: null };
+  if (signed.error) console.warn('Couldn’t load screenshots', signed.error.message);
+  const urlFor = new Map((signed.data ?? []).flatMap((s) => (s.signedUrl && s.path ? [[s.path, s.signedUrl]] : [])));
+  return rows.map((row) => toPost(row, state, row.screenshot_path ? urlFor.get(row.screenshot_path) : undefined));
+}
+
+function toHistory(row: HistoryRow, state: Pick<AppState, 'customGames'>): GroupHistory {
+  return {
+    finishes: row.finishes.map(({ game_id, member_id, ...rest }) => ({
+      ...rest,
+      gameId: game_id,
+      memberId: member_id,
+    })),
+    records: row.records.map((r) => ({
+      gameId: r.game_id,
+      scoreCount: r.score_count,
+      holders: r.holders.map((row) => toPost(row, state)),
+    })),
+    firstDays: row.first_days,
   };
 }
 
@@ -125,15 +175,6 @@ async function load(userId: string): Promise<AppState> {
     url: g.url,
   }));
 
-  const postRows = posts.data as PostRow[];
-  const paths = postRows.flatMap((p) => p.screenshot_path ?? []);
-  // If signing fails the posts still load, just without their screenshots.
-  const signed = paths.length
-    ? await supabase.storage.from(SCREENSHOTS).createSignedUrls(paths, SIGNED_URL_SECONDS)
-    : { data: [], error: null };
-  if (signed.error) console.warn('Couldn’t load screenshots', signed.error.message);
-  const urlFor = new Map((signed.data ?? []).flatMap((s) => (s.signedUrl && s.path ? [[s.path, s.signedUrl]] : [])));
-
   return {
     currentMemberId: userId,
     members: (profiles.data as { id: string; display_name: string }[]).map((p) => ({ id: p.id, name: p.display_name })),
@@ -150,15 +191,7 @@ async function load(userId: string): Promise<AppState> {
     // my_added_games returns a table of game ids (migration 20261224000200_game_links.sql).
     addedGameIds: (added.data as { game_id: string }[]).map((r) => r.game_id),
     myGameIds: (mine.data as { game_id: string }[]).map((r) => r.game_id),
-    posts: postRows.map((row): Post => ({
-      id: row.id,
-      memberId: row.member_id,
-      day: row.day,
-      postedAt: row.posted_at,
-      text: row.text,
-      result: resultFor(row, { customGames }),
-      screenshotUrl: row.screenshot_path ? urlFor.get(row.screenshot_path) : undefined,
-    })),
+    posts: await toPostsWithScreenshots(posts.data as PostRow[], { customGames }),
   };
 }
 
@@ -302,6 +335,28 @@ export function useSupabaseStore(userId: string): Store {
           ok: true,
           removed: rows.map((r) => ({ memberId: r.member_id, name: r.display_name ?? '', removedAt: r.removed_at })),
         };
+      },
+
+      async getGroupHistory(groupId) {
+        const { data, error } = await db.rpc('group_history', { target_group: groupId, today: localDay() });
+        if (error || !data || !state) return { ok: false, error: HISTORY_FAILED };
+        return { ok: true, history: toHistory(data as HistoryRow, state) };
+      },
+
+      async getGameDays(groupId, gameId, before) {
+        const { data, error } = await db.rpc('group_game_days', {
+          target_group: groupId,
+          target_game: gameId,
+          before_day: before,
+        });
+        if (error || !data || !state) return { ok: false, error: HISTORY_FAILED };
+        return { ok: true, posts: (data as PostRow[]).map((row) => toPost(row, state)) };
+      },
+
+      async getDayPosts(groupId, day) {
+        const { data, error } = await db.rpc('group_day', { target_group: groupId, target_day: day });
+        if (error || !data || !state) return { ok: false, error: HISTORY_FAILED };
+        return { ok: true, posts: await toPostsWithScreenshots(data as PostRow[], state) };
       },
 
       async addGroupGames(groupId, gameIds) {

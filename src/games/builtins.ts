@@ -202,6 +202,7 @@ const connections: GameDefinition = {
   url: 'https://www.nytimes.com/games/connections',
   direction: 'lower',
   ruleLabel: 'Fewest mistakes',
+  perfectIsCommon: true,
   puzzleDate: daysAfter(CONNECTIONS_DAY_ZERO),
   parse(text) {
     const header = /\bConnections\s+Puzzle #(\d{1,5})\b/i.exec(text);
@@ -234,6 +235,7 @@ const strands: GameDefinition = {
   url: 'https://www.nytimes.com/games/strands',
   direction: 'lower',
   ruleLabel: 'Fewest hints',
+  perfectIsCommon: true,
   puzzleDate: daysAfter(STRANDS_DAY_ZERO),
   parse(text) {
     // The line after the header is the day's theme. A row of marks there means the

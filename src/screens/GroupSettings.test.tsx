@@ -225,6 +225,7 @@ describe('hostile names', () => {
           onOpenGame={() => {}}
           onOpenProfile={() => {}}
           onOpenGroupSettings={onOpen}
+          onOpenHistory={() => {}}
           onCreateOrJoin={() => {}}
           onPost={() => {}}
         />
@@ -252,6 +253,7 @@ describe('no other group’s data', () => {
           onOpenGame={() => {}}
           onOpenProfile={() => {}}
           onOpenGroupSettings={() => {}}
+          onOpenHistory={() => {}}
           onCreateOrJoin={() => {}}
           onPost={() => {}}
         />

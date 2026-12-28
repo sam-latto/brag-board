@@ -30,6 +30,8 @@ export interface GameDefinition {
   direction: Direction;
   /** Shown under the game name, e.g. "Fewest guesses". */
   ruleLabel: string;
+  /** People often get the best score there is, so a record says little and a group's history shows none. */
+  perfectIsCommon?: true;
   /**
    * Reads a shared result. Returns null when the text isn't from this game.
    * `today` is used only to fill in a missing year.

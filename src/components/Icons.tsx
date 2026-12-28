@@ -25,6 +25,16 @@ export function GearIcon({ size = 20 }: { size?: number }) {
   );
 }
 
+/** The clock beside "History". Decorative: the button carries the words. */
+export function ClockIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden="true">
+      <circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M9 5v4.4l3 1.8" fill="none" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
 /** The "X" on the post sheet's close button. Decorative: the button has its own label. */
 export function CloseIcon({ size = 18 }: { size?: number }) {
   return (

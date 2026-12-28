@@ -4,6 +4,7 @@ import { WORDLE_DAY_ZERO } from '../games/builtins';
 import { parseShare } from '../games/parseShare';
 import { addDays, fromDay, localDay } from '../lib/dates';
 import type { AppState, Group, Member, Post } from './types';
+import { HISTORY_DAYS } from './validation';
 
 /** The person you are in sample mode. */
 export const SAMPLE_MEMBER_ID = 'maya';
@@ -152,6 +153,31 @@ function earlierPosts(day: string, offset: number): SamplePost[] {
   return scores[offset] ?? [];
 }
 
+/**
+ * Made-up results for one past day, so a group's history has something to add up.
+ * A day always gives the same results. People skip about one game in four.
+ */
+function pastPosts(day: string, offset: number, memberIds: string[]): SamplePost[] {
+  return memberIds.flatMap((memberId, m) => {
+    /** A number from 0 to below `size` that jumps around by day, person and game. */
+    const pick = (seed: number, size: number) =>
+      ((offset * offset * 31 + m * 47 + seed * 89 - offset * m * 13) % 101) % size;
+    const paintPuzzle = 21 + offset;
+    const results = [
+      share.wordle(wordleNumber(day), pick(1, 9) === 8 ? 'X' : 2 + pick(2, 5)),
+      share.mini(day, `0:${20 + pick(3, 40)}`),
+      share.krillion(155 + offset, 150 + 3 * pick(4, 80)),
+      share.pin(day, 40 + pick(5, 60), 30 + pick(6, 60), 20 + pick(7, 70)),
+      paintPuzzle > 0 ? share.paint(paintPuzzle, 30 + pick(8, 60), 30 + pick(9, 60), 70) : null,
+      share.farflung(74 + offset, 200 + 3 * pick(10, 90)),
+      share.contexto(day, 5 + pick(11, 70)),
+    ];
+    return results.flatMap((text, game): SamplePost[] =>
+      text === null || pick(game + 20, 4) === 0 ? [] : [[memberId, 30 + 10 * m + game, text]],
+    );
+  });
+}
+
 // A plain placeholder image, so the screenshot viewer has something to show.
 const PLACEHOLDER_SCREENSHOT =
   'data:image/svg+xml;charset=utf-8,' +
@@ -160,33 +186,48 @@ const PLACEHOLDER_SCREENSHOT =
       '<text x="195" y="390" fill="#e2ebf5" font-family="system-ui" font-size="22" text-anchor="middle">Sample screenshot</text></svg>',
   );
 
-function buildPosts(today: string): Post[] {
-  const posts: Post[] = [];
-  for (const offset of [0, -1, -2, -3, -4]) {
-    const day = addDays(today, offset);
-    for (const [memberId, minutes, text, hasScreenshot] of offset >= -1
-      ? samplePosts(day, offset)
-      : earlierPosts(day, offset)) {
-      const outcome = parseShare(text, undefined, fromDay(day));
-      if (!outcome.ok) throw new Error(`Sample result did not parse: ${text}`);
-      const postedAt = fromDay(day);
-      postedAt.setHours(7, minutes);
-      posts.push({
-        id: `${day}-${memberId}-${outcome.result.gameId}`,
-        memberId,
-        day,
-        postedAt: postedAt.toISOString(),
-        text: outcome.text,
-        result: outcome.result,
-        screenshotUrl: hasScreenshot ? PLACEHOLDER_SCREENSHOT : undefined,
-      });
-    }
-  }
-  return posts;
+function toPost(day: string, [memberId, minutes, text, hasScreenshot]: SamplePost): Post {
+  const outcome = parseShare(text, undefined, fromDay(day));
+  if (!outcome.ok) throw new Error(`Sample result did not parse: ${text}`);
+  const postedAt = fromDay(day);
+  postedAt.setHours(7, minutes);
+  return {
+    id: `${day}-${memberId}-${outcome.result.gameId}`,
+    memberId,
+    day,
+    postedAt: postedAt.toISOString(),
+    text: outcome.text,
+    result: outcome.result,
+    screenshotUrl: hasScreenshot ? PLACEHOLDER_SCREENSHOT : undefined,
+  };
 }
 
+/** Posts from `newest` days before today back to `oldest` days before it. */
+function buildPosts(today: string, newest: number, oldest: number, postsOn: typeof samplePosts): Post[] {
+  const daysAgo = Array.from({ length: oldest - newest + 1 }, (_, i) => newest + i);
+  return daysAgo.flatMap((ago) => {
+    const day = addDays(today, -ago);
+    return postsOn(day, -ago).map((post) => toPost(day, post));
+  });
+}
+
+const EVERYONE = members.map((m) => m.id);
+const FRIENDS = EVERYONE.filter((id) => id !== SAMPLE_MEMBER_ID);
+/** How many days back the sample history goes. */
+const OLDEST_SAMPLE_DAY = 45;
+
+/** Everyone's posts from before the days `sampleState` holds, as the server would keep them. */
+export const olderSamplePosts = (today: string = localDay()): Post[] =>
+  buildPosts(today, HISTORY_DAYS + 1, OLDEST_SAMPLE_DAY, (day, offset) => pastPosts(day, offset, EVERYONE));
+
 export function sampleState(today: string = localDay()): AppState {
-  const posts = buildPosts(today);
+  const posts = [
+    ...buildPosts(today, 0, 1, samplePosts),
+    ...buildPosts(today, 2, HISTORY_DAYS, (day, offset) => [
+      ...earlierPosts(day, offset),
+      ...pastPosts(day, offset, FRIENDS),
+    ]),
+  ];
   const mine = posts.filter((p) => p.memberId === SAMPLE_MEMBER_ID);
   return {
     currentMemberId: SAMPLE_MEMBER_ID,

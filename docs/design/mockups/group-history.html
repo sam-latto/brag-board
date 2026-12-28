@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brag Board - Group history (third round)</title>
+<style>
+  /* Group history, third round. See docs/design/group-history.md for what's confirmed and what's proposed.
+     Tally in Slate blue, same tokens as src/styles.css. No web font is loaded: it shows Archivo
+     if installed, otherwise the system font. The real app ships Archivo. */
+  .light {
+    --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f3f6; --line: #d5dae1;
+    --text: #1a2230; --muted: #5a6472; --accent: #34495e; --on-accent: #ffffff;
+    --wash: #d7e3f0; --on-wash: #1f3147; --wash-line: #34495e;
+    --mine: #f0f4f8; --mine-line: #34495e; --fail: #c0141b;
+    color-scheme: light;
+  }
+  .dark {
+    --bg: #15181c; --surface: #1c2026; --surface-2: #252a31; --line: #383e47;
+    --text: #e8edf2; --muted: #a6afbb; --accent: #b8c8da; --on-accent: #141b24;
+    --wash: #33475e; --on-wash: #e2ebf5; --wash-line: #33475e;
+    --mine: #1b2028; --mine-line: #b8c8da; --fail: #ff7b72;
+    color-scheme: dark;
+  }
+
+  /* Presentation page (not part of the design) */
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: #5d6169; font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .intro { max-width: 1640px; margin: 0 auto 20px; color: #fff; }
+  .intro h1, .group { margin: 0 0 4px; font-size: 22px; }
+  .intro p { margin: 0 0 6px; max-width: 860px; font-size: 14px; line-height: 1.5; color: #e7e9ed; }
+  .group { margin: 36px auto 14px; max-width: 1640px; color: #fff; }
+  .frames { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; max-width: 100%; }
+  figcaption { color: #fff; font-size: 13px; margin: 0 0 8px; max-width: 390px; min-height: 92px; line-height: 1.4; }
+  figcaption b { font-size: 15px; display: block; }
+  .status { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #e7e9ed; color: #1a2230; font-size: 12px; font-weight: 700; }
+  .symbols { position: absolute; width: 0; height: 0; }
+  .then { margin: 28px 0 0; padding: 8px 16px; background: #5d6169; color: #fff; font-size: 13px; font-weight: 700; }
+
+  .app { width: 390px; max-width: 100%; min-height: 780px; padding-bottom: 20px; overflow: hidden; position: relative; display: flex; flex-direction: column;
+    background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.35; border-radius: 28px; }
+  .app > * { flex-shrink: 0; }
+  .app a { color: inherit; text-decoration: none; }
+  .app svg { display: block; flex: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* Header, as on the board */
+  .top { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; }
+  .brand { margin-right: auto; font-size: 17px; font-weight: 800; font-stretch: 75%; }
+  .postbtn { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 44px; padding: 0 14px; border-radius: 6px; background: var(--wash); border: 2px solid var(--wash-line); color: var(--on-wash) !important; font-size: 18px; font-weight: 800; font-stretch: 75%; }
+  .metile { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-weight: 800; font-size: 17px; }
+  .switcher { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 4px 16px 0; font-size: 42px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.01em; }
+  .meta { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin: 0 16px; }
+  .count { font-weight: 500; color: var(--muted); }
+  .metabtn { display: inline-flex; align-items: center; min-height: 44px; padding-left: 8px; font-weight: 700; color: var(--accent) !important; }
+
+  /* Day bar with History (confirmed), and the strip that replaces it */
+  .datebar { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding: 0 4px; border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); }
+  .arrows { display: flex; align-items: center; }
+  .ar { width: 44px; height: 48px; display: grid; place-items: center; }
+  .off { color: var(--line); }
+  .day { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .day b, .strip b { font-size: 22px; font-weight: 800; font-stretch: 75%; white-space: nowrap; }
+  .day small { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .hist { display: inline-flex; align-items: center; gap: 5px; min-height: 48px; padding: 0 12px 0 10px; border-left: 1px solid var(--line); font-size: 15px; font-weight: 700; color: var(--accent) !important; }
+  .strip { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 50px; margin-top: 12px; padding: 0 16px 0 8px; border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); }
+  .chips + .strip, .chips + .datebar { margin-top: 0; border-top: 0; }
+  .key { margin: 0; padding: 10px 16px 0; font-size: 14px; color: var(--muted); }
+  .key b { color: var(--text); }
+
+  /* Every table */
+  .wrap { position: relative; overflow-x: auto; scrollbar-width: none; }
+  table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  th, td { padding: 0; }
+  thead th { padding: 12px 6px 8px; font-size: 15px; font-weight: 700; font-stretch: 75%; text-align: center; vertical-align: bottom; white-space: nowrap; border-bottom: 2px solid var(--accent); }
+  thead th.you { background: var(--accent); color: var(--on-accent); border-radius: 6px 6px 0 0; }
+  thead th.corner { position: sticky; left: 0; z-index: 2; padding-left: 16px; background: var(--bg); text-align: left; color: var(--muted); font-size: 14px; font-weight: 500; font-stretch: 100%; }
+  tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; border-bottom: 1px solid var(--line); }
+  tbody td { text-align: center; border-bottom: 1px solid var(--line); }
+  .dash { font-size: 17px; color: var(--muted); line-height: 1; }
+  .note { margin: 0; padding: 12px 16px 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+  /* The history grid */
+  .h thead th { min-width: 68px; }
+  .h thead th.corner { min-width: 134px; }
+  .h tbody td { height: 72px; }
+  .gc { display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 134px; min-height: 72px; padding-left: 16px; }
+  .g { font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .r { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a { position: relative; isolation: isolate; display: inline-block; padding: 5px 9px; font-size: 26px; font-weight: 500; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; }
+  .w .a { font-weight: 800; color: var(--on-wash); }
+  .w .a::before, .mark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--wash); transform: skewX(-8deg); border-radius: 2px; }
+  .few { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .h td small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  /* Option C: three evenly spaced counts */
+  .cs thead th { min-width: 80px; }
+  .cs td small i { font-style: normal; }
+  .cs td small { display: grid; grid-template-columns: repeat(3, 22px); justify-content: center; font-variant-numeric: tabular-nums; }
+  /* Option D: what the numbers show */
+  .show { display: flex; gap: 18px; padding: 0 16px; }
+  .show a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .show a[aria-current] { font-weight: 800; color: var(--text); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
+
+  /* The daily board and days on a game's page: score and place, as today */
+  .d thead th { min-width: 82px; }
+  .d tbody th { min-width: 98px; }
+  .d tbody td { height: 62px; }
+  .d tbody td.you { background: var(--mine); }
+  .dc { display: flex; align-items: center; min-height: 62px; padding-left: 16px; font-weight: 700; color: var(--accent) !important; text-decoration: underline !important; text-decoration-thickness: 2px !important; text-underline-offset: 3px; white-space: nowrap; }
+  .bc { display: flex; flex-direction: column; justify-content: center; min-width: 118px; min-height: 70px; padding-left: 16px; }
+  .c { position: relative; isolation: isolate; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 8px; }
+  .sc { font-size: 24px; font-weight: 800; font-stretch: 75%; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .sc small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .pl { font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .pl.pod { font-weight: 700; color: var(--text); }
+  .bad { color: var(--fail); }
+  .pl .bad { font-weight: 700; }
+  .win .c::before { content: ""; position: absolute; inset: 0 -2px; z-index: -1; background: var(--wash); transform: skewX(-8deg); border-radius: 2px; }
+  .win .c, .win .c small, .win .pl { color: var(--on-wash); }
+  .win .pl { font-weight: 700; }
+  .add { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; min-height: 44px; border-radius: 6px; background: var(--accent); color: var(--on-accent) !important; font-weight: 800; }
+
+  /* A game's page */
+  .stop { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px 0 8px; }
+  .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+  .strip .back { font-size: 15px; color: var(--accent); }
+  .title { margin: 0 16px; font-size: 44px; font-weight: 800; font-stretch: 75%; line-height: 1; letter-spacing: -.01em; }
+  .sub { display: flex; justify-content: space-between; align-items: center; margin: 6px 16px 0; font-weight: 500; color: var(--muted); }
+  .sub b { color: var(--text); font-size: 20px; font-weight: 800; font-stretch: 75%; }
+  .chips { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-top: 12px; padding: 0 12px; border-bottom: 2px solid var(--accent); }
+  .chips a { flex: none; display: grid; place-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px 6px 0 0; font-size: 17px; font-weight: 700; font-stretch: 75%; color: var(--muted); }
+  .chips a[aria-current] { background: var(--accent); color: var(--on-accent); }
+  .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 2px solid var(--accent); border-radius: 6px; font-weight: 700; white-space: nowrap; }
+  .wide { margin: 14px 16px 0; min-height: 52px; font-size: 16px; }
+  .textlink { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; white-space: nowrap; color: var(--accent) !important; text-decoration: underline !important; text-decoration-thickness: 2px !important; text-underline-offset: 3px; }
+  .h2 { margin: 26px 16px 8px; font-size: 22px; font-weight: 800; font-stretch: 75%; line-height: 1.2; }
+  .record { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; margin: 0 16px; border-bottom: 1px solid var(--line); }
+  .record u { color: var(--accent); font-weight: 700; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .fins { width: calc(100% - 32px); min-width: 0; margin: 0 16px; }
+  .fins thead th { padding: 4px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 500; color: var(--muted); }
+  .fins thead th:first-child { text-align: left; }
+  .fins tbody th { position: static; font-size: 16px; font-weight: 700; }
+  .fins tbody td { height: 48px; font-size: 18px; font-weight: 500; font-stretch: 75%; font-variant-numeric: tabular-nums; }
+  .fins .a { font-size: 22px; }
+
+  .cards { list-style: none; margin: 12px 0 0; padding: 0 12px; display: grid; gap: 10px; }
+  .card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .card.mine { border: 2px solid var(--mine-line); background: var(--mine); }
+  .cardrow { display: flex; align-items: center; gap: 10px; }
+  .mark { position: relative; isolation: isolate; color: var(--on-wash); }
+  .cardrow .p { min-width: 56px; padding: 4px 6px; text-align: center; font-size: 20px; font-weight: 800; font-stretch: 75%; }
+  .who { flex: 1; font-size: 16px; font-weight: 700; }
+  .who small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .card .sc { font-size: 32px; }
+  .share { margin: 10px 0 0; padding: 10px 12px; border-radius: 4px; background: var(--surface-2); font: inherit; line-height: 1.25; white-space: pre-wrap; }
+  .mine .share { background: var(--surface); }
+
+  .msg { margin: 20px 16px 0; line-height: 1.45; }
+  .msg h2 { margin: 0 0 4px; font-size: 24px; font-weight: 800; font-stretch: 75%; }
+  .msg p { margin: 0 0 14px; }
+  .ghost { display: inline-block; width: 34px; height: 22px; border-radius: 3px; background: var(--surface-2); }
+</style>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true">
+  <symbol id="down" viewBox="0 0 18 18"><path d="M3.5 6.5L9 12l5.5-5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></symbol>
+  <symbol id="left" viewBox="0 0 18 18"><path d="M11.5 3.5L6 9l5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></symbol>
+  <symbol id="right" viewBox="0 0 18 18"><path d="M6.5 3.5L12 9l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></symbol>
+  <symbol id="clock" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 5v4.4l3 1.8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<div class="intro">
+  <h1>Group history, third round: a calmer grid</h1>
+  <p><b>To choose:</b> frames 1 to 4 show the same scores in four calmer grids. In all of them the grey line under a game is its record and who holds it, and the best average in each game is heavier, on the blue wash. Connections has no record line.</p>
+  <p>Frames 5 to 14 are the rest of the design, drawn with grid A. People, groups and scores are made up. Today is Sun, Dec 27. Grids scroll sideways.</p>
+</div>
+
+<h2 class="group">Which grid?</h2>
+<div class="frames">
+
+<!-- 1 -->
+<figure id="f1">
+<figcaption><b>1. Grid A: average only <span class="status">Recommended</span></b>One number in each cell. How often each person came 1st, 2nd and 3rd is on the game's own page, one tap away (frame 6). Narrower columns also fit about one more person on screen.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f1">+ Post</a><a class="metile" href="#f1" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f1" aria-label="Switch group. Showing Lunch Crew">Lunch Crew <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">5 people</span><a class="metabtn" href="#f1">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>Last 30 days</b><a class="textlink" href="#f9">See all time</a></div>
+  <p class="key"><b>Average place.</b> Lower is better.</p>
+  <div class="wrap" tabindex="0" aria-label="Average places, scroll sideways for more people"><table class="h">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Wordle</span><span class="r">2/6 Priya</span></a></th><td><span class="a">2.4</span></td><td><span class="a">2.3</span></td><td class="w"><span class="a">2.2</span><span class="sr">, best</span></td><td><span class="a">2.9</span></td><td><span class="a">2.7</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">NYT Mini</span><span class="r">0:19 Jonas</span></a></th><td><span class="a">2.4</span></td><td class="w"><span class="a">1.7</span><span class="sr">, best</span></td><td><span class="a">2.5</span></td><td><span class="a">3.0</span></td><td><span class="a">3.6</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Krillion</span><span class="r">412 Priya</span></a></th><td><span class="a">2.3</span></td><td><span class="a">2.7</span></td><td class="w"><span class="a">2.1</span><span class="sr">, best</span></td><td><span class="a">2.5</span></td><td><span class="a">3.8</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">PaintSwirl</span><span class="r">281/300 Ana</span></a></th><td class="w"><span class="a">2.0</span><span class="sr">, best</span></td><td><span class="a">2.8</span></td><td><span class="a">2.3</span></td><td><span class="a">2.6</span></td><td class="w"><span class="a">2.0</span><span class="sr">, best</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Farflung</span><span class="r">447 km Maya, Leo</span></a></th><td><span class="a">2.2</span></td><td><span class="a">2.6</span></td><td class="w"><span class="a">2.0</span><span class="sr">, best</span></td><td><span class="a">2.6</span></td><td><span class="few">4 days</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Contexto</span><span class="r">6 Leo</span></a></th><td><span class="a">2.5</span></td><td><span class="a">2.5</span></td><td><span class="a">2.3</span></td><td class="w"><span class="a">1.9</span><span class="sr">, best</span></td><td><span class="a">3.1</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f7"><span class="g">Connections</span></a></th><td><span class="a">2.3</span></td><td><span class="a">2.2</span></td><td class="w"><span class="a">1.8</span><span class="sr">, best</span></td><td><span class="a">2.4</span></td><td><span class="a">2.5</span></td></tr>
+    </tbody></table></div>
+  <p class="note">Tap a game for its wins and every day. Averages need 5 days.</p>
+</div>
+</figure>
+
+<!-- 2 -->
+<figure id="f2">
+<figcaption><b>2. Grid B: average and wins <span class="status">Alternative</span></b>Adds one thing worth bragging about, in words, so it needs no key. 2nds and 3rds are on the game's page. It's twice as much to read as A.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f2">+ Post</a><a class="metile" href="#f2" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f2" aria-label="Switch group. Showing Lunch Crew">Lunch Crew <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">5 people</span><a class="metabtn" href="#f2">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>Last 30 days</b><a class="textlink" href="#f9">See all time</a></div>
+  <p class="key"><b>Average place.</b> Lower is better.</p>
+  <div class="wrap" tabindex="0" aria-label="Average places and wins, scroll sideways for more people"><table class="h">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Wordle</span><span class="r">2/6 Priya</span></a></th><td><span class="a">2.4</span><small>9 wins</small></td><td><span class="a">2.3</span><small>11 wins</small></td><td class="w"><span class="a">2.2</span><small>10 wins</small></td><td><span class="a">2.9</span><small>5 wins</small></td><td><span class="a">2.7</span><small>7 wins</small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">NYT Mini</span><span class="r">0:19 Jonas</span></a></th><td><span class="a">2.4</span><small>6 wins</small></td><td class="w"><span class="a">1.7</span><small>14 wins</small></td><td><span class="a">2.5</span><small>5 wins</small></td><td><span class="a">3.0</span><small>3 wins</small></td><td><span class="a">3.6</span><small>1 win</small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Krillion</span><span class="r">412 Priya</span></a></th><td><span class="a">2.3</span><small>8 wins</small></td><td><span class="a">2.7</span><small>4 wins</small></td><td class="w"><span class="a">2.1</span><small>9 wins</small></td><td><span class="a">2.5</span><small>6 wins</small></td><td><span class="a">3.8</span><small>0 wins</small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">PaintSwirl</span><span class="r">281/300 Ana</span></a></th><td class="w"><span class="a">2.0</span><small>7 wins</small></td><td><span class="a">2.8</span><small>3 wins</small></td><td><span class="a">2.3</span><small>5 wins</small></td><td><span class="a">2.6</span><small>2 wins</small></td><td class="w"><span class="a">2.0</span><small>7 wins</small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Farflung</span><span class="r">447 km Maya, Leo</span></a></th><td><span class="a">2.2</span><small>5 wins</small></td><td><span class="a">2.6</span><small>4 wins</small></td><td class="w"><span class="a">2.0</span><small>8 wins</small></td><td><span class="a">2.6</span><small>3 wins</small></td><td><span class="few">4 days</span><small>1 win</small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Contexto</span><span class="r">6 Leo</span></a></th><td><span class="a">2.5</span><small>4 wins</small></td><td><span class="a">2.5</span><small>5 wins</small></td><td><span class="a">2.3</span><small>6 wins</small></td><td class="w"><span class="a">1.9</span><small>7 wins</small></td><td><span class="a">3.1</span><small>1 win</small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f7"><span class="g">Connections</span></a></th><td><span class="a">2.3</span><small>8 wins</small></td><td><span class="a">2.2</span><small>9 wins</small></td><td class="w"><span class="a">1.8</span><small>12 wins</small></td><td><span class="a">2.4</span><small>6 wins</small></td><td><span class="a">2.5</span><small>5 wins</small></td></tr>
+    </tbody></table></div>
+  <p class="note">Tap a game for every day. Averages need 5 days.</p>
+</div>
+</figure>
+
+<!-- 3 -->
+<figure id="f3">
+<figcaption><b>3. Grid C: average and one quiet line <span class="status">Alternative</span></b>Keeps all three counts from your idea, evenly spaced, with no key or line in the cell. It has the most in it of the four, and the order has to be remembered from the line above.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f3">+ Post</a><a class="metile" href="#f3" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f3" aria-label="Switch group. Showing Lunch Crew">Lunch Crew <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">5 people</span><a class="metabtn" href="#f3">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>Last 30 days</b><a class="textlink" href="#f9">See all time</a></div>
+  <p class="key"><b>Average place,</b> then 1sts, 2nds and 3rds.</p>
+  <div class="wrap" tabindex="0" aria-label="Average places and counts, scroll sideways for more people"><table class="h cs">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Wordle</span><span class="r">2/6 Priya</span></a></th><td><span class="a">2.4</span><small><i>9</i><i>8</i><i>5</i></small></td><td><span class="a">2.3</span><small><i>11</i><i>5</i><i>6</i></small></td><td class="w"><span class="a">2.2</span><small><i>10</i><i>6</i><i>4</i></small></td><td><span class="a">2.9</span><small><i>5</i><i>4</i><i>5</i></small></td><td><span class="a">2.7</span><small><i>7</i><i>3</i><i>2</i></small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">NYT Mini</span><span class="r">0:19 Jonas</span></a></th><td><span class="a">2.4</span><small><i>6</i><i>9</i><i>7</i></small></td><td class="w"><span class="a">1.7</span><small><i>14</i><i>7</i><i>3</i></small></td><td><span class="a">2.5</span><small><i>5</i><i>7</i><i>8</i></small></td><td><span class="a">3.0</span><small><i>3</i><i>4</i><i>6</i></small></td><td><span class="a">3.6</span><small><i>1</i><i>2</i><i>3</i></small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Krillion</span><span class="r">412 Priya</span></a></th><td><span class="a">2.3</span><small><i>8</i><i>6</i><i>5</i></small></td><td><span class="a">2.7</span><small><i>4</i><i>7</i><i>5</i></small></td><td class="w"><span class="a">2.1</span><small><i>9</i><i>5</i><i>4</i></small></td><td><span class="a">2.5</span><small><i>6</i><i>5</i><i>6</i></small></td><td><span class="a">3.8</span><small><i>0</i><i>2</i><i>3</i></small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">PaintSwirl</span><span class="r">281/300 Ana</span></a></th><td class="w"><span class="a">2.0</span><small><i>7</i><i>5</i><i>3</i></small></td><td><span class="a">2.8</span><small><i>3</i><i>4</i><i>6</i></small></td><td><span class="a">2.3</span><small><i>5</i><i>6</i><i>4</i></small></td><td><span class="a">2.6</span><small><i>2</i><i>3</i><i>2</i></small></td><td class="w"><span class="a">2.0</span><small><i>7</i><i>3</i><i>2</i></small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Farflung</span><span class="r">447 km Maya, Leo</span></a></th><td><span class="a">2.2</span><small><i>5</i><i>6</i><i>4</i></small></td><td><span class="a">2.6</span><small><i>4</i><i>5</i><i>5</i></small></td><td class="w"><span class="a">2.0</span><small><i>8</i><i>3</i><i>3</i></small></td><td><span class="a">2.6</span><small><i>3</i><i>4</i><i>4</i></small></td><td><span class="few">4 days</span><small><i>1</i><i>1</i><i>1</i></small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Contexto</span><span class="r">6 Leo</span></a></th><td><span class="a">2.5</span><small><i>4</i><i>6</i><i>5</i></small></td><td><span class="a">2.5</span><small><i>5</i><i>5</i><i>4</i></small></td><td><span class="a">2.3</span><small><i>6</i><i>4</i><i>5</i></small></td><td class="w"><span class="a">1.9</span><small><i>7</i><i>3</i><i>2</i></small></td><td><span class="a">3.1</span><small><i>1</i><i>3</i><i>3</i></small></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f7"><span class="g">Connections</span></a></th><td><span class="a">2.3</span><small><i>8</i><i>5</i><i>4</i></small></td><td><span class="a">2.2</span><small><i>9</i><i>4</i><i>3</i></small></td><td class="w"><span class="a">1.8</span><small><i>12</i><i>4</i><i>2</i></small></td><td><span class="a">2.4</span><small><i>6</i><i>5</i><i>4</i></small></td><td><span class="a">2.5</span><small><i>5</i><i>3</i><i>2</i></small></td></tr>
+    </tbody></table></div>
+  <p class="note">Tap a game for every day. Averages need 5 days.</p>
+</div>
+</figure>
+
+<!-- 4 -->
+<figure id="f4">
+<figcaption><b>4. Grid D: one number, you choose which <span class="status">Alternative</span></b>As calm as A in the cells, and the 1st, 2nd and 3rd counts cover every game at once. But it adds a row of controls, and you see only one kind of number at a time.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f4">+ Post</a><a class="metile" href="#f4" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f4" aria-label="Switch group. Showing Lunch Crew">Lunch Crew <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">5 people</span><a class="metabtn" href="#f4">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>Last 30 days</b><a class="textlink" href="#f9">See all time</a></div>
+  <nav class="show" aria-label="What the numbers show"><a href="#f4" aria-current="true">Average place</a><a href="#f4b">1st</a><a href="#f4b">2nd</a><a href="#f4b">3rd</a></nav>
+  <div class="wrap" tabindex="0" aria-label="Average places, scroll sideways for more people"><table class="h">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Wordle</span><span class="r">2/6 Priya</span></a></th><td><span class="a">2.4</span></td><td><span class="a">2.3</span></td><td class="w"><span class="a">2.2</span></td><td><span class="a">2.9</span></td><td><span class="a">2.7</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">NYT Mini</span><span class="r">0:19 Jonas</span></a></th><td><span class="a">2.4</span></td><td class="w"><span class="a">1.7</span></td><td><span class="a">2.5</span></td><td><span class="a">3.0</span></td><td><span class="a">3.6</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Krillion</span><span class="r">412 Priya</span></a></th><td><span class="a">2.3</span></td><td><span class="a">2.7</span></td><td class="w"><span class="a">2.1</span></td><td><span class="a">2.5</span></td><td><span class="a">3.8</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">PaintSwirl</span><span class="r">281/300 Ana</span></a></th><td class="w"><span class="a">2.0</span></td><td><span class="a">2.8</span></td><td><span class="a">2.3</span></td><td><span class="a">2.6</span></td><td class="w"><span class="a">2.0</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Farflung</span><span class="r">447 km Maya, Leo</span></a></th><td><span class="a">2.2</span></td><td><span class="a">2.6</span></td><td class="w"><span class="a">2.0</span></td><td><span class="a">2.6</span></td><td><span class="few">4 days</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Contexto</span><span class="r">6 Leo</span></a></th><td><span class="a">2.5</span></td><td><span class="a">2.5</span></td><td><span class="a">2.3</span></td><td class="w"><span class="a">1.9</span></td><td><span class="a">3.1</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f7"><span class="g">Connections</span></a></th><td><span class="a">2.3</span></td><td><span class="a">2.2</span></td><td class="w"><span class="a">1.8</span></td><td><span class="a">2.4</span></td><td><span class="a">2.5</span></td></tr>
+    </tbody></table></div>
+  <div class="then" id="f4b">After tapping 1st (three games drawn)</div>
+  <nav class="show" aria-label="What the numbers show"><a href="#f4">Average place</a><a href="#f4b" aria-current="true">1st</a><a href="#f4b">2nd</a><a href="#f4b">3rd</a></nav>
+  <div class="wrap" tabindex="0" aria-label="Times 1st, scroll sideways for more people"><table class="h">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Wordle</span><span class="r">2/6 Priya</span></a></th><td><span class="a">9</span></td><td class="w"><span class="a">11</span></td><td><span class="a">10</span></td><td><span class="a">5</span></td><td><span class="a">7</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">NYT Mini</span><span class="r">0:19 Jonas</span></a></th><td><span class="a">6</span></td><td class="w"><span class="a">14</span></td><td><span class="a">5</span></td><td><span class="a">3</span></td><td><span class="a">1</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Krillion</span><span class="r">412 Priya</span></a></th><td><span class="a">8</span></td><td><span class="a">4</span></td><td class="w"><span class="a">9</span></td><td><span class="a">6</span></td><td><span class="a">0</span></td></tr>
+    </tbody></table></div>
+</div>
+</figure>
+</div>
+
+<h2 class="group">The rest, drawn with grid A</h2>
+<div class="frames">
+
+<!-- 5 -->
+<figure id="f5">
+<figcaption><b>5. The way in <span class="status">Confirmed</span></b>A clock and "History" at the end of the day bar. History takes the day bar's and grid's place, and "Scores" at the left brings them back.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f5">+ Post</a><a class="metile" href="#f5" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f5" aria-label="Switch group. Showing Lunch Crew">Lunch Crew <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">5 people</span><a class="metabtn" href="#f5">Group settings</a></div>
+  <div class="datebar"><span class="arrows"><a class="ar" href="#f5" aria-label="Previous day, Sat, Dec 26"><svg width="18" height="18"><use href="#left"/></svg></a><span class="day"><b>Today</b><small>Sun, Dec 27</small></span><span class="ar off"><svg width="18" height="18"><use href="#right"/></svg></span></span><a class="hist" href="#f1"><svg width="16" height="16"><use href="#clock"/></svg>History</a></div>
+  <div class="wrap" tabindex="0" aria-label="Scores, scroll sideways for more people"><table class="d">
+    <thead><tr><th class="corner" scope="col">Game</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="bc"><span class="g">Wordle</span><span class="r">Fewest guesses</span></span></th><td class="you win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td><td><span class="c"><span class="sc">4<small>/6</small></span><span class="pl pod">T2nd</span></span></td><td><span class="c"><span class="sc">4<small>/6</small></span><span class="pl pod">T2nd</span></span></td><td><span class="c"><span class="dash">—</span><span class="pl">not yet</span></span></td></tr>
+      <tr><th scope="row"><span class="bc"><span class="g">NYT Mini</span><span class="r">Fastest time</span></span></th><td class="you"><span class="c"><span class="sc">0:58</span><span class="pl pod">2nd</span></span></td><td class="win"><span class="c"><span class="sc">0:34</span><span class="pl">1st</span></span></td><td><span class="c"><span class="dash">—</span><span class="pl">not yet</span></span></td><td><span class="c"><span class="dash">—</span><span class="pl">not yet</span></span></td></tr>
+      <tr><th scope="row"><span class="bc"><span class="g">Krillion</span><span class="r">Highest score</span></span></th><td class="you"><a class="add" href="#f5">Play</a></td><td><span class="c"><span class="sc">241</span><span class="pl pod">2nd</span></span></td><td class="win"><span class="c"><span class="sc">295</span><span class="pl">1st</span></span></td><td><span class="c"><span class="dash">—</span><span class="pl">not yet</span></span></td></tr>
+    </tbody></table></div>
+  <p class="note">Swipe sideways for more people. Tap a game for its full board.</p>
+</div>
+</figure>
+
+<!-- 6 -->
+<figure id="f6">
+<figcaption><b>6. One game's history</b>The 1st, 2nd and 3rd counts live here, best average first. The "Days" column and the word "best" are gone. On Dec 25 only Priya played, so it says "only one". Tap the record or a day for its full results.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#f1"><svg width="18" height="18"><use href="#left"/></svg>Lunch Crew history</a><a class="secondary" href="#f6">Play Wordle</a></div>
+  <h1 class="title">Wordle</h1>
+  <p class="sub"><span>Fewest guesses wins</span></p>
+  <nav class="chips" aria-label="Other games"><a href="#f6" aria-current="page">Wordle</a><a href="#f6">NYT Mini</a><a href="#f6">Krillion</a><a href="#f6">PaintSwirl</a><a href="#f7">Connections</a></nav>
+  <div class="strip"><a class="back" href="#f8"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>Last 30 days</b><a class="textlink" href="#f6">See all time</a></div>
+  <a class="record" href="#f8"><span>Record, set by Priya on <u>Nov 19</u></span><span class="sc">2<small>/6</small></span></a>
+  <table class="fins" style="margin-top:12px">
+    <thead><tr><th scope="col">Name</th><th scope="col">Average place</th><th scope="col">1st</th><th scope="col">2nd</th><th scope="col">3rd</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Priya</th><td class="w"><span class="a">2.2</span><span class="sr">, best</span></td><td>10</td><td>6</td><td>4</td></tr>
+      <tr><th scope="row">Jonas</th><td><span class="a">2.3</span></td><td>11</td><td>5</td><td>6</td></tr>
+      <tr><th scope="row">Maya (you)</th><td><span class="a">2.4</span></td><td>9</td><td>8</td><td>5</td></tr>
+      <tr><th scope="row">Ana</th><td><span class="a">2.7</span></td><td>7</td><td>3</td><td>2</td></tr>
+      <tr><th scope="row">Leo</th><td><span class="a">2.9</span></td><td>5</td><td>4</td><td>5</td></tr>
+    </tbody>
+  </table>
+  <h2 class="h2">Day by day</h2>
+  <div class="wrap" tabindex="0" aria-label="Wordle by day, scroll sideways for more people" style="border-top:2px solid var(--accent)"><table class="d">
+    <thead><tr><th class="corner" scope="col">Day</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="dc" href="#f8">Sat, Dec 26</a></th><td class="you"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl pod">T2nd</span></span></td><td class="win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td><td><span class="c"><span class="sc">5<small>/6</small></span><span class="pl">4th</span></span></td><td><span class="dash" aria-label="didn’t play">—</span></td><td><span class="c"><span class="sc">4<small>/6</small></span><span class="pl pod">T2nd</span></span></td></tr>
+      <tr><th scope="row"><a class="dc" href="#f8">Fri, Dec 25</a></th><td class="you"><span class="dash" aria-label="didn’t play">—</span></td><td><span class="dash" aria-label="didn’t play">—</span></td><td><span class="c"><span class="sc">4<small>/6</small></span><span class="pl">only one</span></span></td><td><span class="dash" aria-label="didn’t play">—</span></td><td><span class="dash" aria-label="didn’t play">—</span></td></tr>
+      <tr><th scope="row"><a class="dc" href="#f8">Thu, Dec 24</a></th><td class="you win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">T1st</span></span></td><td><span class="c"><span class="sc">4<small>/6</small></span><span class="pl pod">3rd</span></span></td><td class="win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">T1st</span></span></td><td><span class="c"><span class="sc">5<small>/6</small></span><span class="pl">4th</span></span></td><td><span class="dash" aria-label="didn’t play">—</span></td></tr>
+      <tr><th scope="row"><a class="dc" href="#f8">Wed, Dec 23</a></th><td class="you"><span class="c"><span class="sc">4<small>/6</small></span><span class="pl pod">T2nd</span></span></td><td><span class="c"><span class="sc">4<small>/6</small></span><span class="pl pod">T2nd</span></span></td><td><span class="c"><span class="sc bad">X<small>/6</small></span><span class="pl">5th <span class="bad">fail</span></span></span></td><td class="win"><span class="c"><span class="sc">3<small>/6</small></span><span class="pl">1st</span></span></td><td><span class="c"><span class="sc">5<small>/6</small></span><span class="pl">4th</span></span></td></tr>
+    </tbody></table></div>
+  <a class="secondary wide" href="#f6">Show earlier days</a>
+</div>
+</figure>
+
+<!-- 7 -->
+<figure id="f7">
+<figcaption><b>7. A game with no record, all time, dark <span class="status">Confirmed: no record</span></b>Connections and Strands go straight to the averages. The last line explains why Ana's column starts later.</figcaption>
+<div class="app dark">
+  <div class="stop"><a class="back" href="#f9"><svg width="18" height="18"><use href="#left"/></svg>Lunch Crew history</a><a class="secondary" href="#f7">Play Connections</a></div>
+  <h1 class="title">Connections</h1>
+  <p class="sub"><span>Fewest mistakes wins</span></p>
+  <nav class="chips" aria-label="Other games"><a href="#f6">Farflung</a><a href="#f6">Contexto</a><a href="#f7" aria-current="page">Connections</a></nav>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>All time</b><a class="textlink" href="#f7">See last 30 days</a></div>
+  <table class="fins" style="margin-top:12px">
+    <thead><tr><th scope="col">Name</th><th scope="col">Average place</th><th scope="col">1st</th><th scope="col">2nd</th><th scope="col">3rd</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Priya</th><td class="w"><span class="a">2.2</span><span class="sr">, best</span></td><td>22</td><td>7</td><td>4</td></tr>
+      <tr><th scope="row">Maya (you)</th><td><span class="a">2.3</span></td><td>15</td><td>9</td><td>8</td></tr>
+      <tr><th scope="row">Jonas</th><td><span class="a">2.4</span></td><td>17</td><td>8</td><td>6</td></tr>
+      <tr><th scope="row">Leo</th><td><span class="a">2.5</span></td><td>11</td><td>9</td><td>8</td></tr>
+      <tr><th scope="row">Ana</th><td><span class="a">2.6</span></td><td>9</td><td>6</td><td>4</td></tr>
+    </tbody>
+  </table>
+  <h2 class="h2">Day by day</h2>
+  <div class="wrap" tabindex="0" aria-label="Connections by day, scroll sideways for more people" style="border-top:2px solid var(--accent)"><table class="d">
+    <thead><tr><th class="corner" scope="col">Day</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="dc" href="#f8">Sat, Dec 26</a></th><td class="you"><span class="c"><span class="sc">1</span><span class="pl pod">3rd</span></span></td><td class="win"><span class="c"><span class="sc">0</span><span class="pl">T1st</span></span></td><td class="win"><span class="c"><span class="sc">0</span><span class="pl">T1st</span></span></td><td><span class="c"><span class="sc bad">X</span><span class="pl">4th <span class="bad">fail</span></span></span></td><td><span class="dash" aria-label="didn’t play">—</span></td></tr>
+      <tr><th scope="row"><a class="dc" href="#f8">Thu, Dec 24</a></th><td class="you win"><span class="c"><span class="sc">0</span><span class="pl">1st</span></span></td><td><span class="c"><span class="sc">2</span><span class="pl">4th</span></span></td><td><span class="c"><span class="sc">1</span><span class="pl pod">T2nd</span></span></td><td><span class="c"><span class="sc">1</span><span class="pl pod">T2nd</span></span></td><td><span class="c"><span class="sc">3</span><span class="pl">5th</span></span></td></tr>
+    </tbody></table></div>
+  <a class="secondary wide" href="#f7">Show earlier days</a>
+  <p class="note">Ana joined Dec 1, so scores count from Nov 17.</p>
+</div>
+</figure>
+
+<!-- 8 -->
+<figure id="f8">
+<figcaption><b>8. A past day, and the way in on a game's page <span class="status">Way in confirmed</span></b>The game page that exists today, on the day you tapped. Its day bar has the same "History". Back returns to where you were. Two of four cards are drawn.</figcaption>
+<div class="app light">
+  <div class="stop"><a class="back" href="#f6"><svg width="18" height="18"><use href="#left"/></svg>Wordle history</a><a class="secondary" href="#f8">Play Wordle</a></div>
+  <h1 class="title">Wordle</h1>
+  <p class="sub"><span>Fewest guesses wins</span><span><b>4 of 5</b> posted</span></p>
+  <nav class="chips" aria-label="Other games"><a href="#f8" aria-current="page">Wordle</a><a href="#f8">NYT Mini</a><a href="#f8">Krillion</a><a href="#f8">PaintSwirl</a></nav>
+  <div class="datebar"><span class="arrows"><a class="ar" href="#f8" aria-label="Previous day, Wed, Nov 18"><svg width="18" height="18"><use href="#left"/></svg></a><span class="day"><b>Thursday</b><small>Nov 19</small></span><a class="ar" href="#f8" aria-label="Next day, Fri, Nov 20"><svg width="18" height="18"><use href="#right"/></svg></a></span><a class="hist" href="#f6"><svg width="16" height="16"><use href="#clock"/></svg>History</a></div>
+  <ol class="cards">
+    <li class="card"><div class="cardrow"><span class="p mark">1st</span><span class="who">Priya<small>posted 8:02 AM</small></span><span class="sc">2<small>/6</small></span></div><pre class="share">Wordle 1,979 2/6
+
+🟩🟨🟩⬜🟩
+🟩🟩🟩🟩🟩</pre></li>
+    <li class="card mine"><div class="cardrow"><span class="p">2nd</span><span class="who">Maya (you)<small>posted 7:48 AM</small></span><span class="sc">4<small>/6</small></span></div><pre class="share">Wordle 1,979 4/6
+
+⬜🟨⬜⬜⬜
+⬜🟩⬜🟨⬜
+🟩🟩⬜🟩⬜
+🟩🟩🟩🟩🟩</pre></li>
+  </ol>
+</div>
+</figure>
+
+<!-- 9 -->
+<figure id="f9">
+<figcaption><b>9. All time, dark</b>After tapping "See all time". The records are the same, because they're always all time. Being marked best takes 15 days here. Two games are left out of the drawing.</figcaption>
+<div class="app dark">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f9">+ Post</a><a class="metile" href="#f9" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f9" aria-label="Switch group. Showing Lunch Crew">Lunch Crew <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">5 people</span><a class="metabtn" href="#f9">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>All time</b><a class="textlink" href="#f1">See last 30 days</a></div>
+  <p class="key"><b>Average place</b> since Nov 2. Lower is better.</p>
+  <div class="wrap" tabindex="0" aria-label="Average places, scroll sideways for more people"><table class="h">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th><th scope="col">Leo</th><th scope="col">Ana</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Wordle</span><span class="r">2/6 Priya</span></a></th><td><span class="a">2.3</span></td><td><span class="a">2.2</span></td><td class="w"><span class="a">2.1</span><span class="sr">, best</span></td><td><span class="a">2.8</span></td><td><span class="a">2.6</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">NYT Mini</span><span class="r">0:19 Jonas</span></a></th><td><span class="a">2.4</span></td><td class="w"><span class="a">1.7</span><span class="sr">, best</span></td><td><span class="a">2.5</span></td><td><span class="a">3.0</span></td><td><span class="a">3.4</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">Krillion</span><span class="r">412 Priya</span></a></th><td><span class="a">2.2</span></td><td><span class="a">2.6</span></td><td class="w"><span class="a">2.1</span><span class="sr">, best</span></td><td><span class="a">2.5</span></td><td><span class="a">3.5</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f6"><span class="g">PaintSwirl</span><span class="r">281/300 Ana</span></a></th><td class="w"><span class="a">2.0</span><span class="sr">, best</span></td><td><span class="a">2.8</span></td><td><span class="a">2.3</span></td><td><span class="a">2.5</span></td><td><span class="a">2.1</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f7"><span class="g">Connections</span></a></th><td><span class="a">2.3</span></td><td><span class="a">2.4</span></td><td class="w"><span class="a">2.2</span><span class="sr">, best</span></td><td><span class="a">2.5</span></td><td><span class="a">2.6</span></td></tr>
+    </tbody></table></div>
+  <p class="note">Tap a game for its wins and every day. Averages need 5 days.</p>
+</div>
+</figure>
+
+<!-- 10 -->
+<figure id="f10">
+<figcaption><b>10. A new group</b>Two finished days, so each cell counts days instead. Sana is the only one who played NYT Mini, so none of those days count. A record shows once a game has 3 scores.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f10">+ Post</a><a class="metile" href="#f10" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f10" aria-label="Switch group. Showing Book Club">Book Club <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">3 people</span><a class="metabtn" href="#f10">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>All time</b><span class="count">since Dec 25</span></div>
+  <p class="key"><b>Average places</b> show after 5 days.</p>
+  <div class="wrap" tabindex="0" aria-label="Days played"><table class="h">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Theo</th><th scope="col">Sana</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="gc" href="#f10"><span class="g">Wordle</span><span class="r">3/6 Maya</span></a></th><td><span class="few">2 days</span></td><td><span class="few">2 days</span></td><td><span class="few">2 days</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f10"><span class="g">Contexto</span></a></th><td><span class="few">1 day</span></td><td><span class="few">1 day</span></td><td><span class="dash" aria-label="didn’t play">—</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f10"><span class="g">NYT Mini</span></a></th><td><span class="dash" aria-label="didn’t play">—</span></td><td><span class="dash" aria-label="didn’t play">—</span></td><td><span class="few">0 days</span></td></tr>
+    </tbody></table></div>
+  <p class="note">Days when only one person played don’t count.</p>
+  <div class="then">On the group’s very first day, instead of the grid</div>
+  <div class="msg"><h2>No history yet</h2><p>Today’s finishes show up here tomorrow.</p></div>
+</div>
+</figure>
+
+<!-- 11 -->
+<figure id="f11">
+<figcaption><b>11. Two people</b>The columns fill the width and nothing scrolls. Averages always fall between 1 and 2.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f11">+ Post</a><a class="metile" href="#f11" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f11" aria-label="Switch group. Showing Roommates">Roommates <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">2 people</span><a class="metabtn" href="#f11">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>Last 30 days</b><a class="textlink" href="#f11">See all time</a></div>
+  <p class="key"><b>Average place.</b> Lower is better.</p>
+  <div class="wrap"><table class="h">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Theo</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="gc" href="#f11"><span class="g">Wordle</span><span class="r">3/6 Maya, Theo</span></a></th><td><span class="a">1.4</span></td><td class="w"><span class="a">1.3</span><span class="sr">, best</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f11"><span class="g">NYT Mini</span><span class="r">0:31 Theo</span></a></th><td><span class="a">1.6</span></td><td class="w"><span class="a">1.4</span><span class="sr">, best</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f11"><span class="g">Farflung</span><span class="r">447 km Maya</span></a></th><td class="w"><span class="a">1.4</span><span class="sr">, best</span></td><td><span class="a">1.6</span></td></tr>
+    </tbody></table></div>
+  <p class="note">Tap a game for its wins and every day. Averages need 5 days.</p>
+</div>
+</figure>
+
+<!-- 12 -->
+<figure id="f12">
+<figcaption><b>12. Ten people, dark</b>Swipe sideways, with the game and its record pinned on the left. Averages run higher in a big group, because there are more places to come. Nana has never played Contexto.</figcaption>
+<div class="app dark">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f12">+ Post</a><a class="metile" href="#f12" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f12" aria-label="Switch group. Showing Family">Family <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">10 people</span><a class="metabtn" href="#f12">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>Last 30 days</b><a class="textlink" href="#f12">See all time</a></div>
+  <p class="key"><b>Average place.</b> Lower is better.</p>
+  <div class="wrap" tabindex="0" aria-label="Average places, scroll sideways for more people"><table class="h">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Dad</th><th scope="col">Mum</th><th scope="col">Theo</th><th scope="col">Rosa</th><th scope="col">Ben</th><th scope="col">Nana</th><th scope="col">Iris</th><th scope="col">Kofi</th><th scope="col">Lena</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a class="gc" href="#f12"><span class="g">Wordle</span><span class="r">2/6 Mum, Iris</span></a></th><td><span class="a">4.2</span></td><td><span class="a">4.7</span></td><td><span class="a">4.1</span></td><td><span class="a">4.2</span></td><td class="w"><span class="a">3.8</span><span class="sr">, best</span></td><td><span class="a">4.8</span></td><td><span class="a">5.8</span></td><td><span class="a">4.0</span></td><td><span class="a">4.9</span></td><td><span class="a">5.8</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f12"><span class="g">NYT Mini</span><span class="r">0:22 Theo</span></a></th><td><span class="a">4.6</span></td><td><span class="a">4.2</span></td><td><span class="a">4.8</span></td><td class="w"><span class="a">3.7</span><span class="sr">, best</span></td><td><span class="a">4.0</span></td><td><span class="a">4.3</span></td><td><span class="a">6.4</span></td><td><span class="a">4.3</span></td><td><span class="a">4.3</span></td><td><span class="a">4.9</span></td></tr>
+      <tr><th scope="row"><a class="gc" href="#f12"><span class="g">Contexto</span><span class="r">5 Rosa</span></a></th><td><span class="a">3.9</span></td><td><span class="a">4.3</span></td><td><span class="a">3.4</span></td><td><span class="a">4.1</span></td><td class="w"><span class="a">3.2</span><span class="sr">, best</span></td><td><span class="a">4.8</span></td><td><span class="dash" aria-label="didn’t play">—</span></td><td><span class="a">3.3</span></td><td><span class="a">4.1</span></td><td><span class="few">3 days</span></td></tr>
+    </tbody></table></div>
+  <p class="note">Swipe sideways for more people. Tap a game for its wins and every day.</p>
+</div>
+</figure>
+
+<!-- 13 -->
+<figure id="f13">
+<figcaption><b>13. Loading</b>Names and games are already on the phone, so they show at once and nothing jumps when the numbers arrive. The grey blocks don't move.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f13">+ Post</a><a class="metile" href="#f13" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f13" aria-label="Switch group. Showing Lunch Crew">Lunch Crew <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">5 people</span><a class="metabtn" href="#f13">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>Last 30 days</b><span class="count" role="status">Loading…</span></div>
+  <p class="key"><b>Average place.</b> Lower is better.</p>
+  <div class="wrap" aria-busy="true"><table class="h">
+    <thead><tr><th class="corner" scope="col">Game, record</th><th class="you" scope="col">Maya (you)</th><th scope="col">Jonas</th><th scope="col">Priya</th></tr></thead>
+    <tbody aria-hidden="true">
+      <tr><th><span class="gc"><span class="g">Wordle</span></span></th><td><span class="ghost"></span></td><td><span class="ghost"></span></td><td><span class="ghost"></span></td></tr>
+      <tr><th><span class="gc"><span class="g">NYT Mini</span></span></th><td><span class="ghost"></span></td><td><span class="ghost"></span></td><td><span class="ghost"></span></td></tr>
+      <tr><th><span class="gc"><span class="g">Krillion</span></span></th><td><span class="ghost"></span></td><td><span class="ghost"></span></td><td><span class="ghost"></span></td></tr>
+    </tbody></table></div>
+</div>
+</figure>
+
+<!-- 14 -->
+<figure id="f14">
+<figcaption><b>14. Couldn't load</b>"Scores" still works. If only "Show earlier days" fails, the days already showing stay, and the same message and button take that button's place.</figcaption>
+<div class="app light">
+  <div class="top"><span class="brand">Brag Board</span><a class="postbtn" href="#f14">+ Post</a><a class="metile" href="#f14" aria-label="Your profile, Maya">M</a></div>
+  <a class="switcher" href="#f14" aria-label="Switch group. Showing Lunch Crew">Lunch Crew <svg width="18" height="18"><use href="#down"/></svg></a>
+  <div class="meta"><span class="count">5 people</span><a class="metabtn" href="#f14">Group settings</a></div>
+  <div class="strip"><a class="back" href="#f5"><svg width="16" height="16"><use href="#left"/></svg>Scores</a><b>Last 30 days</b><span style="width:80px"></span></div>
+  <div class="msg" role="alert"><h2>Couldn’t load the history</h2><p>Check your connection and try again.</p><a class="secondary" href="#f13">Try again</a></div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

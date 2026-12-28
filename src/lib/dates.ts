@@ -30,6 +30,11 @@ export function shortDate(day: string): string {
   return fromDay(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
+/** "Dec 17". */
+export function monthAndDay(day: string): string {
+  return fromDay(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
 /** "Tue 22". */
 export function weekdayAndDate(day: string): string {
   const date = fromDay(day);

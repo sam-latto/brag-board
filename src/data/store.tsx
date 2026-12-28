@@ -1,10 +1,11 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { NewCustomGame } from '../games/customGame';
 import type { ParsedResult } from '../games/types';
+import type { GroupHistory } from './history';
 import { useSampleStore } from './sampleStore';
 import { supabase } from './supabaseClient';
 import { useSupabaseStore } from './supabaseStore';
-import type { AppState } from './types';
+import type { AppState, Post } from './types';
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
 export type Saved<T> = ({ ok: true } & T) | { ok: false; error: string };
@@ -59,6 +60,15 @@ export interface StoreActions {
   letBackIn(groupId: string, memberId: string): Promise<SaveResult>;
   /** The people removed from a group, newest first. Only its starter can see them. */
   getRemovedMembers(groupId: string): Promise<Saved<{ removed: RemovedMember[] }>>;
+  /** How everyone in a group has finished in each game, and the records. */
+  getGroupHistory(groupId: string): Promise<Saved<{ history: GroupHistory }>>;
+  /**
+   * One game's posts on the latest 14 days before `before` that anyone in the group
+   * played. They come without screenshots.
+   */
+  getGameDays(groupId: string, gameId: string, before: string): Promise<Saved<{ posts: Post[] }>>;
+  /** A group's posts on one day, however old. (`state.posts` holds only the last HISTORY_DAYS days.) */
+  getDayPosts(groupId: string, day: string): Promise<Saved<{ posts: Post[] }>>;
   /** Adds games from the shared library to the end of a group's list. */
   addGroupGames(groupId: string, gameIds: string[]): Promise<SaveResult>;
   /**

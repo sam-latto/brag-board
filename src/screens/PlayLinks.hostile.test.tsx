@@ -52,6 +52,7 @@ describe('hostile game links never render', () => {
           onOpenGame={noop}
           onOpenProfile={noop}
           onOpenGroupSettings={noop}
+          onOpenHistory={() => {}}
           onCreateOrJoin={noop}
           onOpenMyGames={() => {}}
           onPost={noop}
@@ -80,6 +81,8 @@ describe('hostile game links never render', () => {
           onDayChange={noop}
           onGameChange={noop}
           onBack={noop}
+          backLabel="Back"
+          onHistory={() => {}}
         />
       </StoreProvider>,
     );

@@ -1,15 +1,15 @@
-import { BoardHeader, type BoardNav } from '../components/BoardHeader';
+import type { BoardNav } from '../components/BoardHeader';
 import { BoardSuggestion } from '../components/BoardSuggestion';
 import { DayBar } from '../components/DayBar';
 import { GameRowName } from '../components/GameRowName';
-import { GearIcon } from '../components/Icons';
+import { GroupHeader } from '../components/GroupHeader';
+import { MemberHeadings } from '../components/MemberHeadings';
 import { PlayOrPost } from '../components/PlayOrPost';
 import { isWinner, PlaceBadge, ScoreText } from '../components/Score';
 import { gameBoard, groupGames, groupMembers, hasPostedOn, hasRecentPost } from '../data/selectors';
 import { useAppState } from '../data/store';
 import type { Group } from '../data/types';
 import { shortDate } from '../lib/dates';
-import { plural } from '../lib/plural';
 
 interface Props extends BoardNav {
   group: Group;
@@ -18,6 +18,7 @@ interface Props extends BoardNav {
   onDayChange: (day: string) => void;
   onOpenGame: (gameId: string) => void;
   onOpenGroupSettings: () => void;
+  onOpenHistory: () => void;
 }
 
 /** The main screen: members as columns, games as rows, score and place in each cell. */
@@ -27,9 +28,8 @@ export function GroupGrid({
   today,
   onDayChange,
   onOpenGame,
-  onOpenProfile,
+  onOpenHistory,
   onOpenGroupSettings,
-  onPost,
   ...nav
 }: Props) {
   const state = useAppState();
@@ -40,15 +40,9 @@ export function GroupGrid({
 
   return (
     <>
-      <BoardHeader current={group} onPost={onPost} onOpenProfile={onOpenProfile} {...nav}>
-        <span className="count">{plural(group.memberIds.length, 'person', 'people')}</span>
-        <button type="button" className="group-settings" onClick={onOpenGroupSettings}>
-          <GearIcon />
-          Group settings
-        </button>
-      </BoardHeader>
+      <GroupHeader group={group} onOpenGroupSettings={onOpenGroupSettings} {...nav} />
 
-      <DayBar day={day} today={today} onChange={onDayChange} />
+      <DayBar day={day} today={today} onChange={onDayChange} onHistory={onOpenHistory} />
 
       <div className="grid-wrap" tabIndex={0} aria-label="Scores, scroll sideways for more people">
         <table className="grid">
@@ -60,15 +54,7 @@ export function GroupGrid({
               <th className="corner" scope="col">
                 Game
               </th>
-              {members.map((m) => {
-                const isMe = m.id === state.currentMemberId;
-                return (
-                  <th key={m.id} scope="col" className={isMe ? 'you' : undefined}>
-                    {m.name}
-                    {isMe && ' (you)'}
-                  </th>
-                );
-              })}
+              <MemberHeadings members={members} />
             </tr>
           </thead>
           <tbody>
@@ -87,7 +73,7 @@ export function GroupGrid({
                           <PlaceBadge placement={placement} />
                         </span>
                       ) : isMe && day === today ? (
-                        <PlayOrPost game={game} onPost={onPost} />
+                        <PlayOrPost game={game} onPost={nav.onPost} />
                       ) : (
                         <span className="cell">
                           <span className="dash" aria-hidden="true">
@@ -105,7 +91,7 @@ export function GroupGrid({
         </table>
       </div>
       {day === today && hasPostedOn(state, today) && (
-        <BoardSuggestion memberId={state.currentMemberId} today={today} onOpen={onOpenProfile} />
+        <BoardSuggestion memberId={state.currentMemberId} today={today} onOpen={nav.onOpenProfile} />
       )}
       <p className="note">
         {hasPosted ? (

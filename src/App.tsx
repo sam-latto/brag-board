@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import type { BoardNav } from './components/BoardHeader';
 import { PostScoreSheet } from './components/PostScoreSheet';
+import type { HistoryRange } from './data/history';
 import { myGames, myGroups, postableGames } from './data/selectors';
 import { useAppState } from './data/store';
 import type { GameDefinition } from './games/types';
@@ -15,6 +16,7 @@ import { DisplayName } from './screens/DisplayName';
 import { GameDetail } from './screens/GameDetail';
 import { GroupGrid } from './screens/GroupGrid';
 import { GroupSettings } from './screens/GroupSettings';
+import { History } from './screens/History';
 import { JoinGroup } from './screens/JoinGroup';
 import { MyGameDetail } from './screens/MyGameDetail';
 import { MyGames } from './screens/MyGames';
@@ -26,6 +28,8 @@ type View =
   /** The group's board, or My games. After adding a game to My games: the result pasted to add it. After removing one: that game, to offer Undo. */
   | { screen: 'grid'; pastedSample?: string; removedGame?: GameDefinition }
   | { screen: 'game'; gameId: string }
+  /** The group's history, or one game's. */
+  | { screen: 'history'; gameId?: string }
   /** A game's page in My games. */
   | { screen: 'my-game'; gameId: string }
   | { screen: 'choose' }
@@ -64,6 +68,8 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
   const [onMyGames, setOnMyGames] = useState(initialShare !== null && groups.length === 0);
   const [newGameId, setNewGameId] = useState<string>();
   const [day, setDay] = useState(today);
+  // Which days the history covers: kept until the app is closed.
+  const [historyRange, setHistoryRange] = useState<HistoryRange>('recent');
   const [view, setView] = useState<View>(initialJoin ? { screen: 'join', code: initialJoin } : { screen: 'grid' });
   // The post sheet, when open: a shared result, or a copied one still being read.
   const [post, setPost] = useState<PostStart | null>(initialShare === null ? null : { text: initialShare });
@@ -242,16 +248,31 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
         />
       );
   } else if (group) {
+    const openGroupSettings = () => setView({ screen: 'group-settings', groupId: group.id });
     board =
-      view.screen === 'game' ? (
+      view.screen === 'history' ? (
+        <History
+          key={group.id}
+          group={group}
+          today={today}
+          range={historyRange}
+          onRangeChange={setHistoryRange}
+          initialGameId={view.gameId}
+          onScores={(gameId) => (gameId ? openGame(gameId) : toGrid())}
+          onOpenGroupSettings={openGroupSettings}
+          {...nav}
+        />
+      ) : view.screen === 'game' ? (
         <GameDetail
           group={group}
           gameId={view.gameId}
           day={day}
           today={today}
           onDayChange={setDay}
+          backLabel={group.name}
           onGameChange={openGame}
           onBack={toGrid}
+          onHistory={() => setView({ screen: 'history', gameId: view.gameId })}
         />
       ) : (
         <GroupGrid
@@ -260,7 +281,8 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           today={today}
           onDayChange={setDay}
           onOpenGame={openGame}
-          onOpenGroupSettings={() => setView({ screen: 'group-settings', groupId: group.id })}
+          onOpenGroupSettings={openGroupSettings}
+          onOpenHistory={() => setView({ screen: 'history' })}
           {...nav}
         />
       );

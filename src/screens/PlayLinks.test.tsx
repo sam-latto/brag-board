@@ -52,6 +52,7 @@ function renderGrid(
         onOpenGame={opts.onOpenGame ?? noop}
         onOpenProfile={noop}
         onOpenGroupSettings={noop}
+        onOpenHistory={() => {}}
         onCreateOrJoin={noop}
         onOpenMyGames={() => {}}
         onPost={opts.onPost ?? noop}
@@ -71,6 +72,8 @@ function renderDetail(state: AppState, gameId: string) {
         onDayChange={noop}
         onGameChange={noop}
         onBack={noop}
+        backLabel="Back"
+        onHistory={() => {}}
       />
     </StoreProvider>,
   );

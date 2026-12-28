@@ -1,4 +1,4 @@
-// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source 5a73f8ff2448ca62). Don't edit.
+// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source d3f6eae86cbebaf1). Don't edit.
 // src/lib/dates.ts
 /** The local calendar day of a date, as YYYY-MM-DD. */
 function localDay(date = /* @__PURE__ */ new Date()) {
@@ -275,6 +275,7 @@ var connections = {
 	url: "https://www.nytimes.com/games/connections",
 	direction: "lower",
 	ruleLabel: "Fewest mistakes",
+	perfectIsCommon: true,
 	puzzleDate: daysAfter(CONNECTIONS_DAY_ZERO),
 	parse(text) {
 		const header = /\bConnections\s+Puzzle #(\d{1,5})\b/i.exec(text);
@@ -302,6 +303,7 @@ var strands = {
 	url: "https://www.nytimes.com/games/strands",
 	direction: "lower",
 	ruleLabel: "Fewest hints",
+	perfectIsCommon: true,
 	puzzleDate: daysAfter(STRANDS_DAY_ZERO),
 	parse(text) {
 		const header = /\bStrands #(\d{1,5})[ \t]*\n+(?![ \t]*[🔵🟡💡])[^\n]+/iu.exec(text);

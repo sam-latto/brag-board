@@ -1,6 +1,6 @@
 # Brag Board
 
-A shared leaderboard for a friend group's daily phone games. You post your result from the game's Share or Copy button, and your group sees who won each game today. Every game has its own board; there are no combined points.
+A shared leaderboard for a friend group's daily phone games. You post your result from the game's Share or Copy button, and your group sees who won each game today. Every game has its own board; there are no combined points. Each group also has a **History**: everyone's average place and wins in each game, who holds the record, and every past day.
 
 It's a phone-first web app that you save to your home screen. Signing up is just picking a name: no email or password. Groups are private, and you join one with an invite link or code.
 

@@ -45,6 +45,7 @@ function renderGrid(state: AppState, onPost: () => void = noop) {
         onOpenGame={noop}
         onOpenProfile={noop}
         onOpenGroupSettings={noop}
+        onOpenHistory={() => {}}
         onCreateOrJoin={noop}
         onOpenMyGames={() => {}}
         onPost={onPost}

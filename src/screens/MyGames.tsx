@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { BoardHeader, type BoardNav } from '../components/BoardHeader';
+import { DidntPlay } from '../components/DidntPlay';
 import { GameRowName } from '../components/GameRowName';
 import { OfferPostSheet } from '../components/OfferPostSheet';
 import { PlayOrPost } from '../components/PlayOrPost';
@@ -151,12 +152,7 @@ function DayGrid({ games, today, onOpenGame, onPost }: GridProps) {
                       ) : day === today ? (
                         <PlayOrPost game={game} onPost={onPost} />
                       ) : (
-                        <>
-                          <span className="dash" aria-hidden="true">
-                            —
-                          </span>
-                          <span className="sr">didn’t play</span>
-                        </>
+                        <DidntPlay />
                       )}
                     </td>
                   );

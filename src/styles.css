@@ -246,8 +246,12 @@ textarea {
   border-top: 2px solid var(--accent);
   border-bottom: 1px solid var(--line);
 }
-.datebar button {
-  width: 48px;
+.datebar nav {
+  display: flex;
+  align-items: center;
+}
+.datebar nav button {
+  width: 44px;
   height: 48px;
   display: grid;
   place-items: center;
@@ -255,14 +259,36 @@ textarea {
   background: none;
   cursor: pointer;
 }
-.datebar button:disabled {
+.datebar nav button:disabled {
   color: var(--line);
   cursor: default;
 }
 .datebar .day {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 6px;
+  white-space: nowrap;
+}
+/* The smallest phones: the date goes under the day's name, to leave room for History. */
+@media (max-width: 374px) {
+  .datebar .day {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+.datebar .history-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 48px;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
 }
 .datebar .day b {
   font-size: 22px;
@@ -546,6 +572,7 @@ textarea {
   background: none;
   font-size: 16px;
   font-weight: 700;
+  text-align: left;
   cursor: pointer;
 }
 .detail-title {
@@ -730,6 +757,223 @@ textarea {
 }
 .detail-error {
   margin: 10px 16px 0;
+}
+
+/* A group's history (docs/design/group-history.md) */
+.historybar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 50px;
+  margin-top: 12px;
+  padding: 0 16px 0 8px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 1px solid var(--line);
+}
+.chips + .historybar {
+  margin-top: 0;
+  border-top: 0;
+}
+.historybar b {
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: 75%;
+  white-space: nowrap;
+}
+.historybar .back {
+  font-size: 15px;
+  color: var(--accent);
+}
+/* As wide as the button on the other side, so the title doesn't move as it loads. */
+.historybar .range {
+  min-width: 86px;
+  text-align: right;
+  white-space: nowrap;
+}
+.historybar .textbtn {
+  font-size: 14px;
+}
+.history-key {
+  margin: 0;
+  padding: 10px 16px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.history-key b {
+  color: var(--text);
+}
+.grid.history thead th {
+  min-width: 68px;
+}
+.grid.history thead th.corner,
+.grid.history tbody th {
+  min-width: 134px;
+  max-width: 134px;
+}
+.grid.history tbody td {
+  min-width: 68px;
+  height: 72px;
+}
+.record-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.average {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 5px 9px;
+  font-size: 26px;
+  font-weight: 500;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.average.best {
+  font-weight: 800;
+  color: var(--on-wash);
+}
+.average.best::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--wash);
+  transform: skewX(-8deg);
+  border-radius: 2px;
+}
+.few,
+.wins {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.wins {
+  display: block;
+  margin-top: 2px;
+}
+/* Stands in for a number that's still loading. */
+.ghost {
+  display: inline-block;
+  width: 34px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+.record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: calc(100% - 32px);
+  min-height: 60px;
+  margin: 0 16px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.record small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.record .sc small {
+  display: inline;
+  font-size: 14px;
+}
+.record u {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.finishes {
+  width: calc(100% - 32px);
+  margin: 12px 16px 0;
+  border-collapse: collapse;
+}
+.finishes th,
+.finishes td {
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+.finishes thead th {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.finishes th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.finishes tbody th {
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.finishes tbody td {
+  height: 48px;
+  font-size: 18px;
+  font-weight: 500;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+}
+.finishes .average {
+  font-size: 22px;
+}
+.history-heading {
+  margin: 26px 16px 8px;
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 1.2;
+}
+.grid.days tbody th {
+  min-width: 98px;
+}
+.grid.days tbody td {
+  height: 62px;
+}
+.day-btn {
+  min-height: 62px;
+  width: 100%;
+  padding: 0 8px 0 16px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.history-heading ~ .secondary.wide {
+  width: calc(100% - 32px);
+  margin: 14px 16px 0;
+}
+.history-message {
+  margin: 20px 16px 0;
+  line-height: 1.45;
+}
+.history-message h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 800;
+  font-stretch: 75%;
+}
+.history-message p {
+  margin: 0 0 14px;
 }
 
 /* Dialogs: photo viewer and post sheet */

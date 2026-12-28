@@ -25,6 +25,11 @@ These are rules the server must enforce. The UI checks them too, but a UI check 
 - `add_my_custom_game()` adds a new game to the library and to the person's list together, under the same limits as `add_custom_game()`.
 - Posts themselves are still readable by anyone sharing a group, even for games the group doesn't play. Never tell people their solo scores are private.
 
+## Group history
+
+- Averages, finishes and records are worked out in the database (migration `20261227000000_group_history.sql`): `group_history()`, `group_game_days()` and `group_day()`. Only members of the group can call them, and they return only its current members' scores in its games.
+- Scores count from 14 days before someone joined and before the game was added (`group_games.added_at`). Keep the places in step with `src/ranking/rank.ts` and `src/data/sampleHistory.ts`: `supabase/tests/groupHistory.test.ts` compares them.
+
 ## Groups and invites
 
 - Invite codes: 12 characters (60 bits) from a cryptographic random source, never sequential or derived from the group id. Done in the initial migration.

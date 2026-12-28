@@ -26,7 +26,7 @@ beforeAll(async () => {
   await t.as(ana, 'insert into profiles (id, display_name) values ($1, $2)', [ana, 'Ana']);
   await t.as(ana, 'select set_posting_key($1)', [KEY]);
   await t.as(ana, `select create_group('Crew', array['connections', 'strands', 'jinxed', 'karman'])`);
-});
+}, 30_000);
 
 beforeEach(async () => {
   await t.admin('delete from posts');
