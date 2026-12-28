@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { SAMPLE_MEMBER_ID } from './sampleData';
 import type { SaveResult } from './store';
 import { supabase } from './supabaseClient';
+import { recordEvent } from './usage';
 import { checkDisplayName } from './validation';
 
 /**
@@ -54,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const { data, error } = await client.auth.signInAnonymously();
           if (error || !data.user) {
+            recordEvent('sign-up-failed'); // Sent once they do get in.
             return {
               ok: false,
               error:
@@ -65,7 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // If this fails, the app asks for the name again once it opens. Not an error here:
           // the account already exists, and trying again would make a second one.
           const saved = await client.from('profiles').insert({ id: data.user.id, display_name: checked.value });
-          if (saved.error) console.warn('Name not saved at sign-up; asking again', saved.error.message);
+          if (saved.error) {
+            console.warn('Name not saved at sign-up; asking again', saved.error.message);
+            recordEvent('sign-up-failed');
+          }
           return { ok: true };
         } finally {
           setSigningUp(false);

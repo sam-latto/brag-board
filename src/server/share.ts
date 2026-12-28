@@ -49,6 +49,24 @@ function phoneDay(sent: string, now: Date): string {
   return [addDays(serverDay, -1), serverDay, addDays(serverDay, 1)].includes(day) ? day : serverDay;
 }
 
+/** The longest a reply waits for a failure to be counted. */
+const COUNT_WAIT_MS = 1000;
+
+/**
+ * Counts a failure for the owner's dashboard, without whose it was. The reply never depends
+ * on it, but waits a moment for it, because Vercel may stop the function once it has replied.
+ */
+async function countFailure(rpc: Rpc, key: string, event: 'unreadable' | 'post-failed', game: string | null) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeUp = new Promise<void>((resolve) => (timer = setTimeout(resolve, COUNT_WAIT_MS)));
+  const counted = rpc('record_shortcut_failure', { key, event, game }).then(
+    () => undefined,
+    () => undefined,
+  );
+  await Promise.race([counted, timeUp]);
+  clearTimeout(timer);
+}
+
 export async function replyToShare(body: unknown, rpc: Rpc, now: Date = new Date()): Promise<string> {
   const { text, key, today } = readShareBody(body, now);
   if (!key) return REPLIES.badKey;
@@ -62,6 +80,7 @@ export async function replyToShare(body: unknown, rpc: Rpc, now: Date = new Date
   const outcome = parseShare(text, BUILTIN_GAMES, fromDay(today));
   if (!outcome.ok) {
     if (outcome.reason === 'empty') return REPLIES.nothing;
+    await countFailure(rpc, key, 'unreadable', null);
     return outcome.reason === 'too-long' ? REPLIES.tooLong : REPLIES.unrecognized;
   }
   const { result } = outcome;
@@ -83,7 +102,12 @@ export async function replyToShare(body: unknown, rpc: Rpc, now: Date = new Date
     failed: result.failed,
     text: outcome.text.slice(0, MAX_SHARE_LENGTH),
   });
-  if (error) return errorReply(error, game.name);
+  if (error) {
+    // An impossible score counts too: our own reader accepted it, so something disagrees.
+    const isExpected = /Too many tries|Only today/.test(error);
+    if (!isExpected) await countFailure(rpc, key, 'post-failed', game.id);
+    return errorReply(error, game.name);
+  }
 
   const score = `${game.name} ${scoreText(result)}`;
   switch (data) {

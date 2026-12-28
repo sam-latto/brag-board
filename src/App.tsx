@@ -55,6 +55,8 @@ interface Props {
 }
 
 interface PostStart extends PostDraft {
+  /** It came from another app's Share menu. */
+  wasShared?: boolean;
   /** A copied result being read: '' if there's none or the person didn't allow it. */
   copied?: Promise<string>;
 }
@@ -76,7 +78,9 @@ export function App({ initialShare = null, initialJoin = null, onInviteDone }: P
   const [historyRange, setHistoryRange] = useState<HistoryRange>('recent');
   const [view, setView] = useState<View>(initialJoin ? { screen: 'join', code: initialJoin } : { screen: 'grid' });
   // The post sheet, when open: a shared result, or a copied one still being read.
-  const [post, setPost] = useState<PostStart | null>(initialShare === null ? null : { text: initialShare });
+  const [post, setPost] = useState<PostStart | null>(
+    initialShare === null ? null : { text: initialShare, wasShared: true },
+  );
 
   const group = groups.find((g) => g.id === groupId) ?? groups[0];
   const toGrid = () => setView({ screen: 'grid' });
@@ -338,6 +342,7 @@ export function App({ initialShare = null, initialJoin = null, onInviteDone }: P
         <PostScoreSheet
           initialText={post.text}
           initialScreenshot={post.screenshot}
+          wasShared={post.wasShared}
           copiedResult={post.copied}
           shareMenuHint={
             shareMenu.showHint

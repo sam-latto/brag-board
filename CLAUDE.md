@@ -75,6 +75,7 @@ Before committing, `npm run check` must pass on the final code. Nothing else run
 - `src/data`: state, posting rules (`posting.ts`), selectors and validation. Screens change data only through `useStoreActions()`. `store.tsx` picks the Supabase store (`supabaseStore.ts`) or the sample store (`sampleStore.ts`, used without `.env.local` and in tests). Sign-up is in `auth.tsx`. See `docs/backend-requirements.md`.
 - `supabase/migrations`: the database schema and security rules, tested with PGlite in `supabase/tests`. Copy `.env.example` to `.env.local` for the Supabase keys.
 - `src/server`: the `/api/share` endpoint for the iPhone Shortcut. It's bundled into `api/share.js` (committed; Vercel runs it as is) and calls database functions with the anon key only.
+- `dashboard`: Sam's private usage dashboard (`npm run dashboard`). It runs only on Sam's computer and is never deployed. The app counts opens and failures for it in `src/data/usage.ts`. Never record who a failure happened to, or anything pasted. See `dashboard/README.md`.
 - `vercel.json`: hosting settings and security headers.
 - `src/screens` and `src/components`: the UI, in the Tally style (Slate blue) from `docs/design/restyle.md`.
 

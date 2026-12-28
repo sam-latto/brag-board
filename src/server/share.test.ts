@@ -78,7 +78,35 @@ describe('problems', () => {
     expect(await share(rpc, { text: '   ' })).toBe(REPLIES.nothing);
     expect(await share(rpc, { text: 'see you at lunch' })).toBe(REPLIES.unrecognized);
     expect(await share(rpc, { text: WORDLE + 'x'.repeat(3000) })).toBe(REPLIES.tooLong);
-    expect(rpc).not.toHaveBeenCalled();
+    // Only counted as unreadable, without the text.
+    const counted = ['record_shortcut_failure', { key: KEY, event: 'unreadable', game: null }];
+    expect(rpc.mock.calls).toEqual([counted, counted]);
+  });
+
+  it('counts a score that didn’t save, but not a rate limit', async () => {
+    const failed = db(null, 'relation "posts" does not exist');
+    await share(failed, { text: WORDLE });
+    expect(failed).toHaveBeenLastCalledWith('record_shortcut_failure', {
+      key: KEY,
+      event: 'post-failed',
+      game: 'wordle',
+    });
+    const limited = db(null, 'Too many tries');
+    await share(limited, { text: WORDLE });
+    expect(limited).toHaveBeenCalledTimes(1);
+  });
+
+  it('replies even when counting the failure never finishes', async () => {
+    vi.useFakeTimers();
+    try {
+      const hanging = vi.fn<Rpc>(() => new Promise(() => {}));
+      const replied = vi.fn();
+      void share(hanging, { text: 'see you at lunch' }).then(replied);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(replied).toHaveBeenCalledWith(REPLIES.unrecognized);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('never echoes the shared text back', async () => {

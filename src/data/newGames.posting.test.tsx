@@ -46,7 +46,11 @@ describe('the sample store', () => {
     const post = async () => {
       let saved;
       await act(async () => {
-        saved = await hook.result.current.actions.addPost({ text: outcome.text, result: outcome.result });
+        saved = await hook.result.current.actions.addPost({
+          text: outcome.text,
+          result: outcome.result,
+          route: 'paste',
+        });
       });
       return saved;
     };

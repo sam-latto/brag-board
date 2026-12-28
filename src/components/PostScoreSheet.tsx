@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkNewPost } from '../data/posting';
 import { postableGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
+import type { PostRoute } from '../data/usage';
 import { MAX_SHARE_LENGTH, parseShare } from '../games/parseShare';
 import { canReadClipboard, readClipboardText } from '../lib/copiedResult';
 import { localDay } from '../lib/dates';
@@ -25,6 +26,8 @@ interface ShareMenuHintProps {
 interface Props {
   initialText: string;
   initialScreenshot?: Blob;
+  /** True if `initialText` came from another app's Share menu. */
+  wasShared?: boolean;
   /** Fills the box when it arrives, unless the box has text by then. */
   copiedResult?: Promise<string>;
   /** iPhone, Shortcut not connected: offer it under the Post button (docs/design/shortcut-card.md). */
@@ -39,14 +42,25 @@ const REASON_TEXT = {
 } as const;
 
 /** Paste or share a result, check what was read, optionally add a screenshot, and post. */
-export function PostScoreSheet({ initialText, initialScreenshot, copiedResult, shareMenuHint, onClose }: Props) {
+export function PostScoreSheet({
+  initialText,
+  initialScreenshot,
+  wasShared = false,
+  copiedResult,
+  shareMenuHint,
+  onClose,
+}: Props) {
   const state = useAppState();
-  const { addPost } = useStoreActions();
+  const { addPost, countUnreadable } = useStoreActions();
   const dialog = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(initialText);
   const [screenshot, setScreenshot] = useBlobWithUrl(initialScreenshot);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [route, setRoute] = useState<PostRoute>(wasShared ? 'share' : 'paste');
+  const unreadableCounted = useRef(false);
+  /** Set by a paste, for the change that follows it. */
+  const justPasted = useRef(false);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -63,6 +77,21 @@ export function PostScoreSheet({ initialText, initialScreenshot, copiedResult, s
   }, [copiedResult]);
 
   const games = useMemo(() => postableGames(state), [state]);
+
+  /** Counts a result that arrived whole but couldn't be read, once per sheet. Typing doesn't count. */
+  function checkArrived(arrived: string, from: PostRoute) {
+    const read = parseShare(arrived, games);
+    if (read.ok || read.reason === 'empty' || unreadableCounted.current) return;
+    unreadableCounted.current = true;
+    countUnreadable(from);
+  }
+
+  useEffect(() => {
+    if (wasShared) checkArrived(initialText, 'share');
+    // Only what the sheet opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const outcome = parseShare(text, games);
   const game = outcome.ok ? games.find((g) => g.id === outcome.result.gameId) : undefined;
   const check =
@@ -73,13 +102,17 @@ export function PostScoreSheet({ initialText, initialScreenshot, copiedResult, s
   async function pasteFromClipboard() {
     // '' if the person declined or the browser blocked it; they can still paste by hand.
     const pasted = await readClipboardText();
-    if (pasted) setText(pasted.slice(0, MAX_SHARE_LENGTH));
+    if (!pasted) return;
+    const kept = pasted.slice(0, MAX_SHARE_LENGTH);
+    setText(kept);
+    setRoute('paste');
+    checkArrived(kept, 'paste');
   }
 
   async function post() {
     if (!outcome.ok) return;
     setSaving(true);
-    const saved = await addPost({ text: outcome.text, result: outcome.result, screenshot: screenshot?.blob });
+    const saved = await addPost({ text: outcome.text, result: outcome.result, screenshot: screenshot?.blob, route });
     setSaving(false);
     if (saved.ok) dialog.current?.close();
     else setSaveError(saved.error);
@@ -105,6 +138,13 @@ export function PostScoreSheet({ initialText, initialScreenshot, copiedResult, s
         onChange={(e) => {
           setText(e.target.value);
           setSaveError(null);
+          // What the box now holds, which may be more than was pasted.
+          if (justPasted.current) checkArrived(e.target.value, 'paste');
+          justPasted.current = false;
+        }}
+        onPaste={() => {
+          setRoute('paste');
+          justPasted.current = true;
         }}
       />
       {canReadClipboard() && (

@@ -1,4 +1,4 @@
-// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source d3f6eae86cbebaf1). Don't edit.
+// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source 017bf2cc473d350f). Don't edit.
 // src/lib/dates.ts
 /** The local calendar day of a date, as YYYY-MM-DD. */
 function localDay(date = /* @__PURE__ */ new Date()) {
@@ -465,6 +465,23 @@ function phoneDay(sent, now) {
 		addDays(serverDay, 1)
 	].includes(day) ? day : serverDay;
 }
+/** The longest a reply waits for a failure to be counted. */
+var COUNT_WAIT_MS = 1e3;
+/**
+* Counts a failure for the owner's dashboard, without whose it was. The reply never depends
+* on it, but waits a moment for it, because Vercel may stop the function once it has replied.
+*/
+async function countFailure(rpc, key, event, game) {
+	let timer;
+	const timeUp = new Promise((resolve) => timer = setTimeout(resolve, COUNT_WAIT_MS));
+	const counted = rpc("record_shortcut_failure", {
+		key,
+		event,
+		game
+	}).then(() => void 0, () => void 0);
+	await Promise.race([counted, timeUp]);
+	clearTimeout(timer);
+}
 async function replyToShare(body, rpc, now = /* @__PURE__ */ new Date()) {
 	const { text, key, today } = readShareBody(body, now);
 	if (!key) return REPLIES.badKey;
@@ -476,6 +493,7 @@ async function replyToShare(body, rpc, now = /* @__PURE__ */ new Date()) {
 	const outcome = parseShare(text, BUILTIN_GAMES, fromDay(today));
 	if (!outcome.ok) {
 		if (outcome.reason === "empty") return REPLIES.nothing;
+		await countFailure(rpc, key, "unreadable", null);
 		return outcome.reason === "too-long" ? REPLIES.tooLong : REPLIES.unrecognized;
 	}
 	const { result } = outcome;
@@ -492,7 +510,10 @@ async function replyToShare(body, rpc, now = /* @__PURE__ */ new Date()) {
 		failed: result.failed,
 		text: outcome.text.slice(0, MAX_SHARE_LENGTH)
 	});
-	if (error) return errorReply(error, game.name);
+	if (error) {
+		if (!/Too many tries|Only today/.test(error)) await countFailure(rpc, key, "post-failed", game.id);
+		return errorReply(error, game.name);
+	}
 	const score = `${game.name} ${scoreText(result)}`;
 	switch (data) {
 		case "posted": return `Posted ${score} ✓`;

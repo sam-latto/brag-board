@@ -19,7 +19,9 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:api": "node scripts/build-api.mjs"
+    "build:api": "node scripts/build-api.mjs",
+    "dashboard": "node dashboard/open.mjs",
+    "dashboard:icon": "powershell -NoProfile -ExecutionPolicy Bypass -File dashboard/make-icon.ps1"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

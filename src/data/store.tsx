@@ -6,6 +6,7 @@ import { useSampleStore } from './sampleStore';
 import { supabase } from './supabaseClient';
 import { useSupabaseStore } from './supabaseStore';
 import type { AppState, Post, PostingKeyInfo } from './types';
+import type { PostRoute } from './usage';
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
 export type Saved<T> = ({ ok: true } & T) | { ok: false; error: string };
@@ -14,6 +15,8 @@ export interface NewPost {
   text: string;
   result: ParsedResult;
   screenshot?: Blob;
+  /** How the result got here, for the owner's counts. */
+  route: PostRoute;
 }
 
 export interface GroupPreview {
@@ -36,6 +39,8 @@ export interface RemovedMember {
  */
 export interface StoreActions {
   addPost(post: NewPost): Promise<SaveResult>;
+  /** Counts a pasted or shared result that couldn't be read. Never sends the text. */
+  countUnreadable(route: PostRoute): void;
   attachScreenshot(postId: string, screenshot: Blob): Promise<SaveResult>;
   setDisplayName(name: string): Promise<SaveResult>;
   createGroup(name: string, gameIds: string[]): Promise<Saved<{ groupId: string }>>;

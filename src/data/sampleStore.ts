@@ -156,6 +156,8 @@ export function useSampleStore(initialState?: AppState): Store {
     const everyPost = [...olderPosts, ...state.posts];
     const isRemoved = (groupId: string) => removals.current.some((r) => r.groupId === groupId && r.memberId === me);
     return {
+      countUnreadable() {},
+
       async addPost({ text, result, screenshot }) {
         const game = allGames(state).find((g) => g.id === result.gameId);
         if (!game) return { ok: false, error: 'Unknown game.' };

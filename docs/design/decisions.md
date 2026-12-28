@@ -111,6 +111,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - "Set it up" in the post sheet keeps the pasted score and screenshot, and Back opens the sheet again with them.
 - **2026-12-28: The profile has a "Share Brag Board" row.** It shares the app's plain address, with no group invite in it, or copies it where there's no Share menu. A line under it points to Group settings for inviting someone to a group.
 - **2026-12-28: On iPhone and iPad, the Home Screen icon carries the invite.** Someone who adds the icon from an invite link opens the app already invited, with no going back to Safari to copy anything. This replaces copying the invite first (2026-12-17). The code and **Copy invite** stay on the step as a small backup, and the app still offers **Paste invite** if the icon opens without one. Not yet checked on a real iPhone or iPad. See `add-to-home-screen.md`, "Invites".
+- **2026-12-28: Sam gets a private usage dashboard, outside the app.** Reference: `dashboard/README.md`. It runs only on Sam's computer, opened from a desktop icon. It shows totals only, with no names or groups. Every open counts, except coming back within 5 minutes. Failures are counted without who they happened to.
 
 ## Waiting on the user
 

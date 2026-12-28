@@ -30,6 +30,11 @@ These are rules the server must enforce. The UI checks them too, but a UI check 
 - Averages, finishes and records are worked out in the database (migration `20261227000000_group_history.sql`): `group_history()`, `group_game_days()` and `group_day()`. Only members of the group can call them, and they return only its current members' scores in its games.
 - Scores count from 14 days before someone joined and before the game was added (`group_games.added_at`). A game removed and added back keeps its first date (migration `20261228000000_keep_game_start.sql`). Keep the places in step with `src/ranking/rank.ts` and `src/data/sampleHistory.ts`: `supabase/tests/groupHistory.test.ts` compares them.
 
+## Usage numbers
+
+- For Sam's private dashboard (migration `20261228000100_usage_stats.sql`, `dashboard/README.md`). App opens are kept in `private.app_opens` as one total per account and day. Failures and ways of posting are only daily counts in `private.event_counts`, with no account and no time. Never add either.
+- `usage_stats()` is the only way to read them. It needs the dashboard key and returns totals only: never a name, an account, a group or pasted text.
+
 ## Groups and invites
 
 - Invite codes: 12 characters (60 bits) from a cryptographic random source, never sequential or derived from the group id. Done in the initial migration.

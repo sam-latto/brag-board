@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider } from './data/auth';
+import { countCrashes } from './data/usage';
 import { clearIncomingShare, readIncomingShare } from './lib/incomingShare';
 import { clearJoinCode, keepJoinCode, keptJoinCode, readJoinCode } from './lib/inviteCode';
 import { iconInviteDone, putInviteInIcon } from './lib/iconInvite';
@@ -8,6 +9,7 @@ import { listenForInstallPrompt } from './lib/installPrompt';
 import { Root } from './Root';
 import './styles.css';
 
+countCrashes();
 listenForInstallPrompt();
 
 const root = document.getElementById('root');

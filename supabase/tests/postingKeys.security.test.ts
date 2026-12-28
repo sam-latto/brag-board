@@ -41,12 +41,17 @@ beforeEach(async () => {
 }, 30_000);
 
 describe('function access', () => {
-  it('signed out, only check_posting_key and post_with_key can be called', async () => {
+  it('signed out, only functions that need a posting key or the dashboard key can be called', async () => {
     const rows = await t.admin<{ name: string }>(`
       select n.nspname || '.' || p.proname as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')
       order by 1`);
-    expect(rows.map((r) => r.name)).toEqual(['public.check_posting_key', 'public.post_with_key']);
+    expect(rows.map((r) => r.name)).toEqual([
+      'public.check_posting_key',
+      'public.post_with_key',
+      'public.record_shortcut_failure',
+      'public.usage_stats',
+    ]);
   });
 
   it('no posting-key helper in private can be called by anyone signed in', async () => {

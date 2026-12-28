@@ -1,7 +1,7 @@
 // The store backed by Supabase. Row Level Security on the server decides what
 // each person can see and change; the checks here only give friendlier messages.
 import type { PostgrestError } from '@supabase/supabase-js';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { CustomGameRule } from '../games/customGame';
 import { parseShare } from '../games/parseShare';
 import type { Direction, ParsedResult } from '../games/types';
@@ -18,6 +18,7 @@ import { allGames } from './selectors';
 import type { Store, StoreActions } from './store';
 import { supabase } from './supabaseClient';
 import type { AppState, Group, Post, PostingKeyInfo } from './types';
+import { recordEvent, useRecordOpens } from './usage';
 import { checkDisplayName, checkGroupName, HISTORY_DAYS, WRONG_INVITE_CODE } from './validation';
 
 const SIGNED_URL_SECONDS = 60 * 60;
@@ -84,6 +85,18 @@ function friendlyError(error: PostgrestError | null, fallback = FAILED_TO_SAVE):
   )
     ? message
     : fallback;
+}
+
+/**
+ * Whether a refused save means something is broken, for the owner's counts. Limits, old
+ * puzzles and being removed are the app working as it should. An "impossible" score isn't:
+ * our own score reader accepted it, so the reader and the database disagree.
+ */
+function isBroken(error: PostgrestError | null): boolean {
+  return (
+    friendlyError(error) === FAILED_TO_SAVE ||
+    /possible (score|puzzle)|can be failed|another day/.test(error?.message ?? '')
+  );
 }
 
 /**
@@ -231,6 +244,11 @@ export function useSupabaseStore(userId: string): Store {
   }, [userId, checkKey]);
   const { state, loadError, reload } = useRefreshingState(loadAll, LOAD_FAILED);
 
+  useRecordOpens();
+  useEffect(() => {
+    if (loadError) recordEvent('load-failed');
+  }, [loadError]);
+
   const actions = useMemo<StoreActions>(() => {
     const db = supabase;
     if (!db) throw new Error('Supabase is not configured');
@@ -240,15 +258,21 @@ export function useSupabaseStore(userId: string): Store {
       const path = `${userId}/${postId}.jpg`;
       const bucket = db.storage.from(SCREENSHOTS);
       const upload = await bucket.upload(path, screenshot, { contentType: 'image/jpeg', upsert: true });
-      if (upload.error) return false;
+      if (upload.error) {
+        recordEvent('screenshot-failed');
+        return false;
+      }
       const update = await db.from('posts').update({ screenshot_path: path }).eq('id', postId);
       if (!update.error) return true;
+      recordEvent('screenshot-failed');
       await bucket.remove([path]); // Don't leave a file no post points to.
       return false;
     };
 
     return {
-      async addPost({ text, result, screenshot }) {
+      countUnreadable: (route) => recordEvent('unreadable', { route }),
+
+      async addPost({ text, result, screenshot, route }) {
         if (!state) return { ok: false, error: FAILED_TO_SAVE };
         const game = allGames(state).find((g) => g.id === result.gameId);
         if (!game) return { ok: false, error: 'Unknown game.' };
@@ -267,7 +291,12 @@ export function useSupabaseStore(userId: string): Store {
           .select('id')
           .single();
         if (error?.code === UNIQUE_VIOLATION) return { ok: false, error: 'You’ve already posted that.' };
-        if (error || !data) return { ok: false, error: friendlyError(error) };
+        const counted = { route, game: result.gameId };
+        if (error || !data) {
+          if (isBroken(error)) recordEvent('post-failed', counted);
+          return { ok: false, error: friendlyError(error) };
+        }
+        recordEvent('posted', counted);
         const screenshotSaved = screenshot ? await uploadScreenshot(String(data.id), screenshot) : true;
         await reload();
         return screenshotSaved
@@ -298,7 +327,10 @@ export function useSupabaseStore(userId: string): Store {
         const checked = checkGroupName(name);
         if (!checked.ok) return checked;
         const { data, error } = await db.rpc('create_group', { group_name: checked.value, game_ids: gameIds });
-        if (error || typeof data !== 'string') return { ok: false, error: friendlyError(error) };
+        if (error || typeof data !== 'string') {
+          if (isBroken(error)) recordEvent('group-failed');
+          return { ok: false, error: friendlyError(error) };
+        }
         await reload();
         return { ok: true, groupId: data };
       },
@@ -320,7 +352,10 @@ export function useSupabaseStore(userId: string): Store {
         const normalized = normalizeInviteCode(code);
         if (!normalized) return { ok: false, error: WRONG_INVITE_CODE };
         const { data, error } = await db.rpc('join_group', { code: normalized });
-        if (error) return { ok: false, error: friendlyError(error) };
+        if (error) {
+          if (isBroken(error)) recordEvent('group-failed');
+          return { ok: false, error: friendlyError(error) };
+        }
         if (typeof data !== 'string') return { ok: false, error: WRONG_INVITE_CODE };
         await reload();
         return { ok: true, groupId: data };

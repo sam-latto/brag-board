@@ -24,7 +24,7 @@ export function OfferPostSheet({ offer: { game, text, result, dayName }, onClose
 
   async function post() {
     setSaving(true);
-    const saved = await addPost({ text, result });
+    const saved = await addPost({ text, result, route: 'paste' });
     setSaving(false);
     if (saved.ok) {
       posted.current = true;

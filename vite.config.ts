@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Screen tests can pass 5 seconds when `npm run check` runs everything at once.
+    testTimeout: 15_000,
   },
 });
