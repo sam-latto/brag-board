@@ -23,8 +23,13 @@ const OTHER_IOS_BROWSERS = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\/|FBAN|FBAV|Instagram|S
 
 /** An iPhone or iPad, in any browser or the home-screen app. */
 export function isIos(device: Device = currentDevice()): boolean {
-  // iPads report themselves as Macs, but Macs have no touch screen.
-  return /iPhone|iPad|iPod/.test(device.userAgent) || (device.platform === 'MacIntel' && device.maxTouchPoints > 1);
+  return /iPhone|iPod/.test(device.userAgent) || isIpad(device);
+}
+
+/** An iPad, where Safari's Share button is at the top. */
+export function isIpad(device: Device = currentDevice()): boolean {
+  // iPads usually report themselves as Macs, but Macs have no touch screen.
+  return /iPad/.test(device.userAgent) || (device.platform === 'MacIntel' && device.maxTouchPoints > 1);
 }
 
 export function detectInstallContext(device: Device = currentDevice()): InstallContext {

@@ -16,7 +16,8 @@ Mockup: `mockups/add-to-home-screen.html` (390px, light/dark toggle). Frames: 1 
   `matchMedia('(display-mode: standalone)').matches || navigator.standalone === true`.
 - It comes **before** the name step (header says "Step 1 of 2"; the name step becomes "Step 2 of 2").
 - **Desktop: skipped**, straight to the name step (not a phone; nothing to install for sharing scores).
-- **iPad:** treated as iPhone (detect `MacIntel` with `maxTouchPoints > 1`). Wording says "Home Screen" either way.
+- **iPad:** the same steps as iPhone (detect `iPad`, or `MacIntel` with `maxTouchPoints > 1`), but they say "iPad" and that Share is at the top right of Safari, not the bottom (changed 2026-12-28).
+- **View More:** on newer versions, Add to Home Screen can be behind View More in the Share list, so the step mentions it on both iPhone and iPad.
 - After "Continue in the browser" is chosen, remember it in that browser's storage and don't show the step again there.
 - People who already have an account in a browser never see this step. (A later, gentle "Install" row in the profile can cover them. Not designed here.)
 

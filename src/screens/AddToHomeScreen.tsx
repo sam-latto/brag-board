@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { inviteLink } from '../lib/inviteCode';
-import type { PhoneBrowser } from '../lib/installContext';
+import { isIpad, type PhoneBrowser } from '../lib/installContext';
 import { promptInstall, useInstallPrompt } from '../lib/installPrompt';
 
 interface Props {
@@ -25,13 +25,14 @@ export function AddToHomeScreen({ context, inviteCode, onContinueInBrowser }: Pr
       {context === 'android' ? (
         <AndroidSteps onContinue={onContinueInBrowser} />
       ) : (
-        <IphoneSteps inSafari={context === 'ios-safari'} inviteCode={inviteCode} onContinue={onContinueInBrowser} />
+        <IosSteps inSafari={context === 'ios-safari'} inviteCode={inviteCode} onContinue={onContinueInBrowser} />
       )}
     </main>
   );
 }
 
-function IphoneSteps({
+/** iPhone and iPad: the same steps, but Share is in a different place. */
+function IosSteps({
   inSafari,
   inviteCode,
   onContinue,
@@ -42,6 +43,7 @@ function IphoneSteps({
 }) {
   const [confirming, setConfirming] = useState(false);
   const browser = inSafari ? 'Safari' : 'this browser';
+  const onIpad = isIpad();
 
   if (confirming) {
     return <ConfirmBrowser browser={browser} onBack={() => setConfirming(false)} onContinue={onContinue} />;
@@ -54,7 +56,8 @@ function IphoneSteps({
         {inviteCode
           ? 'First put Brag Board on your Home Screen, then join from there. '
           : 'It opens like an app, with no address bar. '}
-        <b>Do this first:</b> on iPhone, an account made in {browser} doesn’t move to the Home Screen app.
+        <b>Do this first:</b> on {onIpad ? 'iPad' : 'iPhone'}, an account made in {browser} doesn’t move to the Home
+        Screen app.
       </p>
       <div className="screen-body">
         {inviteCode && <InviteToCopy code={inviteCode} />}
@@ -74,7 +77,7 @@ function IphoneSteps({
               </>
             }
           >
-            At the bottom of Safari. Don’t see it? Tap <b>⋯</b> first.
+            At the {onIpad ? 'top right' : 'bottom'} of Safari. Don’t see it? Tap <b>⋯</b> first.
           </Step>
           <Step
             icon={<AddIcon />}
@@ -84,7 +87,7 @@ function IphoneSteps({
               </>
             }
           >
-            Scroll down the list if you need to.
+            Don’t see it? Tap <b>View More</b>, or scroll down the list.
           </Step>
           <Step icon={<AppIcon />} title="Open Brag Board from your Home Screen">
             {inviteCode ? 'Then tap Paste invite.' : 'You pick your name there.'}

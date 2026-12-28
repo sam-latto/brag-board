@@ -17,10 +17,11 @@ const fakeClient = vi.hoisted(() => ({
 }));
 vi.mock('../data/supabaseClient', () => ({ supabase: fakeClient }));
 
-const phone = vi.hoisted(() => ({ context: 'desktop' as InstallContext }));
+const phone = vi.hoisted(() => ({ context: 'desktop' as InstallContext, isIpad: false }));
 vi.mock('../lib/installContext', async (importActual) => ({
   ...(await importActual<typeof import('../lib/installContext')>()),
   detectInstallContext: () => phone.context,
+  isIpad: () => phone.isIpad,
 }));
 
 const CODE = '7KQ2-M9XD-4HPT';
@@ -42,7 +43,10 @@ function stubClipboard(read: () => Promise<string>) {
   return writeText;
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  phone.isIpad = false;
+});
 afterEach(() => Reflect.deleteProperty(navigator, 'clipboard'));
 
 describe('the add-to-home-screen step', () => {
@@ -66,6 +70,19 @@ describe('the add-to-home-screen step', () => {
       expect.stringContaining('Tap Add to Home Screen, then Add'),
       expect.stringContaining('Open Brag Board from your Home Screen'),
     ]);
+    expect(steps[0]).toContain('At the bottom of Safari');
+    expect(steps[1]).toContain('Tap View More');
+    expect(screen.getByText(/on iPhone, an account/)).toBeInTheDocument();
+  });
+
+  it('says where Share is on an iPad', () => {
+    phone.context = 'ios-safari';
+    phone.isIpad = true;
+    renderRoot();
+    const steps = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(steps[0]).toContain('At the top right of Safari');
+    expect(steps[1]).toContain('Tap View More');
+    expect(screen.getByText(/on iPad, an account/)).toBeInTheDocument();
   });
 
   it('warns before continuing in Safari, then remembers the choice', () => {

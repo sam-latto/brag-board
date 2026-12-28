@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { detectInstallContext, installStepSkipped, rememberInstallStepSkipped, type Device } from './installContext';
+import {
+  detectInstallContext,
+  installStepSkipped,
+  isIpad,
+  rememberInstallStepSkipped,
+  type Device,
+} from './installContext';
 
 const UA = {
   iphoneSafari:
@@ -36,6 +42,13 @@ describe('detectInstallContext', () => {
     expect(detectInstallContext(device(UA.ipadAsMac, { platform: 'MacIntel', maxTouchPoints: 5 }))).toBe('ios-safari');
     expect(detectInstallContext(device(UA.ipadAsMac, { platform: 'MacIntel', maxTouchPoints: 0 }))).toBe('desktop');
     expect(detectInstallContext(device(UA.windows))).toBe('desktop');
+  });
+
+  it('tells an iPad from an iPhone and a real Mac', () => {
+    expect(isIpad(device(UA.ipadAsMac, { platform: 'MacIntel', maxTouchPoints: 5 }))).toBe(true);
+    expect(isIpad(device(UA.iphoneSafari.replace('iPhone', 'iPad')))).toBe(true);
+    expect(isIpad(device(UA.iphoneSafari, { platform: 'iPhone', maxTouchPoints: 5 }))).toBe(false);
+    expect(isIpad(device(UA.ipadAsMac, { platform: 'MacIntel', maxTouchPoints: 0 }))).toBe(false);
   });
 
   it('asks nothing once opened from the home screen', () => {
