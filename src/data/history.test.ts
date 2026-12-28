@@ -42,10 +42,10 @@ const best = (history: GroupHistory, range?: HistoryRange) =>
     .map((r) => r.member.id);
 
 describe('averages', () => {
-  it('need 5 days, and someone with fewer can’t be best', () => {
+  it('need 3 days, and someone with fewer can’t be best', () => {
     const history = historyOf([
-      ['Ana', 5, 1.5],
-      ['Ben', 4, 1],
+      ['Ana', 3, 1.5],
+      ['Ben', 2, 1],
       ['Cy', 9, 2],
     ]);
     expect(rowsOf(history).map((r) => r.average)).toEqual([1.5, null, 2, null]);
@@ -74,7 +74,7 @@ describe('the best', () => {
   it('needs two people with an average', () => {
     const alone: Row[] = [
       ['Ana', 9, 1],
-      ['Ben', 4, 2],
+      ['Ben', 2, 2],
     ];
     expect(best(historyOf(alone))).toEqual([]);
     expect(best(historyOf([]))).toEqual([]);
@@ -90,8 +90,8 @@ describe('the best', () => {
     expect(best(historyOf(rows, old), 'all')).toEqual(['Ben']);
     expect(rowsOf(historyOf(rows, old), 'all')[0]!.average).toBe(1); // still shown
     expect(best(historyOf(rows, { ...old, firstDaysAgo: 30 }), 'all')).toEqual(['Ana']);
-    // The last 30 days only ever need 5.
-    expect(minDaysForBest(historyOf(rows, old), 'recent', TODAY)).toBe(5);
+    // The last 30 days only ever need 3.
+    expect(minDaysForBest(historyOf(rows, old), 'recent', TODAY)).toBe(3);
   });
 
   it('goes to nobody when nobody has enough days', () => {
@@ -113,7 +113,7 @@ it('has older days if any game does, and none when it’s empty', () => {
 
 it('sorts by average, then most wins, with people without an average last', () => {
   const history = historyOf([
-    ['Ana', 4, 1, 4],
+    ['Ana', 2, 1, 2],
     ['Ben', 9, 2, 1],
     ['Dee', 9, 2, 3],
   ]);

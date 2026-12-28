@@ -844,14 +844,11 @@ textarea {
   transform: skewX(-8deg);
   border-radius: 2px;
 }
-.few,
 .wins {
   font-size: 13px;
   font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
-}
-.wins {
   display: block;
   margin-top: 2px;
 }

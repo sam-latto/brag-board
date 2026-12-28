@@ -7,7 +7,7 @@ import type { Member, Post } from './types';
 /** The "Last 30 days" range. Must match group_history() in 20261227000000_group_history.sql. */
 export const RECENT_DAYS = 30;
 /** Days someone needs before they get an average. */
-export const MIN_AVERAGE_DAYS = 5;
+export const MIN_AVERAGE_DAYS = 3;
 /** Days someone needs to be marked best, once All time covers more than RECENT_DAYS. */
 const MIN_BEST_DAYS_ALL_TIME = 15;
 /** Finished scores a game needs before one is called a record. */

@@ -92,6 +92,7 @@ function cells(table: HTMLElement, row: string) {
     .map((td) => td.textContent);
 }
 const NOT_PLAYED = '—didn’t play';
+const NO_AVERAGE = '—no average yet';
 
 describe('getting in and out', () => {
   it('opens from the board, and Scores goes back to it', async () => {
@@ -228,12 +229,18 @@ it('a new group has no history until tomorrow', async () => {
   expect(screen.getByRole('heading', { name: 'No history yet' })).toBeInTheDocument();
 });
 
-it('shows how many days so far until there are averages', async () => {
-  open(stateWith([post('maya', 'krillion', 1, 100), post('ben', 'krillion', 1, 90), post('cy', 'wordle', 1, 4)]));
+it('shows a dash until 3 days count, with no count of days', async () => {
+  const daysOfKrillion = (count: number) =>
+    upTo(count).flatMap((day) => [post('maya', 'krillion', day, 100), post('ben', 'krillion', day, 90)]);
+  const { unmount } = open(stateWith([...daysOfKrillion(2), post('cy', 'wordle', 1, 4)]));
   await press('History');
-  expect(cells(averages(), 'Krillion')).toEqual(['1 day', '1 day', NOT_PLAYED]);
-  expect(cells(averages(), 'Wordle')).toEqual([NOT_PLAYED, NOT_PLAYED, '0 days']);
-  expect(document.body).toHaveTextContent('Average places show after 5 days.');
+  expect(cells(averages(), 'Krillion')).toEqual([NO_AVERAGE, NO_AVERAGE, NOT_PLAYED]);
+  expect(cells(averages(), 'Wordle')).toEqual([NOT_PLAYED, NOT_PLAYED, NO_AVERAGE]);
+  expect(document.body).toHaveTextContent('Average places show after 3 days.');
+  unmount();
+  open(stateWith(daysOfKrillion(3)));
+  await press('History');
+  expect(cells(averages(), 'Krillion')).toEqual(['1.0, best3 wins', '2.00 wins', NOT_PLAYED]);
 });
 
 it.each([

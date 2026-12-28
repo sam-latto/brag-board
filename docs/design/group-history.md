@@ -9,7 +9,7 @@ Mockup: `mockups/group-history.html` (14 frames at 390px, Tally in Slate blue, l
 - **The way in:** a clock and "History" at the end of the day bar, on the board and on a game's page (frames 5, 8). "Scores" at the left goes back.
 - **The layout:** a grid like the board, people across and games down, with each game's record and its holder's name.
 - **The big number** is that person's average place.
-- **An average needs 5 days.** In All time, being marked best needs 15.
+- **An average needs 3 days.** In All time, being marked best needs 15.
 - **Only one person played:** not a win. The score can still be a record.
 - **Equal records** are shared.
 - **Connections and Strands** show no record, on the grid or the game's page (frame 7).
@@ -38,9 +38,9 @@ Calmer in all four:
 - **Days that count:** finished days, up to yesterday, when at least two people in the group played and at least one of them finished.
 - **Ties and fails** use the place from `rank.ts`. Two people at T1st both get 1, and the next gets 3. A fail on a two-person day is a 2nd.
 - **Everyone failed:** `rank.ts` would call them all T1st, so the day is left out. Its cells say only "fail".
-- **Fewer than 5 days:** the cell says "4 days" instead. If the only days they played were ones nobody else did, it says "0 days". No scores at all: the dash, read as "didn't play".
+- **Fewer than 3 days:** a dash, read as "no average yet". The mockups show the first version, a count ("4 days") and a 5 day wait, which Sam didn't like. No scores at all: the same dash, read as "didn't play".
 - **Level:** people whose averages look the same to one decimal are all marked best. At least two people must have an average.
-- **All time** needs 15 days for best only once it covers more than 30 days. Before that, 5 is enough.
+- **All time** needs 15 days for best only once it covers more than 30 days. Before that, 3 is enough.
 
 One thing to know: a place depends on how many people played, so someone who mostly plays on quiet days gets a better average.
 

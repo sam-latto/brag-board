@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { AveragePlace } from '../components/AveragePlace';
-import { DidntPlay } from '../components/DidntPlay';
+import { Dash } from '../components/Dash';
 import { PlayOrAddLink } from '../components/GameLink';
 import { GameTabs } from '../components/GameTabs';
 import { Chevron } from '../components/Icons';
@@ -260,7 +260,7 @@ function DayList({ group, game, history, range, today, onShowAllTime, onOpenDay 
 }
 
 function DayCell({ entry: { post, placement }, board }: { entry: BoardEntry; board: BoardEntry[] }) {
-  if (!post || !placement) return <DidntPlay />;
+  if (!post || !placement) return <Dash />;
   // Neither a day alone nor one nobody finished has a winner here, unlike on the daily board.
   const played = board.filter((e) => e.placement);
   const isAlone = played.length === 1;
