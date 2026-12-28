@@ -109,6 +109,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - "Not now" opens a popup saying it can be set up later from the profile, which stays until it's closed (frame 6). The card then stays closed for good on that phone. Only "Finish setting up" can still show, if they start later without finishing, or reset their key.
   - The card, the profile and the line in the post sheet go by whether the Shortcut has really been used, not by whether a key was made. This changes the 2026-12-18 rule that hid the line once a key was made.
   - "Set it up" in the post sheet keeps the pasted score and screenshot, and Back opens the sheet again with them.
+- **2026-12-28: The profile has a "Share Brag Board" row.** It shares the app's plain address, with no group invite in it, or copies it where there's no Share menu. A line under it points to Group settings for inviting someone to a group.
 
 ## Waiting on the user
 

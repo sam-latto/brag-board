@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Chevron } from '../components/Icons';
+import { ShareApp } from '../components/ShareApp';
 import { SuggestedGames } from '../components/SuggestedGames';
 import { groupGames, myGroups } from '../data/selectors';
 import { useAppState } from '../data/store';
@@ -106,6 +107,8 @@ export function Profile({
             </ul>
           </>
         )}
+
+        <ShareApp />
 
         <h2 className="section-label">Account</h2>
         <p className="hint">
