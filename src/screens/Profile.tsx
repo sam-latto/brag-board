@@ -3,8 +3,10 @@ import { Chevron } from '../components/Icons';
 import { SuggestedGames } from '../components/SuggestedGames';
 import { groupGames, myGroups } from '../data/selectors';
 import { useAppState } from '../data/store';
+import type { PostingKeyInfo } from '../data/types';
 import { boardSuggestionsOn, setBoardSuggestionsOn } from '../lib/boardSuggestion';
 import { plural } from '../lib/plural';
+import { shareMenuStatus, usedWhen } from '../lib/shareMenu';
 
 interface Props {
   backLabel: string;
@@ -14,8 +16,6 @@ interface Props {
   onCreateOrJoin: () => void;
   /** iPhone only, when the Shortcut is available. */
   onShareMenu?: () => void;
-  /** Whether this phone has made a posting key. */
-  shareMenuSetUp?: boolean;
   /** Scroll to this suggested game (from the board's card). */
   focusGameId?: string;
 }
@@ -28,7 +28,6 @@ export function Profile({
   onOpenGroupSettings,
   onCreateOrJoin,
   onShareMenu,
-  shareMenuSetUp = false,
   focusGameId,
 }: Props) {
   const state = useAppState();
@@ -99,7 +98,7 @@ export function Profile({
                 <button type="button" className="settings-row" onClick={onShareMenu}>
                   <span className="name">
                     Post from the Share menu
-                    <small>{shareMenuSetUp ? 'Set up on this phone' : 'Not set up. Skip the copy and paste.'}</small>
+                    <small>{shareMenuProgress(state.postingKey)}</small>
                   </span>
                   <Chevron dir="right" />
                 </button>
@@ -131,4 +130,18 @@ export function Profile({
       </div>
     </main>
   );
+}
+
+/** How far they've got with "Post from the Share menu". If that isn't known, it claims nothing. */
+function shareMenuProgress(key: PostingKeyInfo | null | undefined): string {
+  switch (shareMenuStatus(key)) {
+    case 'connected':
+      return key?.lastUsedAt ? `Connected. Last used ${usedWhen(key.lastUsedAt)}.` : 'Connected.';
+    case 'unfinished':
+      return 'Not connected yet. Finish setting up.';
+    case 'not-started':
+      return 'Not set up. Skip the copy and paste.';
+    case 'unknown':
+      return 'Skip the copy and paste.';
+  }
 }

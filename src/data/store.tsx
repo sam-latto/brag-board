@@ -5,7 +5,7 @@ import type { GroupHistory } from './history';
 import { useSampleStore } from './sampleStore';
 import { supabase } from './supabaseClient';
 import { useSupabaseStore } from './supabaseStore';
-import type { AppState, Post } from './types';
+import type { AppState, Post, PostingKeyInfo } from './types';
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
 export type Saved<T> = ({ ok: true } & T) | { ok: false; error: string };
@@ -14,14 +14,6 @@ export interface NewPost {
   text: string;
   result: ParsedResult;
   screenshot?: Blob;
-}
-
-/** Your posting key's details. The key itself is never sent back by the server. */
-export interface PostingKeyInfo {
-  last4: string;
-  createdAt: string;
-  /** When the Shortcut last used it (a post or the test message). */
-  lastUsedAt: string | null;
 }
 
 export interface GroupPreview {

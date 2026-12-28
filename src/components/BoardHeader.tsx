@@ -2,10 +2,8 @@ import type { ReactNode } from 'react';
 import { myGroups } from '../data/selectors';
 import { useAppState } from '../data/store';
 import type { Group } from '../data/types';
+import { initial } from '../lib/initial';
 import { GroupSwitcher } from './GroupSwitcher';
-
-/** The first letter of a member's name, shown on the profile button. */
-const initial = (name: string) => name.slice(0, 1).toUpperCase();
 
 /** What the header's buttons do, the same on a group's board and on My games. */
 export interface BoardNav {

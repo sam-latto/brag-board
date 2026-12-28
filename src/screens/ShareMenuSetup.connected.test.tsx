@@ -2,7 +2,7 @@
 // phone. The store is faked so the server's answers can be chosen.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PostingKeyInfo } from '../data/store';
+import type { PostingKeyInfo } from '../data/types';
 import { ShareMenuSetup } from './ShareMenuSetup';
 
 const fake = vi.hoisted(() => ({
@@ -29,7 +29,7 @@ beforeEach(() => {
 
 async function renderSetup() {
   await act(async () => {
-    render(<ShareMenuSetup onBack={() => undefined} />);
+    render(<ShareMenuSetup backLabel="Profile" onBack={() => undefined} />);
   });
 }
 

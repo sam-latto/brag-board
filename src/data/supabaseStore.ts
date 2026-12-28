@@ -1,25 +1,29 @@
 // The store backed by Supabase. Row Level Security on the server decides what
 // each person can see and change; the checks here only give friendlier messages.
 import type { PostgrestError } from '@supabase/supabase-js';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { CustomGameRule } from '../games/customGame';
 import { parseShare } from '../games/parseShare';
 import type { Direction, ParsedResult } from '../games/types';
 import { addDays, fromDay, localDay } from '../lib/dates';
 import { normalizeInviteCode } from '../lib/inviteCode';
+import { canUseShareMenu } from '../lib/shareMenu';
 import { checkAddGames, checkNewGame, checkSetGameLink, NAME_TAKEN } from './groupGames';
 import type { Finishes, GroupHistory } from './history';
+import { useKnownPostingKey } from './knownPostingKey';
 import { checkRemoveMember, checkStarter } from './members';
 import { checkNewPost } from './posting';
 import { useRefreshingState } from './refreshingState';
 import { allGames } from './selectors';
 import type { Store, StoreActions } from './store';
 import { supabase } from './supabaseClient';
-import type { AppState, Group, Post } from './types';
+import type { AppState, Group, Post, PostingKeyInfo } from './types';
 import { checkDisplayName, checkGroupName, HISTORY_DAYS, WRONG_INVITE_CODE } from './validation';
 
 const SIGNED_URL_SECONDS = 60 * 60;
 const SCREENSHOTS = 'screenshots';
+/** How long the first load waits to hear about the posting key. */
+const KEY_WAIT_MS = 2000;
 
 // Row shapes as selected below. They mirror the tables in
 // supabase/migrations/20261218000000_initial_schema.sql; keep them in step.
@@ -141,6 +145,17 @@ function toHistory(row: HistoryRow, state: Pick<AppState, 'customGames'>): Group
   };
 }
 
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function fetchPostingKey(): Promise<{ postingKey: PostingKeyInfo | null } | { error: PostgrestError }> {
+  if (!supabase) throw new Error('Supabase is not configured');
+  const { data, error } = await supabase.rpc('my_posting_key');
+  if (error) return { error };
+  // my_posting_key returns a table: one row if you have a key, none if not.
+  const row = (data as { last4: string; created_at: string; last_used_at: string | null }[] | null)?.[0];
+  return { postingKey: row ? { last4: row.last4, createdAt: row.created_at, lastUsedAt: row.last_used_at } : null };
+}
+
 async function load(userId: string): Promise<AppState> {
   if (!supabase) throw new Error('Supabase is not configured');
   const since = addDays(localDay(), -HISTORY_DAYS);
@@ -196,7 +211,24 @@ async function load(userId: string): Promise<AppState> {
 }
 
 export function useSupabaseStore(userId: string): Store {
-  const loadAll = useCallback(() => load(userId), [userId]);
+  const { knownKey, checkKey, keyMade } = useKnownPostingKey(fetchPostingKey);
+  const hasLoaded = useRef(false);
+  const loadAll = useCallback(async () => {
+    // Only the first load waits for the posting key, and not for long, so the board opens with or
+    // without its setup card. Later answers show whenever they come. A failed check does no harm.
+    const keyCheck = canUseShareMenu()
+      ? checkKey().then(
+          () => undefined,
+          () => undefined,
+        )
+      : undefined;
+    const [loaded] = await Promise.all([
+      load(userId),
+      hasLoaded.current ? undefined : Promise.race([keyCheck, wait(KEY_WAIT_MS)]),
+    ]);
+    hasLoaded.current = true;
+    return loaded;
+  }, [userId, checkKey]);
   const { state, loadError, reload } = useRefreshingState(loadAll, LOAD_FAILED);
 
   const actions = useMemo<StoreActions>(() => {
@@ -439,14 +471,10 @@ export function useSupabaseStore(userId: string): Store {
       },
 
       async getPostingKey() {
-        const { data, error } = await db.rpc('my_posting_key');
-        if (error) return { ok: false, error: friendlyError(error, 'Couldn’t check your posting key. Try again.') };
-        // my_posting_key returns a table: one row if you have a key, none if not.
-        const row = (data as { last4: string; created_at: string; last_used_at: string | null }[] | null)?.[0];
-        return {
-          ok: true,
-          postingKey: row ? { last4: row.last4, createdAt: row.created_at, lastUsedAt: row.last_used_at } : null,
-        };
+        const found = await checkKey();
+        return 'error' in found
+          ? { ok: false, error: friendlyError(found.error, 'Couldn’t check your posting key. Try again.') }
+          : { ok: true, postingKey: found.postingKey };
       },
 
       async getSuggestions() {
@@ -482,12 +510,14 @@ export function useSupabaseStore(userId: string): Store {
 
       async setPostingKey(key) {
         const { error } = await db.rpc('set_posting_key', { key });
-        return error
-          ? { ok: false, error: friendlyError(error, 'Couldn’t make a posting key. Try again.') }
-          : { ok: true };
+        if (error) return { ok: false, error: friendlyError(error, 'Couldn’t make a posting key. Try again.') };
+        // No reload: nothing else changed, and the phone must keep the key before they switch to Shortcuts.
+        keyMade({ last4: key.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null });
+        return { ok: true };
       },
     };
-  }, [state, userId, reload]);
+  }, [state, userId, reload, checkKey, keyMade]);
 
-  return { state, loadError, actions, refresh: reload };
+  const stateWithKey = useMemo(() => state && { ...state, postingKey: knownKey }, [state, knownKey]);
+  return { state: stateWithKey, loadError, actions, refresh: reload };
 }

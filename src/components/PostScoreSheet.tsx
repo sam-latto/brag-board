@@ -10,12 +10,25 @@ import { CloseIcon } from './Icons';
 import { ScoreText } from './Score';
 import { ScreenshotInput } from './ScreenshotInput';
 
+/** What's in the sheet, to bring back after setting up the Shortcut. */
+export interface PostDraft {
+  text: string;
+  screenshot?: Blob;
+}
+
+interface ShareMenuHintProps {
+  isUnfinished: boolean;
+  onSetUp: (draft: PostDraft) => void;
+  onNotNow: () => void;
+}
+
 interface Props {
   initialText: string;
+  initialScreenshot?: Blob;
   /** Fills the box when it arrives, unless the box has text by then. */
   copiedResult?: Promise<string>;
-  /** iPhone, Shortcut not set up: offer it under the Post button (docs/design/iphone-shortcut.md). */
-  onSetUpShareMenu?: () => void;
+  /** iPhone, Shortcut not connected: offer it under the Post button (docs/design/shortcut-card.md). */
+  shareMenuHint?: ShareMenuHintProps;
   onClose: () => void;
 }
 
@@ -26,12 +39,12 @@ const REASON_TEXT = {
 } as const;
 
 /** Paste or share a result, check what was read, optionally add a screenshot, and post. */
-export function PostScoreSheet({ initialText, copiedResult, onSetUpShareMenu, onClose }: Props) {
+export function PostScoreSheet({ initialText, initialScreenshot, copiedResult, shareMenuHint, onClose }: Props) {
   const state = useAppState();
   const { addPost } = useStoreActions();
   const dialog = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(initialText);
-  const [screenshot, setScreenshot] = useBlobWithUrl();
+  const [screenshot, setScreenshot] = useBlobWithUrl(initialScreenshot);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -137,41 +150,25 @@ export function PostScoreSheet({ initialText, copiedResult, onSetUpShareMenu, on
       <button type="button" className="primary" disabled={!canPost} onClick={post}>
         {saving ? 'Posting…' : 'Post'}
       </button>
-      {onSetUpShareMenu && outcome.ok && <ShareMenuHint onSetUp={onSetUpShareMenu} />}
+      {shareMenuHint && outcome.ok && (
+        <p className="post-hint share-hint">
+          {shareMenuHint.isUnfinished
+            ? 'Posting from the Share menu isn’t connected yet.'
+            : 'Faster next time: post straight from the game’s Share menu.'}{' '}
+          <button
+            type="button"
+            className="textbtn"
+            // Leaving mid-save would bring back a score that's already posted.
+            disabled={saving}
+            onClick={() => shareMenuHint.onSetUp({ text, screenshot: screenshot?.blob })}
+          >
+            {shareMenuHint.isUnfinished ? 'Finish' : 'Set it up'}
+          </button>{' '}
+          <button type="button" className="textbtn" onClick={shareMenuHint.onNotNow}>
+            Not now
+          </button>
+        </p>
+      )}
     </dialog>
-  );
-}
-
-const HINT_HIDDEN_UNTIL = 'brag-board.share-menu-hint-hidden-until';
-const HINT_PAUSE_DAYS = 14;
-
-/** "Faster next time…": offers the Shortcut. "Not now" hides it for two weeks. */
-function ShareMenuHint({ onSetUp }: { onSetUp: () => void }) {
-  const [hidden, setHidden] = useState(() => {
-    try {
-      return Number(localStorage.getItem(HINT_HIDDEN_UNTIL) ?? 0) > Date.now();
-    } catch {
-      return false;
-    }
-  });
-  if (hidden) return null;
-  function notNow() {
-    try {
-      localStorage.setItem(HINT_HIDDEN_UNTIL, String(Date.now() + HINT_PAUSE_DAYS * 86_400_000));
-    } catch {
-      // Storage refused: it just shows again next time.
-    }
-    setHidden(true);
-  }
-  return (
-    <p className="post-hint share-hint">
-      Faster next time: post straight from the game’s Share menu.{' '}
-      <button type="button" className="textbtn" onClick={onSetUp}>
-        Set it up
-      </button>{' '}
-      <button type="button" className="textbtn" onClick={notNow}>
-        Not now
-      </button>
-    </p>
   );
 }

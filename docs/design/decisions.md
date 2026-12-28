@@ -104,6 +104,11 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
   - A day when only one person played doesn't count as a win. The score can still be a record.
   - People who equal a record share it, however many there are: "2/6 Ana, Leo" or "2/6 Ana +2" on the grid, and every name on the game's page.
   - Connections and Strands show no record at all, on the grid or the game's page, because perfect scores are common (frame 7).
+- **2026-12-28: A card on the board tells iPhone and iPad users about the Shortcut.** Reference: `shortcut-card.md`, `mockups/shortcut-card.html`.
+  - It's the small card above the day bar (frame 1), and says "Post from a game's Share menu" with "Set it up" and "Not now".
+  - "Not now" opens a popup saying it can be set up later from the profile, which stays until it's closed (frame 6). The card then stays closed for good on that phone. Only "Finish setting up" can still show, if they start later without finishing, or reset their key.
+  - The card, the profile and the line in the post sheet go by whether the Shortcut has really been used, not by whether a key was made. This changes the 2026-12-18 rule that hid the line once a key was made.
+  - "Set it up" in the post sheet keeps the pasted score and screenshot, and Back opens the sheet again with them.
 
 ## Waiting on the user
 

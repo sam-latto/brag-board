@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { BoardNav } from '../components/BoardHeader';
 import { BoardSuggestion } from '../components/BoardSuggestion';
 import { DayBar } from '../components/DayBar';
@@ -15,6 +16,10 @@ interface Props extends BoardNav {
   group: Group;
   day: string;
   today: string;
+  /** Above the day: the offer to set up the Share menu, if there is one. */
+  setupCard?: ReactNode;
+  /** Whether "A game you might like" can show. */
+  allowIdeas?: boolean;
   onDayChange: (day: string) => void;
   onOpenGame: (gameId: string) => void;
   onOpenGroupSettings: () => void;
@@ -26,6 +31,8 @@ export function GroupGrid({
   group,
   day,
   today,
+  setupCard,
+  allowIdeas = true,
   onDayChange,
   onOpenGame,
   onOpenHistory,
@@ -41,6 +48,8 @@ export function GroupGrid({
   return (
     <>
       <GroupHeader group={group} onOpenGroupSettings={onOpenGroupSettings} {...nav} />
+
+      {setupCard}
 
       <DayBar day={day} today={today} onChange={onDayChange} onHistory={onOpenHistory} />
 
@@ -90,7 +99,7 @@ export function GroupGrid({
           </tbody>
         </table>
       </div>
-      {day === today && hasPostedOn(state, today) && (
+      {allowIdeas && day === today && hasPostedOn(state, today) && (
         <BoardSuggestion memberId={state.currentMemberId} today={today} onOpen={nav.onOpenProfile} />
       )}
       <p className="note">

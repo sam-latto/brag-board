@@ -34,7 +34,7 @@ Mockup: `mockups/iphone-shortcut.html` (390px, light/dark toggle, old Scoreboard
 **Option A (Recommended):** a row in the profile, plus a hint in the iPhone post sheet.
 
 - Profile, new section **Posting** above Account: row "Post from the Share menu" with a status line ("Not set up · Skip the copy and paste" / "Set up on this phone") and a chevron. Opens the setup page.
-- Post sheet (iPhone only, only while not set up): one line under the Post button, after a score was pasted: "Faster next time: post straight from the game's Share menu. **Set it up**" with a **Not now** (44px). "Not now" hides it for 14 days; it stops showing for good once a key has been used.
+- Post sheet (iPhone only, only while not set up): one line under the Post button, after a score was pasted: "Faster next time: post straight from the game's Share menu. **Set it up**" with a **Not now** (44px). "Not now" hides it for 14 days; it stops showing for good once a key has been used. Since 2026-12-28 there is also a card on the board: see `shortcut-card.md`.
 
 **Option B:** the profile row only. Quietest, but few people will find it.
 

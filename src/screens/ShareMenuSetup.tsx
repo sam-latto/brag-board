@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Chevron } from '../components/Icons';
-import { useAppState, useStoreActions, type PostingKeyInfo } from '../data/store';
-import { localDay, relativeDayName, shortDate } from '../lib/dates';
+import { useAppState, useStoreActions } from '../data/store';
+import type { PostingKeyInfo } from '../data/types';
+import { localDay, shortDate } from '../lib/dates';
 import { makePostingKey, savedPostingKey, savePostingKey, SHORTCUT_URL } from '../lib/postingKey';
+import { usedWhen } from '../lib/shareMenu';
 import { SHORTCUT_TEST_MESSAGE } from '../lib/shortcutTestMessage';
 
 interface Props {
+  /** Where Back goes. */
+  backLabel: string;
   onBack: () => void;
 }
 
@@ -13,7 +17,7 @@ interface Props {
  * Set up the "Add to Brag Board" Shortcut, to post from the iPhone Share menu.
  * See docs/design/iphone-shortcut.md. The key is never shown: only copied.
  */
-export function ShareMenuSetup({ onBack }: Props) {
+export function ShareMenuSetup({ backLabel, onBack }: Props) {
   const state = useAppState();
   const me = state.members.find((m) => m.id === state.currentMemberId);
   const { getPostingKey, setPostingKey } = useStoreActions();
@@ -109,7 +113,7 @@ export function ShareMenuSetup({ onBack }: Props) {
       <div className="screen-top">
         <button type="button" className="back" onClick={onBack}>
           <Chevron dir="left" />
-          Profile
+          {backLabel}
         </button>
       </div>
       <h1 className="screen-title">Post from the Share menu</h1>
@@ -285,11 +289,4 @@ function Step({ title, children }: { title: ReactNode; children?: ReactNode }) {
       </span>
     </li>
   );
-}
-
-/** "today", "yesterday", or "Thu, Dec 17". */
-function usedWhen(iso: string): string {
-  const day = localDay(new Date(iso));
-  const name = relativeDayName(day);
-  return name === 'Today' || name === 'Yesterday' ? name.toLowerCase() : shortDate(day);
 }

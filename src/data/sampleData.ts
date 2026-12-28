@@ -231,6 +231,7 @@ export function sampleState(today: string = localDay()): AppState {
   const mine = posts.filter((p) => p.memberId === SAMPLE_MEMBER_ID);
   return {
     currentMemberId: SAMPLE_MEMBER_ID,
+    postingKey: null,
     members,
     groups,
     customGames: [],

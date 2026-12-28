@@ -1,14 +1,16 @@
 import { useRef, useState, type ReactNode } from 'react';
 import type { BoardNav } from './components/BoardHeader';
-import { PostScoreSheet } from './components/PostScoreSheet';
+import { PostScoreSheet, type PostDraft } from './components/PostScoreSheet';
+import { ShareMenuCard } from './components/ShareMenuCard';
+import { ShareMenuLater } from './components/ShareMenuLater';
+import { useShareMenuOffer } from './components/useShareMenuOffer';
 import type { HistoryRange } from './data/history';
 import { myGames, myGroups, postableGames } from './data/selectors';
 import { useAppState } from './data/store';
 import type { GameDefinition } from './games/types';
 import { readCopiedResult } from './lib/copiedResult';
 import { localDay } from './lib/dates';
-import { isIos } from './lib/installContext';
-import { savedPostingKey, SHORTCUT_URL } from './lib/postingKey';
+import { canUseShareMenu } from './lib/shareMenu';
 import { AddGames } from './screens/AddGames';
 import { AddMyGame } from './screens/AddMyGame';
 import { CreateGroup } from './screens/CreateGroup';
@@ -38,7 +40,8 @@ type View =
   | { screen: 'group-settings'; groupId: string; justCreated?: boolean }
   | { screen: 'profile'; focusGameId?: string }
   | { screen: 'edit-name' }
-  | { screen: 'share-menu' }
+  /** Setting up the Shortcut, and where to go back to. */
+  | { screen: 'share-menu'; from: View }
   | { screen: 'add-games'; groupId: string }
   | { screen: 'add-my-game' };
 
@@ -49,8 +52,7 @@ interface Props {
   initialJoin?: string | null;
 }
 
-interface PostStart {
-  text: string;
+interface PostStart extends PostDraft {
   /** A copied result being read: '' if there's none or the person didn't allow it. */
   copied?: Promise<string>;
 }
@@ -110,15 +112,21 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
     setPost(null);
   };
 
-  // Posting from the iPhone Share menu, through the "Add to Brag Board" Shortcut.
-  const offersShareMenu = SHORTCUT_URL !== null && isIos();
-  const hasPostingKey = savedPostingKey(state.currentMemberId) !== null;
+  // Posting from the iPhone Share menu, through the "Add to Brag Board" Shortcut. Back from its
+  // page goes to where they were, without a board's one-time messages.
+  const shareMenu = useShareMenuOffer();
+  const [showLater, setShowLater] = useState(false);
+  const page = useRef<HTMLElement>(null);
+  const setUpShareMenu = () =>
+    setView({ screen: 'share-menu', from: view.screen === 'grid' ? { screen: 'grid' } : view });
 
   // No profile yet (saving the name at sign-up failed): ask again before anything else.
   if (!me) return <DisplayName />;
 
   // With no groups there's no board: Create or join takes its place, until they choose My games.
   const screen = !group && !onMyGames && view.screen === 'grid' ? 'choose' : view.screen;
+
+  const boardName = onMyGames ? 'My games' : (group?.name ?? 'Back');
 
   switch (screen) {
     case 'create':
@@ -156,13 +164,12 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
     case 'profile':
       return (
         <Profile
-          backLabel={onMyGames ? 'My games' : (group?.name ?? 'Back')}
+          backLabel={boardName}
           onBack={toGrid}
           onEditName={() => setView({ screen: 'edit-name' })}
           onOpenGroupSettings={(id) => setView({ screen: 'group-settings', groupId: id })}
           onCreateOrJoin={() => setView({ screen: 'choose' })}
-          onShareMenu={offersShareMenu ? () => setView({ screen: 'share-menu' }) : undefined}
-          shareMenuSetUp={hasPostingKey}
+          onShareMenu={canUseShareMenu() ? setUpShareMenu : undefined}
           focusGameId={view.screen === 'profile' ? view.focusGameId : undefined}
         />
       );
@@ -188,7 +195,14 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
         />
       );
     case 'share-menu':
-      return <ShareMenuSetup onBack={() => setView({ screen: 'profile' })} />;
+      if (view.screen !== 'share-menu') break;
+      return (
+        <ShareMenuSetup
+          // From the post sheet, the score waits in `post`, and the sheet opens again on the way back.
+          backLabel={post ? 'Your score' : view.from.screen === 'profile' ? 'Profile' : boardName}
+          onBack={() => setView(view.from)}
+        />
+      );
     case 'edit-name':
       return (
         <DisplayName
@@ -219,6 +233,17 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
     onPost: startPost,
   };
 
+  const setupCard = shareMenu.showCard && (
+    <ShareMenuCard
+      isUnfinished={shareMenu.isUnfinished}
+      onSetUp={setUpShareMenu}
+      onNotNow={() => {
+        shareMenu.notNow();
+        setShowLater(true);
+      }}
+    />
+  );
+
   const removedGame = view.screen === 'grid' ? view.removedGame : undefined;
   let board: ReactNode = null;
   if (onMyGames) {
@@ -242,6 +267,7 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           newGameId={newGameId}
           pastedSample={view.screen === 'grid' ? view.pastedSample : undefined}
           removedGame={removedGame}
+          setupCard={setupCard}
           onOpenGame={(gameId) => setView({ screen: 'my-game', gameId })}
           onAddGame={() => setView({ screen: 'add-my-game' })}
           {...nav}
@@ -279,6 +305,9 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
           group={group}
           day={day}
           today={today}
+          setupCard={setupCard}
+          // One card at a time, and none in place of the one just closed.
+          allowIdeas={!shareMenu.showCard && !shareMenu.declined}
           onDayChange={setDay}
           onOpenGame={openGame}
           onOpenGroupSettings={openGroupSettings}
@@ -289,21 +318,36 @@ export function App({ initialShare = null, initialJoin = null }: Props) {
   }
 
   return (
-    <main className="app">
+    <main className="app" ref={page}>
       {board}
       {post && (
         <PostScoreSheet
           initialText={post.text}
+          initialScreenshot={post.screenshot}
           copiedResult={post.copied}
-          onSetUpShareMenu={
-            offersShareMenu && !hasPostingKey
-              ? () => {
-                  closePost();
-                  setView({ screen: 'share-menu' });
+          shareMenuHint={
+            shareMenu.showHint
+              ? {
+                  isUnfinished: shareMenu.isUnfinished,
+                  onSetUp: (draft) => {
+                    setPost(draft);
+                    setUpShareMenu();
+                  },
+                  onNotNow: shareMenu.notNow,
                 }
               : undefined
           }
           onClose={closePost}
+        />
+      )}
+      {showLater && (
+        <ShareMenuLater
+          myName={me.name}
+          onClose={() => {
+            setShowLater(false);
+            // The button that opened it is gone, so focus goes to the board's name.
+            page.current?.querySelector<HTMLElement>('.switcher > summary')?.focus();
+          }}
         />
       )}
     </main>

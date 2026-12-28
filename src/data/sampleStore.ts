@@ -8,10 +8,10 @@ import { checkNewPost } from './posting';
 import { olderSamplePosts, sampleState } from './sampleData';
 import { gameDays, groupHistory, groupPosts } from './sampleHistory';
 import { allGames, myGroups } from './selectors';
-import type { PostingKeyInfo, Store, StoreActions } from './store';
+import type { Store, StoreActions } from './store';
 import type { CustomGameRule } from '../games/customGame';
 import { EXAMPLE_GAMES, EXAMPLE_SUGGESTIONS, SUGGESTIONS } from '../games/suggestions';
-import type { AppState, Group, Post } from './types';
+import type { AppState, Group, Post, PostingKeyInfo } from './types';
 import { checkDisplayName, checkGroupName, WRONG_INVITE_CODE } from './validation';
 
 export type Action =
@@ -26,7 +26,8 @@ export type Action =
   | { type: 'add-custom-game'; groupId: string | null; rule: CustomGameRule; isMine: boolean }
   | { type: 'set-game-link'; gameId: string; url: string | null }
   | { type: 'add-my-game'; gameId: string }
-  | { type: 'remove-my-game'; gameId: string };
+  | { type: 'remove-my-game'; gameId: string }
+  | { type: 'set-posting-key'; postingKey: PostingKeyInfo };
 
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -103,6 +104,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return addMyGame(state, action.gameId);
     case 'remove-my-game':
       return { ...state, myGameIds: state.myGameIds.filter((id) => id !== action.gameId) };
+    case 'set-posting-key':
+      return { ...state, postingKey: action.postingKey };
   }
 }
 
@@ -129,8 +132,6 @@ export function useSampleStore(initialState?: AppState): Store {
   const me = state.currentMemberId;
   // Posts from before the days in the state, which only a group's history shows.
   const [olderPosts] = useState(() => (initialState ? [] : olderSamplePosts()));
-  // Sample mode has no server: the key's details live here, and it's never "used".
-  const postingKey = useRef<PostingKeyInfo | null>(null);
   const hiddenSuggestions = useRef<string[]>([]);
   // Who was removed from which group, kept out of joining again until let back in.
   const removals = useRef<{ groupId: string; memberId: string; removedAt: string }[]>([]);
@@ -308,10 +309,12 @@ export function useSampleStore(initialState?: AppState): Store {
         return { ok: true, gameId: id };
       },
       async getPostingKey() {
-        return { ok: true, postingKey: postingKey.current };
+        return { ok: true, postingKey: latest.current.postingKey ?? null };
       },
       async setPostingKey(key) {
-        postingKey.current = { last4: key.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null };
+        // Sample mode has no server, so the key is never "used".
+        const postingKey = { last4: key.slice(-4), createdAt: new Date().toISOString(), lastUsedAt: null };
+        apply({ type: 'set-posting-key', postingKey });
         return { ok: true };
       },
       async getSuggestions() {

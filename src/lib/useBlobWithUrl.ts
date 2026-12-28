@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface BlobWithUrl {
   blob: Blob;
@@ -9,8 +9,9 @@ export interface BlobWithUrl {
 /**
  * Holds a Blob together with a URL for previewing it. The URL is released
  * when the Blob is replaced or removed, or when the component goes away.
+ * It starts with `initial`, if given.
  */
-export function useBlobWithUrl(): [BlobWithUrl | undefined, (blob: Blob | undefined) => void] {
+export function useBlobWithUrl(initial?: Blob): [BlobWithUrl | undefined, (blob: Blob | undefined) => void] {
   const [value, setValue] = useState<BlobWithUrl>();
 
   useEffect(() => {
@@ -21,6 +22,12 @@ export function useBlobWithUrl(): [BlobWithUrl | undefined, (blob: Blob | undefi
   const set = useCallback((blob: Blob | undefined) => {
     setValue(blob ? { blob, url: URL.createObjectURL(blob) } : undefined);
   }, []);
+
+  // Made in an effect, not in useState, so its URL is always released.
+  const first = useRef(initial);
+  useEffect(() => {
+    if (first.current) set(first.current);
+  }, [set]);
 
   return [value, set];
 }

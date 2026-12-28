@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { BoardHeader, type BoardNav } from '../components/BoardHeader';
 import { Dash } from '../components/Dash';
 import { GameRowName } from '../components/GameRowName';
@@ -23,12 +23,23 @@ interface Props extends BoardNav {
   pastedSample?: string;
   /** Right after taking a game off this page, to say so and offer Undo. */
   removedGame?: GameDefinition;
+  /** Above the scores: the offer to set up the Share menu, if there is one. */
+  setupCard?: ReactNode;
   onOpenGame: (gameId: string) => void;
   onAddGame: () => void;
 }
 
 /** Your own page: every game you've posted or added, minus ones you've removed, with your scores by day (docs/design/my-games.md). */
-export function MyGames({ today, newGameId, pastedSample, removedGame, onOpenGame, onAddGame, ...nav }: Props) {
+export function MyGames({
+  today,
+  newGameId,
+  pastedSample,
+  removedGame,
+  setupCard,
+  onOpenGame,
+  onAddGame,
+  ...nav
+}: Props) {
   const state = useAppState();
   const games = myGames(state);
   const newGame = games.find((g) => g.id === newGameId);
@@ -60,6 +71,8 @@ export function MyGames({ today, newGameId, pastedSample, removedGame, onOpenGam
           + Add a game
         </button>
       </BoardHeader>
+
+      {setupCard}
 
       {games.length === 0 ? (
         <div className="my-games-empty">
