@@ -11,7 +11,7 @@ The first mockups (three visual directions) were removed; the look is now Tally 
 3. **Day bar**: `‹  Today · Thu, Dec 17  ›`. Back goes to earlier days; forward is disabled on today. When viewing a past day the label shows the date and a "Back to today" shortcut. **Proposed:** tapping the date label opens a calendar picker.
 4. **Grid** (a real `<table>` for screen readers):
    - Columns = members. "You" is always the first column and is highlighted (tint + outline, plus the word "you", not colour alone). Other members are ordered **Proposed:** alphabetically, so columns don't jump around day to day.
-   - Rows = the group's games, in the order the group set. Each row header shows the game name and how it scores ("Fewest guesses", "Fastest time", "Highest, of 300"), so ranking is never a mystery.
+   - Rows = the group's games, in the order the group set. Each row header shows only the game's name, plus the site for a game someone added (changed 2026-12-29). How it scores is on the game's page.
    - The game column is sticky on the left; members scroll sideways. A note under the grid says "Swipe sideways for more people".
    - Tapping a row opens that game's detail view for the day (see `game-detail.md`).
 5. **Post a score**: a small **+ Post** button on the top line beside your tile (the full-width bottom bar was replaced 2026-12-18, see `post-button.md`), plus a "Play" button in your own empty cells for today, which opens the game itself ("Post" for a game with no link).
@@ -22,7 +22,7 @@ Each cell has two lines: the score (large, tabular numbers) and the place (small
 
 | Case                | Score line                                            | Place line                                                                                   |
 | ------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Normal              | `4/6`, `0:34`, `295`, `186/300`, `365 km`, `24`       | `1st`, `2nd`, `3rd` with medal (or star in B), `4th`...                                      |
+| Normal              | `4/6`, `0:34`, `295`, `186/300`, `365/500`, `24`      | `1st`, `2nd`, `3rd` with medal (or star in B), `4th`...                                      |
 | Tie                 | same score                                            | `T2nd`; screen readers hear "T2nd (tied)". The next place is skipped (1st, T2nd, T2nd, 4th). |
 | Wordle fail         | `X/6` in the fail colour (A, C) or struck through (B) | `4th · fail`: ranked below everyone who solved                                               |
 | Contexto give-up    | `Gave up`                                             | ranked below everyone who solved                                                             |
@@ -30,7 +30,7 @@ Each cell has two lines: the score (large, tabular numbers) and the place (small
 | Not posted (others) | `—`                                                   | "not yet"                                                                                    |
 | Not posted (you)    | "Play" link to the game (44px tall); "Post" if none   |                                                                                              |
 
-Score formatting to fit a ~78px column: the "out of" part is shown small (`186`<small>`/300`</small>), and Farflung drops "/500" from the cell (`365 km`) because the row header already says "of 500 km".
+Score formatting to fit a ~78px column: the "out of" part is shown small (`186`<small>`/300`</small>).
 
 Colour is never the only signal: places are always written as text (1st, T2nd), fails say "fail" or "Gave up", and "you" is labelled.
 

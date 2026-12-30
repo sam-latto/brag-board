@@ -229,6 +229,46 @@ it('a new group has no history until tomorrow', async () => {
   expect(screen.getByRole('heading', { name: 'No history yet' })).toBeInTheDocument();
 });
 
+it('switches between average places and scores, and keeps the choice on a game’s page', async () => {
+  const wordle = upTo(3).flatMap((d) => [post('maya', 'wordle', d, 3), post('ben', 'wordle', d, d === 1 ? null : 5)]);
+  // Cy's days alone have no place, but do have a score.
+  const alone = upTo(6)
+    .slice(3)
+    .map((d) => post('cy', 'wordle', d, 4));
+  open(stateWith([...LONG_HISTORY, ...wordle, ...alone]));
+  await press('History');
+  expect(screen.getByRole('button', { name: 'Average place' })).toHaveAttribute('aria-pressed', 'true');
+  expect(cells(averages(), 'Wordle')).toEqual(['1.0, best3 wins', '2.00 wins', NO_AVERAGE]);
+  await press('Average score');
+  expect(screen.getByRole('button', { name: 'Average score' })).toHaveAttribute('aria-pressed', 'true');
+  // Ben's fail leaves him two scores, which is too few.
+  expect(cells(averages(), 'Wordle')).toEqual(['3.0/6, best3 wins', NO_AVERAGE, '4.0/60 wins']);
+  expect(cells(averages(), 'Krillion')).toEqual(['1000 wins', '200, best20 wins', NOT_PLAYED]);
+  await press(/^Krillion/);
+  const table = screen.getByRole('table', { name: /^Average scores, best first/ });
+  expect(headings(table, 'columnheader')[1]).toBe('Average score');
+  expect(headings(table, 'rowheader')).toEqual(['Ben', 'Maya (you)', 'Cy']);
+  await press('Average place');
+  expect(screen.getByRole('table', { name: /^Average places, best first/ })).toBeInTheDocument();
+});
+
+it('writes average scores as times in an added game scored by time', async () => {
+  const dash = (memberId: string, seconds: number, main: string) =>
+    upTo(3).map((d) => post(memberId, 'dash', d, seconds, main));
+  const state = stateWith([...dash('maya', 65, '1:05'), ...dash('ben', 80, '1:20')]);
+  state.groups[0]!.gameIds = ['dash'];
+  state.customGames = [
+    { id: 'dash', name: 'Dash', direction: 'lower', matchText: 'Dash #', scoreIndex: 1, puzzleIndex: 0 },
+  ];
+  open(state);
+  await press('History');
+  await press('Average score');
+  expect(cells(averages(), 'Dash')).toEqual(['1:05, best3 wins', '1:200 wins', NOT_PLAYED]);
+  await press(/^Dash/);
+  const table = screen.getByRole('table', { name: /^Average scores, best first/ });
+  expect(cells(table, 'Ben')[0]).toBe('1:20');
+});
+
 it('shows a dash until 3 days count, with no count of days', async () => {
   const daysOfKrillion = (count: number) =>
     upTo(count).flatMap((day) => [post('maya', 'krillion', day, 100), post('ben', 'krillion', day, 90)]);
@@ -236,7 +276,7 @@ it('shows a dash until 3 days count, with no count of days', async () => {
   await press('History');
   expect(cells(averages(), 'Krillion')).toEqual([NO_AVERAGE, NO_AVERAGE, NOT_PLAYED]);
   expect(cells(averages(), 'Wordle')).toEqual([NOT_PLAYED, NOT_PLAYED, NO_AVERAGE]);
-  expect(document.body).toHaveTextContent('Average places show after 3 days.');
+  expect(document.body).toHaveTextContent('Averages need 3 days.');
   unmount();
   open(stateWith(daysOfKrillion(3)));
   await press('History');

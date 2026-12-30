@@ -62,9 +62,14 @@ interface GameRow {
   created_at: string;
 }
 
-/** What group_history() returns (migration 20261227000000_group_history.sql). */
+/** What group_history() returns (migration 20261229000000_average_scores.sql). */
 interface HistoryRow {
-  finishes: (Omit<Finishes, 'gameId' | 'memberId'> & { game_id: string; member_id: string })[];
+  finishes: (Omit<Finishes, 'gameId' | 'memberId' | 'scoreDays' | 'averageScore'> & {
+    game_id: string;
+    member_id: string;
+    score_days: number;
+    average_score: number | null;
+  })[];
   records: { game_id: string; score_count: number; holders: PostRow[] }[];
   first_days: Record<string, string>;
 }
@@ -144,10 +149,12 @@ async function toPostsWithScreenshots(rows: PostRow[], state: Pick<AppState, 'cu
 
 function toHistory(row: HistoryRow, state: Pick<AppState, 'customGames'>): GroupHistory {
   return {
-    finishes: row.finishes.map(({ game_id, member_id, ...rest }) => ({
+    finishes: row.finishes.map(({ game_id, member_id, score_days, average_score, ...rest }) => ({
       ...rest,
       gameId: game_id,
       memberId: member_id,
+      scoreDays: score_days,
+      averageScore: average_score,
     })),
     records: row.records.map((r) => ({
       gameId: r.game_id,

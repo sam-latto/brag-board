@@ -1,9 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { AverageToggle } from '../components/AverageToggle';
 import type { BoardNav } from '../components/BoardHeader';
 import { GroupHeader } from '../components/GroupHeader';
 import { HistoryBar } from '../components/HistoryBar';
 import { LoadFailed } from '../components/LoadFailed';
-import { firstDay, type HistoryRange } from '../data/history';
+import { firstDay, type AverageKind, type HistoryRange } from '../data/history';
 import { groupGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
 import type { Group } from '../data/types';
@@ -17,6 +18,8 @@ interface Props extends BoardNav {
   today: string;
   range: HistoryRange;
   onRangeChange: (range: HistoryRange) => void;
+  averageKind: AverageKind;
+  onAverageKindChange: (kind: AverageKind) => void;
   /** Start on this game's history rather than the whole group's. */
   initialGameId?: string;
   /** Back to the day's scores: a game's page if given, or else the board. */
@@ -30,6 +33,8 @@ export function History({
   today,
   range,
   onRangeChange,
+  averageKind,
+  onAverageKindChange,
   initialGameId,
   onScores,
   onOpenGroupSettings,
@@ -75,13 +80,23 @@ export function History({
     />
   );
 
+  const averageToggle = <AverageToggle kind={averageKind} onChange={onAverageKindChange} />;
+
   if (!game) {
     return (
       <>
         <GroupHeader group={group} onOpenGroupSettings={onOpenGroupSettings} {...nav} />
         {historyBar}
         {failedMessage || (
-          <GroupHistoryGrid group={group} history={history} range={range} today={today} onOpenGame={showGame} />
+          <GroupHistoryGrid
+            group={group}
+            history={history}
+            range={range}
+            averageKind={averageKind}
+            averageToggle={averageToggle}
+            today={today}
+            onOpenGame={showGame}
+          />
         )}
       </>
     );
@@ -110,6 +125,8 @@ export function History({
           game={game}
           history={history}
           range={range}
+          averageKind={averageKind}
+          averageToggle={averageToggle}
           today={today}
           historyBar={historyBar}
           failed={failedMessage}

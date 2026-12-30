@@ -8,7 +8,7 @@ Mockup: `mockups/group-history.html` (14 frames at 390px, Tally in Slate blue, l
 
 - **The way in:** a clock and "History" at the end of the day bar, on the board and on a game's page (frames 5, 8). "Scores" at the left goes back.
 - **The layout:** a grid like the board, people across and games down, with each game's record and its holder's name.
-- **The big number** is that person's average place.
+- **The big number** is that person's average place, or their average score: two buttons above the grid switch between them (added 2026-12-29, see `decisions.md`). What follows describes average place.
 - **An average needs 3 days.** In All time, being marked best needs 15.
 - **Only one person played:** not a win. The score can still be a record.
 - **Equal records** are shared.

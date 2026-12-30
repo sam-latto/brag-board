@@ -28,8 +28,10 @@ export interface GameDefinition {
   /** The site `url` opens, shown wherever it can be tapped. Only for games people added: we chose the others. */
   site?: string;
   direction: Direction;
-  /** Shown under the game name, e.g. "Fewest guesses". */
+  /** Shown on the game's page and when picking games, e.g. "Fewest guesses". */
   ruleLabel: string;
+  /** How to write an average of its scores, if a plain number won't do. */
+  averageStyle?: 'time' | { suffix: string };
   /** People often get the best score there is, so a record says little and a group's history shows none. */
   perfectIsCommon?: true;
   /**

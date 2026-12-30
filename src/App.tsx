@@ -4,7 +4,7 @@ import { PostScoreSheet, type PostDraft } from './components/PostScoreSheet';
 import { ShareMenuCard } from './components/ShareMenuCard';
 import { ShareMenuLater } from './components/ShareMenuLater';
 import { useShareMenuOffer } from './components/useShareMenuOffer';
-import type { HistoryRange } from './data/history';
+import type { AverageKind, HistoryRange } from './data/history';
 import { myGames, myGroups, postableGames } from './data/selectors';
 import { useAppState } from './data/store';
 import type { GameDefinition } from './games/types';
@@ -76,6 +76,7 @@ export function App({ initialShare = null, initialJoin = null, onInviteDone }: P
   const [day, setDay] = useState(today);
   // Which days the history covers: kept until the app is closed.
   const [historyRange, setHistoryRange] = useState<HistoryRange>('recent');
+  const [averageKind, setAverageKind] = useState<AverageKind>('place');
   const [view, setView] = useState<View>(initialJoin ? { screen: 'join', code: initialJoin } : { screen: 'grid' });
   // The post sheet, when open: a shared result, or a copied one still being read.
   const [post, setPost] = useState<PostStart | null>(
@@ -301,6 +302,8 @@ export function App({ initialShare = null, initialJoin = null, onInviteDone }: P
           today={today}
           range={historyRange}
           onRangeChange={setHistoryRange}
+          averageKind={averageKind}
+          onAverageKindChange={setAverageKind}
           initialGameId={view.gameId}
           onScores={(gameId) => (gameId ? openGame(gameId) : toGrid())}
           onOpenGroupSettings={openGroupSettings}

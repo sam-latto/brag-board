@@ -27,6 +27,7 @@ const wordle: GameDefinition = {
   url: 'https://www.nytimes.com/games/wordle',
   direction: 'lower',
   ruleLabel: 'Fewest guesses',
+  averageStyle: { suffix: '/6' },
   puzzleDate: daysAfter(WORDLE_DAY_ZERO),
   parse(text) {
     const m = /\bWordle\s+(\d[\d,.]*)\s+([1-6X])\/6(\*)?/i.exec(text);
@@ -51,6 +52,7 @@ const nytMini: GameDefinition = {
   url: 'https://www.nytimes.com/crosswords/game/mini',
   direction: 'lower',
   ruleLabel: 'Fastest time',
+  averageStyle: 'time',
   puzzleDate: dateIsPuzzleId,
   parse(text) {
     const m =
@@ -100,6 +102,7 @@ const closestToThePin: GameDefinition = {
   url: 'https://closest2thepin.app',
   direction: 'higher',
   ruleLabel: 'Highest, of 300',
+  averageStyle: { suffix: '/300' },
   puzzleDate: dateIsPuzzleId,
   parse(text, today) {
     const header = /\bClosest To The Pin\s*[·•-]\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})\b/i.exec(text);
@@ -124,6 +127,7 @@ const paintSwirl: GameDefinition = {
   url: 'https://paintswirl.com',
   direction: 'higher',
   ruleLabel: 'Highest, of 300',
+  averageStyle: { suffix: '/300' },
   parse(text) {
     const m = /\bPaintSwirl\s+#(\d+)\s*[—–:-]\s*(\d+)\s*\/\s*(\d+)/i.exec(text);
     if (!m) return null;
@@ -144,16 +148,17 @@ const farflung: GameDefinition = {
   url: 'https://farflung.game',
   direction: 'higher',
   ruleLabel: 'Highest, of 500 km',
+  averageStyle: { suffix: '/500' },
   parse(text) {
     const m = /\bFarflung\s+#(\d+)\s*[·•-]\s*(\d+)\s*\/\s*(\d+)\s*km\b/i.exec(text);
     if (!m) return null;
-    const [, puzzle = '', score = ''] = m;
+    const [, puzzle = '', score = '', max = ''] = m;
     return {
       gameId: 'farflung',
       puzzleId: puzzle,
       value: Number(score),
       failed: false,
-      display: { main: score, suffix: ' km' },
+      display: { main: score, suffix: `/${max}` },
     };
   },
 };
@@ -306,6 +311,7 @@ const karman: GameDefinition = {
   url: 'https://karman.day',
   direction: 'higher',
   ruleLabel: 'Highest climb',
+  averageStyle: { suffix: ' km' },
   parse(text) {
     // Only the daily flight has a number; "KÁRMÁN Unlimited" isn't the same for everyone.
     const share = text.normalize('NFC');

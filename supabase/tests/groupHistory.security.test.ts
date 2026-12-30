@@ -3,7 +3,7 @@
 // helpers behind it, and by changing the dates that decide which scores count.
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addDays } from '../../src/lib/dates';
-import { createTestDb, type TestDb } from './harness';
+import { createTestDb, migrationSql, type TestDb } from './harness';
 
 const TODAY = '2026-12-27';
 const OLD_DAY = addDays(TODAY, -40);
@@ -107,3 +107,24 @@ describe('nobody can widen what counts', () => {
     expect(await oldPosts(ana)).toEqual([]);
   });
 });
+
+it('keeps who can call group_history() when a later migration replaces it', async () => {
+  const file = '20261229000000_average_scores.sql';
+  const old = await createTestDb({ before: file });
+  const guards = async () =>
+    (
+      await old.admin(
+        `select prosecdef as definer, proconfig as config, provolatile as volatility, proowner::text as owner,
+           has_function_privilege('anon', oid, 'execute') as anon,
+           has_function_privilege('authenticated', oid, 'execute') as authenticated,
+           proacl::text as acl
+         from pg_proc where pronamespace = 'public'::regnamespace and proname = 'group_history'`,
+      )
+    ).map((row) => ({ ...row }));
+  const before = await guards();
+  expect(before).toEqual([
+    expect.objectContaining({ definer: true, config: ['search_path=""'], anon: false, authenticated: true }),
+  ]);
+  await old.db.exec(migrationSql(file));
+  expect(await guards()).toEqual(before);
+}, 60_000);

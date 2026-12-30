@@ -1,5 +1,5 @@
 // @vitest-environment node
-// A group's history (20261227000000_group_history.sql): who can see it, what
+// A group's history (20261227000000_group_history.sql, 20261229000000_average_scores.sql): who can see it, what
 // counts, and that its places agree with the app's own (src/data/sampleHistory.ts).
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Finishes } from '../../src/data/history';
@@ -14,7 +14,12 @@ const ago = (days: number) => addDays(TODAY, -days);
 const GAMES = ['krillion', 'contexto'];
 
 interface HistoryRow {
-  finishes: (Omit<Finishes, 'gameId' | 'memberId'> & { game_id: string; member_id: string })[];
+  finishes: (Omit<Finishes, 'gameId' | 'memberId' | 'scoreDays' | 'averageScore'> & {
+    game_id: string;
+    member_id: string;
+    score_days: number;
+    average_score: number | null;
+  })[];
   records: { game_id: string; score_count: number; holders: Record<string, unknown>[] }[];
   first_days: Record<string, string>;
 }
@@ -104,6 +109,35 @@ describe('what counts', () => {
     expect(await finishesOf(group, ben)).toMatchObject({ days: 1, average: 2, firsts: 0, seconds: 0 });
   });
 
+  it('averages every finished score, alone or not, leaving out fails and today', async () => {
+    const [ana, ben] = [await newPerson('Ana'), await newPerson('Ben')];
+    const group = await newGroup([ana, ben]);
+    await post(ana, 'contexto', ago(1), 5); // alone
+    await post(ana, 'contexto', ago(2), 8);
+    await post(ben, 'contexto', ago(2), null);
+    await post(ana, 'contexto', ago(40), 20);
+    await post(ana, 'contexto', TODAY, 100);
+    expect(await finishesOf(group, ana)).toMatchObject({ days: 1, score_days: 3, average_score: 11 });
+    expect(await finishesOf(group, ana, 'recent')).toMatchObject({ score_days: 2, average_score: 6.5 });
+    expect(await finishesOf(group, ben)).toMatchObject({ days: 1, score_days: 0, average_score: null });
+  });
+
+  it('averages decimal, negative and very large scores in a game someone added', async () => {
+    const [ana, ben, cy] = [await newPerson('Ana'), await newPerson('Ben'), await newPerson('Cy')];
+    const [game] = await t.admin<{ id: string }>(
+      `insert into games (name, direction, kind, match_text, score_index, created_by)
+       values ('Added', 'higher', 'custom', 'Added', 0, $1) returning id`,
+      [ana],
+    );
+    const group = await newGroup([ana, ben, cy], 100, [game!.id]);
+    for (const [i, value] of [0.25, 0.5, 1.75].entries()) await post(ana, game!.id, ago(i + 1), value);
+    for (const [i, value] of [-10.5, 3, -4.25].entries()) await post(ben, game!.id, ago(i + 1), value);
+    for (const day of [1, 2, 3]) await post(cy, game!.id, ago(day), 1_000_000_000);
+    expect(await finishesOf(group, ana)).toMatchObject({ score_days: 3, average_score: 0.8 });
+    expect(await finishesOf(group, ben)).toMatchObject({ score_days: 3, average_score: -3.9 });
+    expect(await finishesOf(group, cy)).toMatchObject({ score_days: 3, average_score: 1_000_000_000, firsts: 3 });
+  });
+
   it('starts 14 days before someone joined and before a game was added', async () => {
     const [ana, ben] = [await newPerson('Ana'), await newPerson('Ben')];
     const group = await newGroup([ana, ben]);
@@ -189,8 +223,10 @@ it('agrees with the app’s own places over many days', async () => {
 
   const key = (f: Finishes) => `${f.range} ${f.gameId} ${f.memberId}`;
   const sorted = (all: Finishes[]) => [...all].sort((a, b) => key(a).localeCompare(key(b)));
-  const serverFinishes = server.finishes.map(({ game_id, member_id, ...f }) => ({
+  const serverFinishes = server.finishes.map(({ game_id, member_id, score_days, average_score, ...f }) => ({
     ...f,
+    scoreDays: score_days,
+    averageScore: average_score,
     gameId: game_id,
     memberId: member_id,
   }));

@@ -9,6 +9,7 @@ import {
   hasOlderDays,
   minDaysForBest,
   shownRecord,
+  type AverageKind,
   type Finishes,
   type GroupHistory,
   type HistoryRange,
@@ -17,6 +18,9 @@ import type { Member, Post } from './types';
 
 const TODAY = '2026-12-27';
 const MEMBERS: Member[] = ['Ana', 'Ben', 'Cy', 'Dee'].map((name) => ({ id: name, name }));
+
+const gameOf = (id: string) => BUILTIN_GAMES.find((g) => g.id === id)!;
+const krillion = gameOf('krillion');
 
 type Row = [memberId: string, days: number, average: number | null, firsts?: number];
 
@@ -28,6 +32,8 @@ function historyOf(rows: Row[], { range = 'recent' as HistoryRange, firstDaysAgo
     memberId,
     days,
     average,
+    scoreDays: 0,
+    averageScore: null,
     firsts,
     seconds: 0,
     thirds: 0,
@@ -35,7 +41,7 @@ function historyOf(rows: Row[], { range = 'recent' as HistoryRange, firstDaysAgo
   return { finishes, records: [], firstDays: { krillion: addDays(TODAY, -firstDaysAgo) } };
 }
 const rowsOf = (history: GroupHistory, range: HistoryRange = 'recent') =>
-  gameFinishes(history, 'krillion', MEMBERS, range, TODAY);
+  gameFinishes(history, krillion, MEMBERS, range, 'place', TODAY);
 const best = (history: GroupHistory, range?: HistoryRange) =>
   rowsOf(history, range)
     .filter((r) => r.isBest)
@@ -119,22 +125,66 @@ it('sorts by average, then most wins, with people without an average last', () =
   ]);
   const order = () =>
     rowsOf(history)
-      .sort(byAverage)
+      .sort(byAverage(krillion, 'place'))
       .map((r) => r.member.id);
   expect(order()).toEqual(['Dee', 'Ben', 'Ana', 'Cy']);
   history.finishes.push({ ...history.finishes[1]!, memberId: 'Cy', average: 1.9, firsts: 0 });
   expect(order()).toEqual(['Cy', 'Dee', 'Ben', 'Ana']);
 });
 
+describe('average scores', () => {
+  const scoresOf = (gameId: string, scores: [memberId: string, scoreDays: number, averageScore: number | null][]) => {
+    const finishes = scores.map(([memberId, scoreDays, averageScore]): Finishes => ({
+      ...{ range: 'recent', gameId, memberId, days: 0, average: null, firsts: 0, seconds: 0, thirds: 0 },
+      ...{ scoreDays, averageScore },
+    }));
+    const kind: AverageKind = 'score';
+    const history = { finishes, records: [], firstDays: { [gameId]: addDays(TODAY, -20) } };
+    const rows = gameFinishes(history, gameOf(gameId), MEMBERS, 'recent', kind, TODAY);
+    return rows
+      .sort(byAverage(gameOf(gameId), kind))
+      .map((r) => [r.member.id, r.average, r.isBest ? 'best' : ''].join(' ').trim());
+  };
+
+  it('count their own days, and need 3', () => {
+    expect(
+      scoresOf('wordle', [
+        ['Ana', 2, 2],
+        ['Ben', 3, 4.1],
+        ['Cy', 5, 3.8],
+      ]),
+    ).toEqual(['Cy 3.8 best', 'Ben 4.1', 'Ana', 'Dee']);
+  });
+
+  it('are best when highest, if the game’s highest score wins', () => {
+    expect(
+      scoresOf('krillion', [
+        ['Ana', 5, 90.5],
+        ['Ben', 5, 300],
+        ['Cy', 5, null],
+      ]),
+    ).toEqual(['Ben 300 best', 'Ana 90.5', 'Cy', 'Dee']);
+  });
+
+  it('are level when they look the same', () => {
+    expect(
+      scoresOf('nyt-mini', [
+        ['Ana', 5, 42.4],
+        ['Ben', 5, 41.6],
+        ['Cy', 5, 50],
+      ]),
+    ).toEqual(['Ana 42 best', 'Ben 42 best', 'Cy 50', 'Dee']);
+  });
+});
+
 describe('records', () => {
-  const game = (id: string) => BUILTIN_GAMES.find((g) => g.id === id)!;
   const recordFor = (gameId: string, scoreCount: number, holders: Post[] = []) =>
-    shownRecord({ finishes: [], records: [{ gameId, scoreCount, holders }], firstDays: {} }, game(gameId));
+    shownRecord({ finishes: [], records: [{ gameId, scoreCount, holders }], firstDays: {} }, gameOf(gameId));
 
   it('need 3 finished scores', () => {
     expect(recordFor('krillion', 2)).toBeNull();
     expect(recordFor('krillion', 3)).not.toBeNull();
-    expect(shownRecord({ finishes: [], records: [], firstDays: {} }, game('krillion'))).toBeNull();
+    expect(shownRecord({ finishes: [], records: [], firstDays: {} }, krillion)).toBeNull();
   });
 
   it('never show for Connections and Strands, and can for every other game', () => {

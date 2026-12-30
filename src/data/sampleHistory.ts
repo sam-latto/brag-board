@@ -1,6 +1,6 @@
 // Works out a group's history from posts, for the sample store. The Supabase store
 // gets the same answers from group_history(), group_game_days() and group_day()
-// (20261227000000_group_history.sql); a test there checks the two agree.
+// (20261227000000_group_history.sql and 20261229000000_average_scores.sql); a test there checks the two agree.
 import type { GameDefinition } from '../games/types';
 import { addDays } from '../lib/dates';
 import { groupBy } from '../lib/groupBy';
@@ -64,15 +64,19 @@ function finishesIn(range: HistoryRange, posts: Post[], game: GameDefinition): F
     const results = dayPosts.map((p) => ({ memberId: p.memberId, value: p.result.value, failed: p.result.failed }));
     for (const [memberId, placement] of rankResults(results, game.direction)) places.get(memberId)?.push(placement);
   }
+  const toOneDecimal = (total: number, count: number) => (count ? Math.round((total * 10) / count) / 10 : null);
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
   return [...places].map(([memberId, all]) => {
     const count = (place: number) => all.filter((p) => !p.failed && p.place === place).length;
-    const sum = all.reduce((total, p) => total + p.place, 0);
+    const scores = posts.filter((p) => p.memberId === memberId).flatMap((p) => p.result.value ?? []);
     return {
       range,
       gameId: game.id,
       memberId,
       days: all.length,
-      average: all.length ? Math.round((sum * 10) / all.length) / 10 : null,
+      average: toOneDecimal(sum(all.map((p) => p.place)), all.length),
+      scoreDays: scores.length,
+      averageScore: toOneDecimal(sum(scores), scores.length),
       firsts: count(1),
       seconds: count(2),
       thirds: count(3),

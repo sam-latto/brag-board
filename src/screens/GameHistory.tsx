@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { AveragePlace } from '../components/AveragePlace';
+import { Average } from '../components/Average';
 import { Dash } from '../components/Dash';
 import { PlayOrAddLink } from '../components/GameLink';
 import { GameTabs } from '../components/GameTabs';
@@ -14,6 +14,8 @@ import {
   hasOlderDays,
   RECENT_DAYS,
   shownRecord,
+  withAverageStyle,
+  type AverageKind,
   type GameRecord,
   type GroupHistory,
   type HistoryRange,
@@ -33,6 +35,9 @@ interface Props {
   /** Null while it loads, or if it couldn't. */
   history: GroupHistory | null;
   range: HistoryRange;
+  averageKind: AverageKind;
+  /** The buttons that pick the kind of average. */
+  averageToggle: ReactNode;
   today: string;
   /** The bar that says which days are showing. */
   historyBar: ReactNode;
@@ -50,6 +55,8 @@ export function GameHistory({
   game,
   history,
   range,
+  averageKind,
+  averageToggle,
   today,
   historyBar,
   onShowAllTime,
@@ -90,7 +97,15 @@ export function GameHistory({
       )}
       {history && !isEmpty && (
         <>
-          <FinishesTable group={group} gameId={game.id} history={history} range={range} today={today} />
+          {averageToggle}
+          <FinishesTable
+            group={group}
+            game={withAverageStyle(game, history)}
+            history={history}
+            range={range}
+            averageKind={averageKind}
+            today={today}
+          />
           <DayList
             group={group}
             game={game}
@@ -126,24 +141,27 @@ function RecordRow({ record, onOpenDay }: { record: GameRecord; onOpenDay: (day:
 
 interface FinishesProps {
   group: Group;
-  gameId: string;
+  game: GameDefinition;
   history: GroupHistory;
   range: HistoryRange;
+  averageKind: AverageKind;
   today: string;
 }
 
-function FinishesTable({ group, gameId, history, range, today }: FinishesProps) {
+function FinishesTable({ group, game, history, range, averageKind, today }: FinishesProps) {
   const state = useAppState();
   const members = groupMembers(state, group);
-  const rows = gameFinishes(history, gameId, members, range, today).sort(byAverage);
+  const rows = gameFinishes(history, game, members, range, averageKind, today).sort(byAverage(game, averageKind));
   const hasThirds = members.length > 2;
   return (
     <table className="finishes">
-      <caption className="sr">Average places, best first, and how many times each person came 1st, 2nd and 3rd</caption>
+      <caption className="sr">
+        Average {averageKind}s, best first, and how many times each person came 1st, 2nd and 3rd
+      </caption>
       <thead>
         <tr>
           <th scope="col">Name</th>
-          <th scope="col">Average place</th>
+          <th scope="col">Average {averageKind}</th>
           <th scope="col">1st</th>
           <th scope="col">2nd</th>
           {hasThirds && <th scope="col">3rd</th>}
@@ -157,7 +175,7 @@ function FinishesTable({ group, gameId, history, range, today }: FinishesProps) 
               {row.member.id === state.currentMemberId && ' (you)'}
             </th>
             <td>
-              <AveragePlace {...row} />
+              <Average game={game} kind={averageKind} row={row} />
             </td>
             <td>{row.finishes?.firsts}</td>
             <td>{row.finishes?.seconds}</td>

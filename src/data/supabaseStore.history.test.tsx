@@ -70,7 +70,7 @@ async function openActions() {
 it('getGroupHistory sends the phone’s own day, and reads finishes, records and first days', async () => {
   const counts = { range: 'all', days: 6, average: 1.5, firsts: 4, seconds: 1, thirds: 0 };
   answer({
-    finishes: [{ ...counts, game_id: 'krillion', member_id: 'ben' }],
+    finishes: [{ ...counts, score_days: 7, average_score: 280.5, game_id: 'krillion', member_id: 'ben' }],
     records: [{ game_id: 'krillion', score_count: 6, holders: [row('p1')] }],
     first_days: { krillion: DAY },
   });
@@ -79,7 +79,7 @@ it('getGroupHistory sends the phone’s own day, and reads finishes, records and
   expect(loaded).toEqual({
     ok: true,
     history: {
-      finishes: [{ ...counts, gameId: 'krillion', memberId: 'ben' }],
+      finishes: [{ ...counts, scoreDays: 7, averageScore: 280.5, gameId: 'krillion', memberId: 'ben' }],
       records: [
         {
           gameId: 'krillion',

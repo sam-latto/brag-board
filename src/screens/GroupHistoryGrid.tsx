@@ -1,10 +1,13 @@
-import { AveragePlace } from '../components/AveragePlace';
+import type { ReactNode } from 'react';
+import { Average } from '../components/Average';
 import { MemberHeadings } from '../components/MemberHeadings';
 import {
   MIN_AVERAGE_DAYS,
   gameFinishes,
   minDaysForBest,
   shownRecord,
+  withAverageStyle,
+  type AverageKind,
   type GameRecord,
   type GroupHistory,
   type HistoryRange,
@@ -22,19 +25,24 @@ interface Props {
   /** Null while it loads. */
   history: GroupHistory | null;
   range: HistoryRange;
+  averageKind: AverageKind;
+  /** The buttons that pick the kind of average. */
+  averageToggle: ReactNode;
   today: string;
   onOpenGame: (gameId: string) => void;
 }
 
-/** Everyone's average place and wins in each game, laid out like the board, with each game's record. */
-export function GroupHistoryGrid({ group, history, range, today, onOpenGame }: Props) {
+/** Everyone's average place or score and their wins in each game, laid out like the board, with each game's record. */
+export function GroupHistoryGrid({ group, history, range, averageKind, averageToggle, today, onOpenGame }: Props) {
   const state = useAppState();
   const members = groupMembers(state, group);
-  const rows = groupGames(state, group).map((game) => ({
-    game,
-    record: history && shownRecord(history, game),
-    finishes: history && gameFinishes(history, game.id, members, range, today),
-  }));
+  const rows = groupGames(state, group)
+    .map((game) => (history ? withAverageStyle(game, history) : game))
+    .map((game) => ({
+      game,
+      record: history && shownRecord(history, game),
+      finishes: history && gameFinishes(history, game, members, range, averageKind, today),
+    }));
 
   if (history && history.finishes.length === 0) {
     return (
@@ -45,30 +53,20 @@ export function GroupHistoryGrid({ group, history, range, today, onOpenGame }: P
     );
   }
   const daysForBest = history ? minDaysForBest(history, range, today) : MIN_AVERAGE_DAYS;
-  const hasAverages = !history || rows.some((r) => r.finishes?.some((f) => f.average !== null));
 
   return (
     <>
-      <p className="history-key">
-        {hasAverages ? (
-          <>
-            <b>Average place.</b> Lower is better.
-          </>
-        ) : (
-          <>
-            <b>Average places</b> show after {MIN_AVERAGE_DAYS} days.
-          </>
-        )}
-      </p>
+      {averageToggle}
       <div
         className="grid-wrap"
         tabIndex={0}
-        aria-label="Average places and wins, scroll sideways for more people"
+        aria-label={`Average ${averageKind}s and wins, scroll sideways for more people`}
         aria-busy={!history}
       >
         <table className="grid history">
           <caption className="sr">
-            {group.name}’s history. Each cell shows someone’s average place in a game and how many times they won.
+            {group.name}’s history. Each cell shows someone’s average {averageKind} in a game and how many times they
+            won.
           </caption>
           <thead>
             <tr>
@@ -91,7 +89,7 @@ export function GroupHistoryGrid({ group, history, range, today, onOpenGame }: P
                 {finishes
                   ? finishes.map((f) => (
                       <td key={f.member.id}>
-                        <AveragePlace {...f} />
+                        <Average game={game} kind={averageKind} row={f} />
                         {f.average !== null && f.finishes && (
                           <small className="wins">{plural(f.finishes.firsts, 'win')}</small>
                         )}
@@ -109,8 +107,10 @@ export function GroupHistoryGrid({ group, history, range, today, onOpenGame }: P
       </div>
       <p className="note">
         Tap a game for every day. Averages need {MIN_AVERAGE_DAYS} days
-        {daysForBest > MIN_AVERAGE_DAYS && `, and being marked best needs ${daysForBest}`}. Days when only one person
-        played don’t count.
+        {daysForBest > MIN_AVERAGE_DAYS && `, and being marked best needs ${daysForBest}`}.{' '}
+        {averageKind === 'place'
+          ? 'Days when only one person played don’t count.'
+          : 'Fails don’t count toward an average score.'}
       </p>
     </>
   );

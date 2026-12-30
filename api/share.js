@@ -1,4 +1,4 @@
-// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source 017bf2cc473d350f). Don't edit.
+// Built by `npm run build:api` from src/games/builtins.ts, src/games/parseShare.ts, src/games/text.ts, src/lib/dates.ts, src/lib/shortcutTestMessage.ts, src/server/share.ts, src/server/vercelShare.ts (source aa89fe5fe7af001f). Don't edit.
 // src/lib/dates.ts
 /** The local calendar day of a date, as YYYY-MM-DD. */
 function localDay(date = /* @__PURE__ */ new Date()) {
@@ -99,6 +99,7 @@ var wordle = {
 	url: "https://www.nytimes.com/games/wordle",
 	direction: "lower",
 	ruleLabel: "Fewest guesses",
+	averageStyle: { suffix: "/6" },
 	puzzleDate: daysAfter(WORDLE_DAY_ZERO),
 	parse(text) {
 		const m = /\bWordle\s+(\d[\d,.]*)\s+([1-6X])\/6(\*)?/i.exec(text);
@@ -125,6 +126,7 @@ var nytMini = {
 	url: "https://www.nytimes.com/crosswords/game/mini",
 	direction: "lower",
 	ruleLabel: "Fastest time",
+	averageStyle: "time",
 	puzzleDate: dateIsPuzzleId,
 	parse(text) {
 		const m = /\bsolved the (\d{1,2})\/(\d{1,2})\/(\d{4}) New York Times Mini Crossword in (?:(\d+):)?(\d{1,2}):(\d{2})\b/i.exec(text);
@@ -168,6 +170,7 @@ var closestToThePin = {
 	url: "https://closest2thepin.app",
 	direction: "higher",
 	ruleLabel: "Highest, of 300",
+	averageStyle: { suffix: "/300" },
 	puzzleDate: dateIsPuzzleId,
 	parse(text, today) {
 		const header = /\bClosest To The Pin\s*[·•-]\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})\b/i.exec(text);
@@ -194,6 +197,7 @@ var paintSwirl = {
 	url: "https://paintswirl.com",
 	direction: "higher",
 	ruleLabel: "Highest, of 300",
+	averageStyle: { suffix: "/300" },
 	parse(text) {
 		const m = /\bPaintSwirl\s+#(\d+)\s*[—–:-]\s*(\d+)\s*\/\s*(\d+)/i.exec(text);
 		if (!m) return null;
@@ -216,10 +220,11 @@ var farflung = {
 	url: "https://farflung.game",
 	direction: "higher",
 	ruleLabel: "Highest, of 500 km",
+	averageStyle: { suffix: "/500" },
 	parse(text) {
 		const m = /\bFarflung\s+#(\d+)\s*[·•-]\s*(\d+)\s*\/\s*(\d+)\s*km\b/i.exec(text);
 		if (!m) return null;
-		const [, puzzle = "", score = ""] = m;
+		const [, puzzle = "", score = "", max = ""] = m;
 		return {
 			gameId: "farflung",
 			puzzleId: puzzle,
@@ -227,7 +232,7 @@ var farflung = {
 			failed: false,
 			display: {
 				main: score,
-				suffix: " km"
+				suffix: `/${max}`
 			}
 		};
 	}
@@ -381,6 +386,7 @@ var BUILTIN_GAMES = [
 		url: "https://karman.day",
 		direction: "higher",
 		ruleLabel: "Highest climb",
+		averageStyle: { suffix: " km" },
 		parse(text) {
 			const share = text.normalize("NFC");
 			const m = /\bK[ÁA]RM[ÁA]N #(\d{1,5}) · (\d{1,3}(?:\.\d)?) (km|mi)\b/i.exec(share);

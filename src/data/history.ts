@@ -1,10 +1,11 @@
 // A group's history: what the stores return, and the rules for showing it
 // (docs/design/group-history.md).
 import type { GameDefinition } from '../games/types';
+import { roundAverage } from '../games/averageScore';
 import { addDays } from '../lib/dates';
 import type { Member, Post } from './types';
 
-/** The "Last 30 days" range. Must match group_history() in 20261227000000_group_history.sql. */
+/** The "Last 30 days" range. Must match group_history() in 20261229000000_average_scores.sql. */
 export const RECENT_DAYS = 30;
 /** Days someone needs before they get an average. */
 export const MIN_AVERAGE_DAYS = 3;
@@ -14,6 +15,8 @@ const MIN_BEST_DAYS_ALL_TIME = 15;
 const MIN_RECORD_SCORES = 3;
 
 export type HistoryRange = 'recent' | 'all';
+/** Which average the history shows. */
+export type AverageKind = 'place' | 'score';
 
 /** How one person has finished in one game, on the finished days that count. */
 export interface Finishes {
@@ -24,6 +27,10 @@ export interface Finishes {
   days: number;
   /** Average place, to one decimal. Null if no days count. */
   average: number | null;
+  /** Days with a finished score, whether or not anyone else played. */
+  scoreDays: number;
+  /** Average of those scores, to one decimal. Null if there are none. */
+  averageScore: number | null;
   firsts: number;
   seconds: number;
   thirds: number;
@@ -64,37 +71,75 @@ export interface MemberFinishes {
   member: Member;
   /** Missing if they have no scores in the range. */
   finishes?: Finishes;
-  /** Their average place, or null until enough days count. */
+  /** Their average place or score, or null until enough days count. */
   average: number | null;
-  /** The lowest average in the game, shared if level. */
+  /** The best average in the game, shared if level. */
   isBest: boolean;
+}
+
+/** One kind of average, and how many days it's from. */
+function averageOf(finishes: Finishes | undefined, game: GameDefinition, kind: AverageKind) {
+  if (!finishes) return { days: 0, average: null };
+  if (kind === 'place') return { days: finishes.days, average: finishes.average };
+  // Rounded as it's shown, so people whose averages look the same are level.
+  const { scoreDays, averageScore } = finishes;
+  return { days: scoreDays, average: averageScore === null ? null : roundAverage(averageScore, game) };
+}
+
+/** Sorts averages best first: the lowest place, or the lowest or highest score. */
+function betterAverage(game: GameDefinition, kind: AverageKind) {
+  const highestWins = kind === 'score' && game.direction === 'higher';
+  return (a: number, b: number) => (highestWins ? b - a : a - b);
 }
 
 /** One game's row of the history: every member, with how they've finished. */
 export function gameFinishes(
   history: GroupHistory,
-  gameId: string,
+  game: GameDefinition,
   members: Member[],
   range: HistoryRange,
+  kind: AverageKind,
   today: string,
 ): MemberFinishes[] {
   const rows = members.map((member) => {
-    const finishes = history.finishes.find((f) => f.range === range && f.gameId === gameId && f.memberId === member.id);
-    return { member, finishes, average: finishes && finishes.days >= MIN_AVERAGE_DAYS ? finishes.average : null };
+    const finishes = history.finishes.find(
+      (f) => f.range === range && f.gameId === game.id && f.memberId === member.id,
+    );
+    const { days, average } = averageOf(finishes, game, kind);
+    return { member, finishes, days, average: days >= MIN_AVERAGE_DAYS ? average : null };
   });
 
   const daysForBest = minDaysForBest(history, range, today);
-  const contends = (row: (typeof rows)[number]) => (row.finishes?.days ?? 0) >= daysForBest;
   // Being best means beating someone, so at least two people need an average.
   const isContest = rows.filter((r) => r.average !== null).length >= 2;
-  const best = Math.min(...rows.filter(contends).flatMap((r) => r.average ?? []));
-  return rows.map((r) => ({ ...r, isBest: isContest && contends(r) && r.average === best }));
+  const [best] = rows
+    .filter((r) => r.days >= daysForBest)
+    .flatMap((r) => r.average ?? [])
+    .sort(betterAverage(game, kind));
+  return rows.map(({ days, ...r }) => ({ ...r, isBest: isContest && days >= daysForBest && r.average === best }));
 }
 
 /** Best average first, then most wins. People without an average come last. */
-export function byAverage(a: MemberFinishes, b: MemberFinishes): number {
-  if (a.average !== b.average) return (a.average ?? Number.MAX_VALUE) - (b.average ?? Number.MAX_VALUE);
-  return (b.finishes?.firsts ?? -1) - (a.finishes?.firsts ?? -1);
+export function byAverage(game: GameDefinition, kind: AverageKind) {
+  const better = betterAverage(game, kind);
+  return (a: MemberFinishes, b: MemberFinishes): number => {
+    if (a.average !== b.average) {
+      if (a.average === null) return 1;
+      if (b.average === null) return -1;
+      return better(a.average, b.average);
+    }
+    return (b.finishes?.firsts ?? -1) - (a.finishes?.firsts ?? -1);
+  };
+}
+
+/**
+ * The game, with its averages written as times if its scores are. A game someone added
+ * doesn't say so, but its record does: anyone with an average score means there is one.
+ */
+export function withAverageStyle(game: GameDefinition, history: GroupHistory): GameDefinition {
+  const record = history.records.find((r) => r.gameId === game.id);
+  const isTime = /^\d+(:\d{2})+$/.test(record?.holders[0]?.result.display.main ?? '');
+  return isTime ? { ...game, averageStyle: 'time' } : game;
 }
 
 /** A game's record to show, or null if it has too few scores or perfect scores are common in it. */

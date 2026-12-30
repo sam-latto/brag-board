@@ -65,7 +65,7 @@ describe('real shared results', () => {
     ],
     [
       'farflung-365.txt',
-      { gameId: 'farflung', puzzleId: '74', value: 365, failed: false, display: { main: '365', suffix: ' km' } },
+      { gameId: 'farflung', puzzleId: '74', value: 365, failed: false, display: { main: '365', suffix: '/500' } },
     ],
     [
       'connections-1-mistake.txt',

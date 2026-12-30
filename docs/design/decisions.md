@@ -112,6 +112,9 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-28: The profile has a "Share Brag Board" row.** It shares the app's plain address, with no group invite in it, or copies it where there's no Share menu. A line under it points to Group settings for inviting someone to a group.
 - **2026-12-28: On iPhone and iPad, the Home Screen icon carries the invite.** Someone who adds the icon from an invite link opens the app already invited, with no going back to Safari to copy anything. This replaces copying the invite first (2026-12-17). The code and **Copy invite** stay on the step as a small backup, and the app still offers **Paste invite** if the icon opens without one. Not yet checked on a real iPhone or iPad. See `add-to-home-screen.md`, "Invites".
 - **2026-12-28: Sam gets a private usage dashboard, outside the app.** Reference: `dashboard/README.md`. It runs only on Sam's computer, opened from a desktop icon. It shows totals only, with no names or groups. Every open counts, except coming back within 5 minutes. Failures are counted without who they happened to.
+- **2026-12-29: The board's game column shows only the game's name.** "Fewest guesses" and the like are gone from the board and My games, and stay on the game's page. A game someone added still shows its site there, so people know where Play goes.
+- **2026-12-29: History can show average scores as well as average places.** Two buttons above the grid, and on each game's page, switch between them. They replace the line "Average place. Lower is better." An average score covers every finished score, even on days nobody else played. Fails aren't in it. It needs 3 days, like average place.
+- **2026-12-29: Farflung scores show as "365/500",** like PaintSwirl, instead of "365 km".
 
 ## Waiting on the user
 
