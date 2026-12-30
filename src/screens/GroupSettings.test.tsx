@@ -2,6 +2,7 @@
 // its error path), and hostile group and game names. Sample mode: Maya started
 // Lunch Crew; Rosa started Family; Maya isn't in Book Club.
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sampleState } from '../data/sampleData';
 import { StoreProvider, useAppState, type SaveResult } from '../data/store';
@@ -13,15 +14,27 @@ import { GroupSettings } from './GroupSettings';
 
 vi.mock('../data/supabaseClient', () => ({ supabase: null }));
 
-// Lets a test swap in its own leaveGroup; otherwise the sample store's is used.
-const override = vi.hoisted(() => ({ leaveGroup: null as null | ((groupId: string) => Promise<SaveResult>) }));
+// Lets a test swap in its own version of these; otherwise the sample store's are used.
+type GamesAction = (groupId: string, gameIds: string[]) => Promise<SaveResult>;
+const override = vi.hoisted(() => ({
+  leaveGroup: null as null | ((groupId: string) => Promise<SaveResult>),
+  removeGroupGames: null as null | GamesAction,
+  addGroupGames: null as null | GamesAction,
+}));
 vi.mock('../data/store', async (importOriginal) => {
   const mod = await importOriginal<typeof import('../data/store')>();
   return {
     ...mod,
     useStoreActions: () => {
       const actions = mod.useStoreActions();
-      return override.leaveGroup ? { ...actions, leaveGroup: override.leaveGroup } : actions;
+      return {
+        ...actions,
+        leaveGroup: override.leaveGroup ?? actions.leaveGroup,
+        // Looked up when called, so a test can fail once and then try again.
+        removeGroupGames: (...args: Parameters<GamesAction>) =>
+          (override.removeGroupGames ?? actions.removeGroupGames)(...args),
+        addGroupGames: override.addGroupGames ?? actions.addGroupGames,
+      };
     },
   };
 });
@@ -68,6 +81,111 @@ async function renderPage(props: Parameters<typeof Page>[0], state: AppState = s
 
 afterEach(() => {
   override.leaveGroup = null;
+  override.removeGroupGames = null;
+  override.addGroupGames = null;
+});
+
+describe('the games', () => {
+  async function openFamily() {
+    const seen: { state?: AppState } = {};
+    const Peek = ({ onState }: { onState: (state: AppState) => void }) => {
+      const state = useAppState();
+      useEffect(() => onState(state), [state, onState]);
+      return null;
+    };
+    const onState = (state: AppState) => {
+      seen.state = state;
+    };
+    const start = sampleState(TODAY);
+    render(
+      <StoreProvider initialState={start}>
+        <Page groupId="family" />
+        <Peek onState={onState} />
+      </StoreProvider>,
+    );
+    await press('Remove games');
+    return {
+      start,
+      state: () => seen.state!,
+      gameIds: () => seen.state!.groups.find((g) => g.id === 'family')!.gameIds,
+    };
+  }
+  const press = (name: string) => click(screen.getByRole('button', { name }));
+  const pick = (name: string) => click(screen.getByRole('checkbox', { name }));
+
+  it('can be removed by anyone in the group after "Are you sure?", and Undo puts them back', async () => {
+    const { start, state, gameIds } = await openFamily(); // Rosa started Family, not Maya
+    const before = gameIds();
+    await pick('Wordle');
+    await pick('Contexto');
+    await press('Remove 2 games');
+    expect(screen.getByRole('dialog', { name: 'Are you sure?' })).toHaveTextContent(
+      'You’ve picked 2 games to remove from Family:WordleContexto',
+    );
+    expect(gameIds()).toEqual(before);
+    await press('Yes, remove 2 games');
+    expect(gameIds()).toEqual(before.filter((id) => id !== 'wordle' && id !== 'contexto'));
+    expect(state().groups.filter((g) => g.id !== 'family')).toEqual(start.groups.filter((g) => g.id !== 'family'));
+    expect(state().posts).toEqual(start.posts);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('Removed 2 games from Family');
+    await press('Undo');
+    expect([...gameIds()].sort()).toEqual([...before].sort());
+  });
+
+  it('stay when you go back or cancel, and going back keeps what was picked', async () => {
+    const { gameIds } = await openFamily();
+    const before = gameIds();
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
+    await pick('Wordle');
+    await press('Remove 1 game');
+    await press('Go back');
+    expect(screen.getByRole('checkbox', { name: 'Wordle' })).toBeChecked();
+    await press('Cancel');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(gameIds()).toEqual(before);
+  });
+
+  it('keep the sheet open with the error when removing fails, and it can be tried again', async () => {
+    override.removeGroupGames = () => Promise.resolve({ ok: false, error: 'Couldn’t save.' });
+    const { gameIds } = await openFamily();
+    const before = gameIds();
+    await pick('Wordle');
+    await press('Remove 1 game');
+    await press('Yes, remove 1 game');
+    expect(screen.getByRole('dialog', { name: 'Are you sure?' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t save.');
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(gameIds()).toEqual(before);
+    override.removeGroupGames = null;
+    await press('Yes, remove 1 game');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(gameIds()).not.toContain('wordle');
+  });
+
+  it('say so when Undo fails', async () => {
+    override.addGroupGames = () => Promise.resolve({ ok: false, error: 'Couldn’t save.' });
+    const { gameIds } = await openFamily();
+    await pick('Wordle');
+    await press('Remove 1 game');
+    await press('Yes, remove 1 game');
+    await press('Undo');
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t save.');
+    expect(gameIds()).not.toContain('wordle');
+  });
+
+  it('can all be removed, which hides Remove games but still offers Undo and adding', async () => {
+    const { gameIds } = await openFamily();
+    for (const box of screen.getAllByRole('checkbox')) await click(box);
+    await press('Remove 3 games');
+    await press('Yes, remove 3 games');
+    expect(gameIds()).toEqual([]);
+    expect(screen.getByRole('heading', { name: /^Games/ })).toHaveTextContent('Games 0');
+    expect(screen.queryByRole('button', { name: 'Remove games' })).toBeNull();
+    expect(screen.getByRole('button', { name: '+ Add a game' })).toBeInTheDocument();
+    await press('Undo');
+    expect(gameIds()).toHaveLength(3);
+  });
 });
 
 describe('the lede', () => {
@@ -132,11 +250,12 @@ describe('sharing the invite', () => {
 });
 
 describe('the full page', () => {
-  it('shows People, Games with a count, + Add a game and Leave', async () => {
+  it('shows People, Games with a count but no list, adding and removing games, and Leave', async () => {
     await renderPage({ groupId: 'family' });
     expect(screen.getByRole('heading', { name: /^People/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Games/ })).toHaveTextContent('Games 3');
-    expect(screen.getByText('Wordle, NYT Mini, Contexto')).toBeInTheDocument();
+    expect(screen.queryByText(/Wordle/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove games' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Add a game' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Leave Family' })).toBeInTheDocument();
   });
@@ -196,7 +315,9 @@ describe('hostile names', () => {
   it('render as text on the settings page', async () => {
     const { container } = await renderPage({ groupId: 'family' }, hostileState());
     expect(document.querySelector('.lede')?.textContent).toBe(`${EVIL}. Started by ${EVIL}.`);
-    expect(document.querySelector('.group-games')?.textContent).toContain(EVIL);
+    await click(screen.getByRole('button', { name: 'Remove games' }));
+    expect(screen.getByRole('checkbox', { name: EVIL })).toBeInTheDocument();
+    await click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('button', { name: `Leave ${EVIL}` })).toBeInTheDocument();
     await click(screen.getByRole('button', { name: `Leave ${EVIL}` }));
     expectNoInjectedElements(container);

@@ -68,6 +68,8 @@ export interface StoreActions {
   getDayPosts(groupId: string, day: string): Promise<Saved<{ posts: Post[] }>>;
   /** Adds games from the shared library to the end of a group's list. */
   addGroupGames(groupId: string, gameIds: string[]): Promise<SaveResult>;
+  /** Takes games off a group's list, for everyone in it. Scores stay, and show again if a game is added back. */
+  removeGroupGames(groupId: string, gameIds: string[]): Promise<SaveResult>;
   /**
    * Adds a new paste-and-tap game to the shared library, and to the group unless
    * groupId is null (while creating a group, which doesn't exist yet).

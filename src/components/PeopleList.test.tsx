@@ -38,7 +38,10 @@ async function renderPage(groupId: string, state: AppState = sampleState(TODAY))
   return view;
 }
 
-const removeButtons = () => screen.queryAllByRole('button', { name: /^Remove / });
+/** People's, not "Remove games": theirs go on to say who they are ("Remove Leo. Joined…"). */
+const removeButtons = () => screen.queryAllByRole('button', { name: /^Remove .+\./ });
+/** The line above the list. The games have a message area of their own. */
+const peopleStatus = () => screen.getAllByRole('status')[0];
 const peopleNames = () =>
   within(screen.getAllByRole('list')[0]!)
     .getAllByRole('listitem')
@@ -108,9 +111,7 @@ describe('the confirm sheet', () => {
     await removeVia('Jonas');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(peopleNames()).not.toContain('Jonas');
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Jonas was removed. Their scores no longer show in Lunch Crew.',
-    );
+    expect(peopleStatus()).toHaveTextContent('Jonas was removed. Their scores no longer show in Lunch Crew.');
     expect(screen.getByRole('heading', { name: /People/ })).toHaveTextContent('4 in Lunch Crew');
     expect(screen.getByRole('heading', { name: 'Removed' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Let Jonas back in' })).toBeInTheDocument();
@@ -133,7 +134,7 @@ describe('Let back in', () => {
     await renderPage('lunch-crew');
     await removeVia('Jonas');
     await click(screen.getByRole('button', { name: 'Let Jonas back in' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Jonas can join again with the invite link.');
+    expect(peopleStatus()).toHaveTextContent('Jonas can join again with the invite link.');
     expect(screen.queryByRole('heading', { name: 'Removed' })).not.toBeInTheDocument();
     expect(peopleNames()).not.toContain('Jonas');
   });

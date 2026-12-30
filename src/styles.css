@@ -1876,11 +1876,7 @@ fieldset.opts legend {
   color: inherit;
 }
 
-/* Group settings: the games line. And leaving a group or removing a game, at the bottom of its page. */
-.group-games {
-  margin: 0 0 4px;
-  line-height: 1.4;
-}
+/* Leaving a group or removing a game, at the bottom of its page. */
 .page-end {
   margin-top: 32px;
   padding-top: 12px;
@@ -1894,6 +1890,29 @@ fieldset.opts legend {
   margin: 0;
 }
 
+/* Group settings: adding and removing games. */
+.games-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+/* Removing games: a long list scrolls on its own, so the buttons stay in view. */
+.pick-list.in-sheet {
+  max-height: 50dvh;
+  margin-top: 14px;
+  overflow-y: auto;
+}
+.picked-games {
+  max-height: 40dvh;
+  margin: 10px 0;
+  padding-left: 20px;
+  overflow-y: auto;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.danger-btn + .secondary.wide {
+  margin-top: 8px;
+}
 /* The group page's people list, and the sheet that confirms removing someone. */
 .people-status {
   margin: 12px 0 0;
@@ -1906,7 +1925,7 @@ fieldset.opts legend {
 .list li.gone .name {
   color: var(--muted);
 }
-.remove-sheet .who {
+.sheet .who {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 15px;
@@ -1947,7 +1966,7 @@ fieldset.opts legend {
   font-size: 13px;
   color: var(--muted);
 }
-.remove-sheet .danger-btn {
+.sheet .danger-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1962,6 +1981,10 @@ fieldset.opts legend {
   font-weight: 800;
   font-stretch: 75%;
   cursor: pointer;
+}
+.sheet .danger-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .remove-sheet .secondary {
   width: 100%;

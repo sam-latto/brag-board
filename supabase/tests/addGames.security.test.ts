@@ -103,10 +103,31 @@ describe('who can call the add-games functions', () => {
     expect(await gamesOf(group)).toEqual(['wordle']);
   });
 
+  it('a member who didn’t start the group can remove several games, from that group only', async () => {
+    await t.as(ana, 'select add_group_games($1, $2)', [group, ['krillion', 'contexto']]);
+    // Ben is in both groups, and both play Wordle.
+    const [code] = await t.admin<{ invite_code: string }>('select invite_code from groups where id = $1', [cyGroup]);
+    await t.as(ben, 'select join_group($1)', [code!.invite_code]);
+    await t.as(ben, 'delete from group_games where group_id = $1 and game_id = any($2)', [
+      group,
+      ['wordle', 'krillion'],
+    ]);
+    expect(await gamesOf(group)).toEqual(['contexto']);
+    expect(await gamesOf(cyGroup)).toEqual(['wordle']);
+  });
+
+  it('even an unfiltered delete can’t reach a group you’re not in', async () => {
+    await t.as(ben, 'delete from group_games');
+    expect(await gamesOf(group)).toEqual([]);
+    expect(await gamesOf(cyGroup)).toEqual(['wordle']);
+  });
+
   it('a removed or departed member loses access straight away', async () => {
     await t.as(ben, 'delete from group_members where group_id = $1 and member_id = $2', [group, ben]);
     await expect(t.as(ben, 'select add_group_games($1, $2)', [group, ['krillion']])).rejects.toThrow(/Only members/);
     await expect(addCustom(ben, 'Thing')).rejects.toThrow(/Only members/);
+    await t.as(ben, 'delete from group_games where group_id = $1', [group]);
+    expect(await gamesOf(group)).toEqual(['wordle']);
   });
 });
 

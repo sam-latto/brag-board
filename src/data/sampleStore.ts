@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { localDay } from '../lib/dates';
 import { normalizeInviteCode, sampleInviteCode } from '../lib/inviteCode';
-import { checkAddGames, checkNewGame, checkSetGameLink } from './groupGames';
+import { checkAddGames, checkNewGame, checkRemoveGames, checkSetGameLink } from './groupGames';
 import { checkRemoveMember, checkStarter, REMOVED_FROM_GROUP } from './members';
 import { checkNewPost } from './posting';
 import { olderSamplePosts, sampleState } from './sampleData';
@@ -23,6 +23,7 @@ export type Action =
   | { type: 'leave-group'; groupId: string; memberId: string }
   | { type: 'remove-member'; groupId: string; memberId: string; inviteCode: string }
   | { type: 'add-group-games'; groupId: string; gameIds: string[] }
+  | { type: 'remove-group-games'; groupId: string; gameIds: string[] }
   | { type: 'add-custom-game'; groupId: string | null; rule: CustomGameRule; isMine: boolean }
   | { type: 'set-game-link'; gameId: string; url: string | null }
   | { type: 'add-my-game'; gameId: string }
@@ -87,6 +88,13 @@ export function reducer(state: AppState, action: Action): AppState {
       };
     case 'add-group-games':
       return addToGroup(state, action.groupId, action.gameIds);
+    case 'remove-group-games':
+      return {
+        ...state,
+        groups: state.groups.map((g) =>
+          g.id === action.groupId ? { ...g, gameIds: g.gameIds.filter((id) => !action.gameIds.includes(id)) } : g,
+        ),
+      };
     case 'add-custom-game': {
       const withGame = {
         ...state,
@@ -278,6 +286,12 @@ export function useSampleStore(initialState?: AppState): Store {
         if (!check.ok) return check;
         for (const rule of newExamples) apply({ type: 'add-custom-game', groupId: null, rule, isMine: false });
         apply({ type: 'add-group-games', groupId, gameIds: check.gameIds });
+        return { ok: true };
+      },
+      async removeGroupGames(groupId, gameIds) {
+        const check = checkRemoveGames(latest.current, me, groupId);
+        if (!check.ok) return check;
+        apply({ type: 'remove-group-games', groupId, gameIds });
         return { ok: true };
       },
       async addCustomGame(rule, groupId) {

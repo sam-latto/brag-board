@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Chevron } from '../components/Icons';
+import { GroupGames } from '../components/GroupGames';
 import { PeopleList } from '../components/PeopleList';
-import { groupGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
 import type { Group } from '../data/types';
 import { inviteLink, inviteMessage } from '../lib/inviteCode';
@@ -29,7 +29,6 @@ export function GroupSettings({ group, justCreated = false, onDone, onAddGames, 
   const starterName = state.members.find((m) => m.id === group.createdBy)?.name;
   const startedBy =
     group.createdBy === state.currentMemberId ? 'You started it.' : starterName && `Started by ${starterName}.`;
-  const games = groupGames(state, group);
 
   return (
     <main className="app screen">
@@ -47,15 +46,7 @@ export function GroupSettings({ group, justCreated = false, onDone, onAddGames, 
         <h2 className="section-label">Invite people</h2>
         <InviteButtons group={group} />
         <PeopleList group={group} />
-        <h2 className="section-label">
-          Games <small>{games.length}</small>
-        </h2>
-        <p className="group-games">{games.map((g) => g.name).join(', ') || 'No games yet.'}</p>
-        {onAddGames && (
-          <button type="button" className="textbtn" onClick={onAddGames}>
-            + Add a game
-          </button>
-        )}
+        <GroupGames group={group} onAddGames={onAddGames} />
         <LeaveGroup group={group} onLeft={onLeft} />
       </div>
     </main>

@@ -8,7 +8,7 @@ import type { Direction, ParsedResult } from '../games/types';
 import { addDays, fromDay, localDay } from '../lib/dates';
 import { normalizeInviteCode } from '../lib/inviteCode';
 import { canUseShareMenu } from '../lib/shareMenu';
-import { checkAddGames, checkNewGame, checkSetGameLink, NAME_TAKEN } from './groupGames';
+import { checkAddGames, checkNewGame, checkRemoveGames, checkSetGameLink, NAME_TAKEN } from './groupGames';
 import type { Finishes, GroupHistory } from './history';
 import { useKnownPostingKey } from './knownPostingKey';
 import { checkRemoveMember, checkStarter } from './members';
@@ -439,6 +439,16 @@ export function useSupabaseStore(userId: string): Store {
         if (!check.ok) return check;
         if (check.gameIds.length === 0) return { ok: true };
         const { error } = await db.rpc('add_group_games', { target_group: groupId, game_ids: check.gameIds });
+        if (error) return { ok: false, error: friendlyError(error) };
+        await reload();
+        return { ok: true };
+      },
+
+      async removeGroupGames(groupId, gameIds) {
+        if (!state) return { ok: false, error: FAILED_TO_SAVE };
+        const check = checkRemoveGames(state, userId, groupId);
+        if (!check.ok) return check;
+        const { error } = await db.from('group_games').delete().eq('group_id', groupId).in('game_id', gameIds);
         if (error) return { ok: false, error: friendlyError(error) };
         await reload();
         return { ok: true };

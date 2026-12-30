@@ -115,6 +115,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-29: The board's game column shows only the game's name.** "Fewest guesses" and the like are gone from the board and My games, and stay on the game's page. A game someone added still shows its site there, so people know where Play goes.
 - **2026-12-29: History can show average scores as well as average places.** Two buttons above the grid, and on each game's page, switch between them. They replace the line "Average place. Lower is better." An average score covers every finished score, even on days nobody else played. Fails aren't in it. It needs 3 days, like average place.
 - **2026-12-29: Farflung scores show as "365/500",** like PaintSwirl, instead of "365 km".
+- **2026-12-29: Anyone in a group can remove games from it.** Group settings shows how many games there are, with **+ Add a game** and **Remove games**, and no list, which was too cluttered. Remove games opens a panel from the bottom to tick games in, then asks "Are you sure?", naming them, before anything is removed. Undo is offered after. The games leave that group's board and history for everyone. Scores are kept, and come back if a game is added again. A game put back goes to the end of the list.
 
 ## Waiting on the user
 

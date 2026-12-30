@@ -10,7 +10,7 @@ import { checkGameName, MAX_GROUP_GAMES, sameGameName } from './validation';
 
 type Checked<T> = ({ ok: true } & T) | { ok: false; error: string };
 
-export const NOT_A_MEMBER = 'Only people in the group can add its games.';
+export const NOT_A_MEMBER = 'Only people in the group can change its games.';
 export const NAME_TAKEN = 'There’s already a game called that. Pick it from the list, or use another name.';
 /** For My games, which has no list to pick from. */
 export const MY_GAME_NAME_TAKEN = 'There’s already a game called that. Use another name.';
@@ -35,6 +35,11 @@ export function checkAddGames(
   const fresh = [...new Set(gameIds)].filter((id) => known.has(id) && !group.gameIds.includes(id));
   if (group.gameIds.length + fresh.length > MAX_GROUP_GAMES) return { ok: false, error: TOO_MANY };
   return { ok: true, group, gameIds: fresh };
+}
+
+/** Whether `me` can take games off a group's list: anyone in it can. */
+export function checkRemoveGames(state: AppState, me: string, groupId: string): Checked<object> {
+  return findMyGroup(state, me, groupId) ? { ok: true } : { ok: false, error: NOT_A_MEMBER };
 }
 
 const isIndex = (n: number) => Number.isInteger(n) && n >= 0 && n <= MAX_INDEX;

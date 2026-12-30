@@ -104,6 +104,16 @@ describe('getting in and out', () => {
     expect(board()).toBeInTheDocument();
   });
 
+  it('works in a group with no games left', async () => {
+    const state = stateWith(LONG_HISTORY);
+    open({ ...state, groups: state.groups.map((g) => ({ ...g, gameIds: [] })) });
+    expect(within(board()!).queryAllByRole('rowheader')).toEqual([]);
+    await press('History');
+    expect(screen.getByRole('heading', { name: 'No history yet' })).toBeInTheDocument();
+    await press('Scores');
+    expect(board()).toBeInTheDocument();
+  });
+
   it('opens a game’s history from its page, and Scores goes back to the day it was on', async () => {
     open(stateWith(LONG_HISTORY));
     await press(/^Previous day/);
