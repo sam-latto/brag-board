@@ -6,7 +6,7 @@ Mockup: `mockups/group-history.html` (14 frames at 390px, Tally in Slate blue, l
 
 ## Confirmed
 
-- **The way in:** a clock and "History" at the end of the day bar, on the board and on a game's page (frames 5, 8). "Scores" at the left goes back.
+- **The way in:** a clock and "History" at the end of the day bar, on the board and on a game's page (frames 5, 8). A solid "‹ Scores" button in the same spot goes back (moved there 2026-12-30).
 - **The layout:** a grid like the board, people across and games down, with each game's record and its holder's name.
 - **The big number** is that person's average place, or their average score: two buttons above the grid switch between them (added 2026-12-29, see `decisions.md`). What follows describes average place.
 - **An average needs 3 days.** In All time, being marked best needs 15.
@@ -61,7 +61,7 @@ Days nobody played are left out. The list starts with 14 days, and "Show earlier
 
 ## Time range
 
-- **Last 30 days** first, with one link to **All time** (frame 9). A group with 30 days of history or less only has All time.
+- **All time** first, with one link to **Last 30 days** (changed 2026-12-30; frame 9 shows it the other way round). A group with 30 days of history or less only has All time.
 - The choice carries over between the group and its games until the app is closed. The app always opens on Scores.
 - On a past day, the day bar reads "Thursday Nov 19", without repeating the weekday, to leave room for History.
 
@@ -101,7 +101,7 @@ The daily board doesn't change: it still says "1st" when only one person has pla
 
 ## Smaller choices, as drawn
 
-Built as drawn unless the user says otherwise: the words "only one" and "4 days", starting on the last 30 days, records always being all time, and 3 scores before a record shows.
+Built as drawn unless the user says otherwise: the words "only one" and "4 days", records always being all time, and 3 scores before a record shows.
 
 ## Not included
 

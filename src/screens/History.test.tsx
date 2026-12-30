@@ -133,12 +133,22 @@ describe('getting in and out', () => {
   it('keeps the range between the group, its games and the scores', async () => {
     open(stateWith(LONG_HISTORY));
     await press('History');
-    expect(screen.getByText('Last 30 days')).toBeInTheDocument();
-    expect(cells(averages(), 'Krillion')).toEqual(['2.00 wins', '1.0, best20 wins', NOT_PLAYED]);
-    await press('See all time');
-    expect(cells(averages(), 'Krillion')).toEqual(['2.00 wins', '1.0, best22 wins', NOT_PLAYED]);
-    await press(/^Krillion/);
+    // It starts on all time.
     expect(screen.getByText('All time')).toBeInTheDocument();
+    expect(cells(averages(), 'Krillion')).toEqual(['2.00 wins', '1.0, best22 wins', NOT_PLAYED]);
+    await press('See last 30 days');
+    expect(cells(averages(), 'Krillion')).toEqual(['2.00 wins', '1.0, best20 wins', NOT_PLAYED]);
+    await press(/^Krillion/);
+    expect(screen.getByText('Last 30 days')).toBeInTheDocument();
+    await press('Scores');
+    await press('History');
+    expect(screen.getByText('Last 30 days')).toBeInTheDocument();
+    // And back to all time, from the game's page.
+    await click(screen.getAllByRole('button', { name: 'See all time' })[0]!);
+    expect(screen.getByText('All time')).toBeInTheDocument();
+    await press('Crew history');
+    expect(screen.getByText('All time')).toBeInTheDocument();
+    expect(cells(averages(), 'Krillion')).toEqual(['2.00 wins', '1.0, best22 wins', NOT_PLAYED]);
     await press('Scores');
     await press('History');
     expect(screen.getByText('All time')).toBeInTheDocument();
@@ -146,9 +156,22 @@ describe('getting in and out', () => {
 });
 
 describe('a game’s days', () => {
+  it('come 14 at a time to the very first, and can be cut to the last 30', async () => {
+    open(stateWith(LONG_HISTORY));
+    await press('History');
+    await press(/^Krillion/);
+    expect(days()).toEqual(dates(upTo(14)));
+    await press('Show earlier days');
+    expect(days()).toEqual(dates([...upTo(20), 35, 40]));
+    expect(screen.queryByRole('button', { name: /See all time|Show earlier days/ })).toBeNull();
+    await press('See last 30 days');
+    expect(days()).toEqual(dates(upTo(20)));
+  });
+
   it('come 14 at a time to the end of the 30 days, then all time', async () => {
     open(stateWith(LONG_HISTORY));
     await press('History');
+    await press('See last 30 days');
     await press(/^Krillion/);
     expect(days()).toEqual(dates(upTo(14)));
     await press('Show earlier days');
@@ -171,7 +194,7 @@ describe('a game’s days', () => {
     expect(document.body).toHaveTextContent(/Add a screen/); // a recent score of yours can still get one
     expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
     await press('Krillion history');
-    expect(days()).toHaveLength(20);
+    expect(days()).toHaveLength(22);
     expect(scrollTo).toHaveBeenLastCalledWith(0, 640);
   });
 
@@ -198,6 +221,7 @@ describe('a record', () => {
   it('opens its day however old, without a way to add a screenshot', async () => {
     open(stateWith(LONG_HISTORY));
     await press('History');
+    await press('See last 30 days');
     await press('KrillionRecord900 Ben');
     await press(new RegExp(`^Record, set by Ben on ${monthAndDay(ago(40))}`));
     expect(screen.getByText('ben shared this 40 days ago')).toBeInTheDocument();
@@ -232,7 +256,7 @@ it('a new group has no history until tomorrow', async () => {
   await press('History');
   expect(screen.getByRole('heading', { name: 'No history yet' })).toBeInTheDocument();
   expect(screen.queryByRole('table')).toBeNull();
-  expect(screen.queryByRole('button', { name: /See all time/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /See all time|See last 30 days/ })).toBeNull();
   await press('Scores');
   await press(/^Krillion/);
   await press('History');
@@ -247,6 +271,9 @@ it('switches between average places and scores, and keeps the choice on a game�
     .map((d) => post('cy', 'wordle', d, 4));
   open(stateWith([...LONG_HISTORY, ...wordle, ...alone]));
   await press('History');
+  // In all time, 3 days are too few to be marked best.
+  expect(cells(averages(), 'Wordle')).toEqual(['1.03 wins', '2.00 wins', NO_AVERAGE]);
+  await press('See last 30 days');
   expect(screen.getByRole('button', { name: 'Average place' })).toHaveAttribute('aria-pressed', 'true');
   expect(cells(averages(), 'Wordle')).toEqual(['1.0, best3 wins', '2.00 wins', NO_AVERAGE]);
   await press('Average score');
@@ -325,7 +352,6 @@ it('shows hostile names and shared text as plain text', async () => {
   };
   await press('History');
   expectPlain(evil(2), evil(3), evil(4));
-  await press('See all time');
   await press(/^Krillion/);
   expectPlain(`set by ${evil(3)}`, evil(2), `${evil(4)} history`, `${evil(3)} joined`);
   await press(/^Record, set by/);

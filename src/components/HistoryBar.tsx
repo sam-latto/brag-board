@@ -13,16 +13,13 @@ interface Props {
   onScores: () => void;
 }
 
-/** Takes the day bar's place in the history: back to the scores, and which days are showing. */
+/** Takes the day bar's place in the history: which days are showing, and back to the scores where History was. */
 export function HistoryBar({ history, loading, range, today, onRangeChange, onScores }: Props) {
   const since = history && !hasOlderDays(history, today) ? firstDay(history) : null;
   return (
     <div className="historybar">
-      <button type="button" className="back" onClick={onScores}>
-        <Chevron dir="left" />
-        Scores
-      </button>
-      <b>{range === 'all' || since ? 'All time' : 'Last 30 days'}</b>
+      <h2>History</h2>
+      <span className="days">{range === 'all' || since ? 'All time' : 'Last 30 days'}</span>
       <span className="range">
         {loading ? (
           <span className="count" role="status">
@@ -34,11 +31,15 @@ export function HistoryBar({ history, loading, range, today, onRangeChange, onSc
           history &&
           firstDay(history) && (
             <button type="button" className="textbtn" onClick={() => onRangeChange(range === 'all' ? 'recent' : 'all')}>
-              {range === 'all' ? 'Last 30 days' : 'See all time'}
+              {range === 'all' ? 'See last 30 days' : 'See all time'}
             </button>
           )
         )}
       </span>
+      <button type="button" className="back" onClick={onScores}>
+        <Chevron dir="left" />
+        Scores
+      </button>
     </div>
   );
 }

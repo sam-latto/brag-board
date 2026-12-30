@@ -75,7 +75,7 @@ export function App({ initialShare = null, initialJoin = null, onInviteDone }: P
   const [newGameId, setNewGameId] = useState<string>();
   const [day, setDay] = useState(today);
   // Which days the history covers: kept until the app is closed.
-  const [historyRange, setHistoryRange] = useState<HistoryRange>('recent');
+  const [historyRange, setHistoryRange] = useState<HistoryRange>('all');
   const [averageKind, setAverageKind] = useState<AverageKind>('place');
   const [view, setView] = useState<View>(initialJoin ? { screen: 'join', code: initialJoin } : { screen: 'grid' });
   // The post sheet, when open: a shared result, or a copied one still being read.

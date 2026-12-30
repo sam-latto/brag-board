@@ -88,6 +88,41 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('keeps the History heading, then Scores, in the bar while loading, loaded and failed, for the group and a game', async () => {
+  const expectBar = () => {
+    const heading = screen.getByRole('heading', { level: 2, name: 'History' });
+    const scores = screen.getByRole('button', { name: 'Scores' });
+    expect(heading.compareDocumentPosition(scores)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  };
+  // Not waited for, so the history is still loading.
+  fireEvent.click(screen.getByRole('button', { name: 'History' }));
+  expect(screen.getByText('Loading…')).toBeInTheDocument();
+  expectBar();
+  await press(/^Wordle/);
+  expect(screen.getByRole('table', { name: /^Average places/ })).toBeInTheDocument();
+  expectBar();
+  await press('Family history');
+  expect(screen.getByRole('table', { name: /^Family’s history/ })).toHaveTextContent('20 wins');
+  expectBar();
+
+  await press('Scores');
+  fake.failing.add('getGroupHistory');
+  await press('History');
+  expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load the history');
+  expectBar();
+
+  // The same on a game's history, opened from the game's page.
+  await press('Scores');
+  await press(/^Wordle/);
+  fireEvent.click(screen.getByRole('button', { name: 'History' }));
+  expect(screen.getByText('Loading…')).toBeInTheDocument();
+  expectBar();
+  await act(async () => {});
+  expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load the history');
+  expect(screen.getByRole('heading', { level: 1, name: 'Wordle' })).toBeInTheDocument();
+  expectBar();
+});
+
 it('says the history didn’t load, and tries again; Scores still works', async () => {
   fake.failing.add('getGroupHistory');
   await press('History');

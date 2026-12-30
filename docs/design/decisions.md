@@ -116,6 +116,8 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-29: History can show average scores as well as average places.** Two buttons above the grid, and on each game's page, switch between them. They replace the line "Average place. Lower is better." An average score covers every finished score, even on days nobody else played. Fails aren't in it. It needs 3 days, like average place.
 - **2026-12-29: Farflung scores show as "365/500",** like PaintSwirl, instead of "365 km".
 - **2026-12-29: Anyone in a group can remove games from it.** Group settings shows how many games there are, with **+ Add a game** and **Remove games**, and no list, which was too cluttered. Remove games opens a panel from the bottom to tick games in, then asks "Are you sure?", naming them, before anything is removed. Undo is offered after. The games leave that group's board and history for everyone. Scores are kept, and come back if a game is added again. A game put back goes to the end of the list.
+- **2026-12-30: The way back from History is a solid "‹ Scores" button on the right,** where the History button was. People had trouble finding the old one, a small link on the left. The bar now says "History", with the days it covers under it. It's the same on a game's history. Tabs for Scores and History, and a separate page with its own header, were turned down.
+- **2026-12-30: History opens on All time,** with a link to switch to the last 30 days. It used to be the other way round.
 
 ## Waiting on the user
 
