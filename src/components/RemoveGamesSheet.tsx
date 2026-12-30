@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useStoreActions } from '../data/store';
 import type { Group } from '../data/types';
 import type { GameDefinition } from '../games/types';
 import { plural } from '../lib/plural';
+import { useOpenDialog } from './usePhoneBack';
 
 interface Props {
   group: Group;
@@ -15,20 +16,17 @@ interface Props {
 /** Picks games to take off a group's list, then asks "Are you sure?", naming them. */
 export function RemoveGamesSheet({ group, games, onClose, onRemoved }: Props) {
   const { removeGroupGames } = useStoreActions();
-  const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const [pickedIds, setPickedIds] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Escape or Back can't close it while removing: if that failed, nobody would be told.
+  const dialog = useOpenDialog(saving);
 
   // Games someone else removes meanwhile drop out.
   const picked = games.filter((g) => pickedIds.includes(g.id));
   const count = plural(picked.length, 'game');
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   /** Moves between picking and "Are you sure?", and starts keyboards and screen readers at the new title. */
   function showStep(confirm: boolean) {
@@ -58,14 +56,7 @@ export function RemoveGamesSheet({ group, games, onClose, onRemoved }: Props) {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet"
-      aria-labelledby="remove-games-title"
-      onClose={onClose}
-      // Escape or Back can't close it while removing: if that failed, nobody would be told.
-      onCancel={(e) => saving && e.preventDefault()}
-    >
+    <dialog ref={dialog} className="sheet" aria-labelledby="remove-games-title" onClose={onClose}>
       <h2 id="remove-games-title" ref={title} tabIndex={-1}>
         {confirming ? 'Are you sure?' : 'Remove games'}
       </h2>

@@ -4,6 +4,7 @@ import { PostScoreSheet, type PostDraft } from './components/PostScoreSheet';
 import { ShareMenuCard } from './components/ShareMenuCard';
 import { ShareMenuLater } from './components/ShareMenuLater';
 import { useShareMenuOffer } from './components/useShareMenuOffer';
+import { useScreensUnder } from './components/usePhoneBack';
 import type { AverageKind, HistoryRange } from './data/history';
 import { myGames, myGroups, postableGames } from './data/selectors';
 import { useAppState } from './data/store';
@@ -44,6 +45,32 @@ type View =
   | { screen: 'share-menu'; from: View }
   | { screen: 'add-games'; groupId: string }
   | { screen: 'add-my-game' };
+
+/** How many screens deep one that Back returns to is. The board and My games are 0. */
+function screensAt(view: View, hasBoard: boolean): number {
+  if (view.screen === 'grid') return 0;
+  // A game's history is on top of its group's.
+  const isGameHistory = view.screen === 'history' && view.gameId !== undefined;
+  return (isGameHistory ? 2 : 1) + screensUnder(view, hasBoard, false);
+}
+
+/**
+ * How many screens the phone's Back still goes through after this one, before the board or My games.
+ * `isPosting`: a score is waiting in the post sheet, which opens again on the way back.
+ */
+function screensUnder(view: View, hasBoard: boolean, isPosting: boolean): number {
+  switch (view.screen) {
+    case 'create':
+      return hasBoard ? 1 : 0;
+    case 'edit-name':
+    case 'add-games':
+      return 1;
+    case 'share-menu':
+      return screensAt(view.from, hasBoard) + (isPosting ? 1 : 0);
+    default:
+      return 0;
+  }
+}
 
 interface Props {
   /** A result shared into the app from another app, to pre-fill the post sheet. */
@@ -126,6 +153,8 @@ export function App({ initialShare = null, initialJoin = null, onInviteDone }: P
   const page = useRef<HTMLElement>(null);
   const setUpShareMenu = () =>
     setView({ screen: 'share-menu', from: view.screen === 'grid' ? { screen: 'grid' } : view });
+
+  useScreensUnder(screensUnder(view, group !== undefined || onMyGames, post !== null));
 
   // No profile yet (saving the name at sign-up failed): ask again before anything else.
   if (!me) return <DisplayName />;

@@ -4,6 +4,7 @@ import type { BoardNav } from '../components/BoardHeader';
 import { GroupHeader } from '../components/GroupHeader';
 import { HistoryBar } from '../components/HistoryBar';
 import { LoadFailed } from '../components/LoadFailed';
+import { usePhoneBack } from '../components/usePhoneBack';
 import { firstDay, type AverageKind, type HistoryRange } from '../data/history';
 import { groupGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
@@ -52,6 +53,8 @@ export function History({
   const [openDay, setOpenDay] = useState<string | null>(null);
   const game = groupGames(state, group).find((g) => g.id === gameId);
 
+  const [cameFromGame, setCameFromGame] = useState(initialGameId !== undefined);
+
   // A day opens over the game's history, which stays as it was: its days, and how far down it was scrolled.
   const scrolledTo = useRef(0);
   const isDayOpen = openDay !== null;
@@ -66,7 +69,13 @@ export function History({
   const showGame = (id: string | undefined) => {
     scrolledTo.current = 0;
     setGameId(id);
+    if (!id) setCameFromGame(false);
   };
+
+  // The phone's Back goes to the board. From a game it goes to the group's history first, or to the
+  // game's page if they came from there. An open day's own back button goes on top of these.
+  usePhoneBack(() => onScores());
+  usePhoneBack(() => (cameFromGame ? onScores(game?.id) : showGame(undefined)), game !== undefined);
 
   const failedMessage = failed && <LoadFailed what="the history" onRetry={retry} />;
   const historyBar = (

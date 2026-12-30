@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ChangeLink, PlayOrAddLink } from '../components/GameLink';
-import { Chevron } from '../components/Icons';
+import { BackButton } from '../components/BackButton';
 import { PlayOrPost } from '../components/PlayOrPost';
 import { PostBody } from '../components/PostBody';
 import { ScoreText } from '../components/Score';
@@ -38,10 +38,7 @@ export function MyGameDetail({ gameId, today, onBack, onPost, onRemoved }: Props
   return (
     <>
       <header className="detail-header">
-        <button type="button" className="back" onClick={onBack}>
-          <Chevron dir="left" />
-          My games
-        </button>
+        <BackButton onClick={onBack}>My games</BackButton>
         <PlayOrAddLink game={game} showToast={setToast} />
       </header>
       <h1 className="detail-title">{game.name}</h1>

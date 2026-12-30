@@ -20,5 +20,5 @@ export function readIncomingShare(search: string): string | null {
 export function clearIncomingShare(): void {
   const url = new URL(window.location.href);
   for (const key of ['title', 'text', 'url']) url.searchParams.delete(key);
-  window.history.replaceState(null, '', url);
+  window.history.replaceState(window.history.state, '', url);
 }

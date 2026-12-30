@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
 import { initial } from '../lib/initial';
+import { useOpenDialog } from './usePhoneBack';
 
 interface Props {
   /** Whose profile button to point at. */
@@ -9,11 +9,7 @@ interface Props {
 
 /** After "Not now" on the Share menu card: where to find it later. It stays until it's closed. */
 export function ShareMenuLater({ myName, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
+  const dialog = useOpenDialog();
   return (
     <dialog ref={dialog} className="sheet" aria-labelledby="later-title" onClose={onClose}>
       <div className="sheet-head">

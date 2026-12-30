@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { SampleNumber } from '../games/sampleNumbers';
 import { CloseIcon } from './Icons';
 import { NO_NUMBER, NumberChoices, type NumberPick } from './NumberChoices';
+import { useOpenDialog } from './usePhoneBack';
 
 interface Props {
   /** The numbers that could be the puzzle number. */
@@ -15,12 +16,8 @@ interface Props {
 
 /** Changes which number the app takes as the puzzle number (docs/design/pick-score.md, frame 6). */
 export function PuzzleSheet({ numbers, current, onChange, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useOpenDialog();
   const [picked, setPicked] = useState<NumberPick>(current ?? NO_NUMBER);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   return (
     <dialog ref={dialog} className="sheet" aria-labelledby="puzzle-title" onClose={onClose}>

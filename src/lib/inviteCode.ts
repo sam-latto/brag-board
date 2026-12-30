@@ -101,7 +101,7 @@ export function forgetJoinCode(): void {
 export function clearJoinCode(): void {
   const url = new URL(window.location.href);
   url.searchParams.delete('join');
-  window.history.replaceState(null, '', url);
+  window.history.replaceState(window.history.state, '', url);
 }
 
 /** A random code in the same format, for sample data only. Real codes come from the server. */

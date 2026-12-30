@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Chevron } from './Icons';
+import { BackButton } from './BackButton';
 import type { SaveResult } from '../data/store';
 import { MAX_DISPLAY_NAME } from '../data/validation';
 
@@ -47,14 +47,7 @@ export function NameForm({
   return (
     <main className="app screen">
       <div className="screen-top">
-        {onCancel ? (
-          <button type="button" className="back" onClick={onCancel}>
-            <Chevron dir="left" />
-            Back
-          </button>
-        ) : (
-          <span className="brand">Brag Board</span>
-        )}
+        {onCancel ? <BackButton onClick={onCancel}>Back</BackButton> : <span className="brand">Brag Board</span>}
         {stepLabel && <span className="step-label">{stepLabel}</span>}
       </div>
       <form

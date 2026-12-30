@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Chevron } from '../components/Icons';
+import { BackButton } from '../components/BackButton';
 import { GroupGames } from '../components/GroupGames';
 import { PeopleList } from '../components/PeopleList';
 import { useAppState, useStoreActions } from '../data/store';
@@ -33,10 +33,7 @@ export function GroupSettings({ group, justCreated = false, onDone, onAddGames, 
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" onClick={onDone}>
-          <Chevron dir="left" />
-          {group.name}
-        </button>
+        <BackButton onClick={onDone}>{group.name}</BackButton>
       </div>
       <h1 className="screen-title">Group settings</h1>
       <p className="lede">
@@ -58,10 +55,7 @@ function JustCreated({ group, onDone }: { group: Group; onDone: () => void }) {
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" onClick={onDone}>
-          <Chevron dir="left" />
-          Skip for now
-        </button>
+        <BackButton onClick={onDone}>Skip for now</BackButton>
       </div>
       <h1 className="screen-title">{group.name} is ready!</h1>
       <p className="lede">Send your friends the invite link.</p>

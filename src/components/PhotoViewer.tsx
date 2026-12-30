@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useOpenDialog } from './usePhoneBack';
 
 interface Props {
   url: string;
@@ -8,11 +8,7 @@ interface Props {
 
 /** Shows a screenshot full screen. */
 export function PhotoViewer({ url, label, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+  const dialog = useOpenDialog();
 
   return (
     <dialog ref={dialog} className="viewer-dialog" aria-label={label} onClose={onClose}>

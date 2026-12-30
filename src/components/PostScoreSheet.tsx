@@ -10,6 +10,7 @@ import { useBlobWithUrl } from '../lib/useBlobWithUrl';
 import { CloseIcon } from './Icons';
 import { ScoreText } from './Score';
 import { ScreenshotInput } from './ScreenshotInput';
+import { useOpenDialog } from './usePhoneBack';
 
 /** What's in the sheet, to bring back after setting up the Shortcut. */
 export interface PostDraft {
@@ -52,7 +53,7 @@ export function PostScoreSheet({
 }: Props) {
   const state = useAppState();
   const { addPost, countUnreadable } = useStoreActions();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useOpenDialog();
   const [text, setText] = useState(initialText);
   const [screenshot, setScreenshot] = useBlobWithUrl(initialScreenshot);
   const [saving, setSaving] = useState(false);
@@ -61,10 +62,6 @@ export function PostScoreSheet({
   const unreadableCounted = useRef(false);
   /** Set by a paste, for the change that follows it. */
   const justPasted = useRef(false);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   useEffect(() => {
     let stillShown = true;

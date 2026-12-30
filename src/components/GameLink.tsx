@@ -1,6 +1,6 @@
 // The link on a game's own page: Play, or for the person who added the game, a way to
 // add, change or remove it (docs/design/game-link-custom.md).
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { myPosts } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
 import type { AppState } from '../data/types';
@@ -10,6 +10,7 @@ import { CloseIcon } from './Icons';
 import { LinkField, useLinkField } from './LinkField';
 import { PlayLink } from './PlayLink';
 import type { ToastMessage } from './Toast';
+import { useOpenDialog } from './usePhoneBack';
 
 const MAX_SITE_ON_BUTTON = 26;
 
@@ -68,7 +69,7 @@ export function ChangeLink({ game, showToast }: Props) {
 function LinkSheet({ game, showToast, onClose }: Props & { onClose: () => void }) {
   const state = useAppState();
   const { setGameLink } = useStoreActions();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useOpenDialog();
   // As it was when the sheet opened: saving changes the game while the sheet is still closing.
   const [current] = useState(() => gameLink(game));
   // Only from your own results: someone else's could lead anywhere.
@@ -76,10 +77,6 @@ function LinkSheet({ game, showToast, onClose }: Props & { onClose: () => void }
   const field = useLinkField(current ? shownLink(current) : (found?.link ?? ''));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   async function save(link: string | null, toast: ToastMessage) {
     setError(null);

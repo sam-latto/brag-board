@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Chevron } from '../components/Icons';
+import { BackButton } from '../components/BackButton';
 import { useAppState, useStoreActions } from '../data/store';
 import type { PostingKeyInfo } from '../data/types';
 import { localDay, shortDate } from '../lib/dates';
@@ -111,10 +111,7 @@ export function ShareMenuSetup({ backLabel, onBack }: Props) {
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" onClick={onBack}>
-          <Chevron dir="left" />
-          {backLabel}
-        </button>
+        <BackButton onClick={onBack}>{backLabel}</BackButton>
       </div>
       <h1 className="screen-title">Post from the Share menu</h1>
       <p className="lede">

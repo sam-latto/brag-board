@@ -6,11 +6,13 @@ import { clearIncomingShare, readIncomingShare } from './lib/incomingShare';
 import { clearJoinCode, keepJoinCode, keptJoinCode, readJoinCode } from './lib/inviteCode';
 import { iconInviteDone, putInviteInIcon } from './lib/iconInvite';
 import { listenForInstallPrompt } from './lib/installPrompt';
+import { startPhoneBack } from './lib/phoneBack';
 import { Root } from './Root';
 import './styles.css';
 
 countCrashes();
 listenForInstallPrompt();
+startPhoneBack();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');

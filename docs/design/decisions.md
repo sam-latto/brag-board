@@ -118,6 +118,7 @@ Confirmed decisions only. Each entry: date, decision, and where it applies. Anyt
 - **2026-12-29: Anyone in a group can remove games from it.** Group settings shows how many games there are, with **+ Add a game** and **Remove games**, and no list, which was too cluttered. Remove games opens a panel from the bottom to tick games in, then asks "Are you sure?", naming them, before anything is removed. Undo is offered after. The games leave that group's board and history for everyone. Scores are kept, and come back if a game is added again. A game put back goes to the end of the list.
 - **2026-12-30: The way back from History is a solid "‹ Scores" button on the right,** where the History button was. People had trouble finding the old one, a small link on the left. The bar now says "History", with the days it covers under it. It's the same on a game's history. Tabs for Scores and History, and a separate page with its own header, were turned down.
 - **2026-12-30: History opens on All time,** with a link to switch to the last 30 days. It used to be the other way round.
+- **2026-12-30: The phone's own Back button or swipe goes back one screen,** the same as the button on screen, and closes an open sheet or photo. It used to leave the app. It still leaves from a group's board or My games. From a game's history opened on the game's page, it returns to that page.
 
 ## Waiting on the user
 

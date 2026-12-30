@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { PostOffer } from '../data/posting';
 import { useStoreActions } from '../data/store';
 import { CloseIcon } from './Icons';
 import { ScoreText } from './Score';
+import { useOpenDialog } from './usePhoneBack';
 
 interface Props {
   offer: PostOffer;
@@ -13,14 +14,10 @@ interface Props {
 /** After adding a game to My games: offers to post the result that was pasted to add it. */
 export function OfferPostSheet({ offer: { game, text, result, dayName }, onClose }: Props) {
   const { addPost } = useStoreActions();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useOpenDialog();
   const posted = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   async function post() {
     setSaving(true);

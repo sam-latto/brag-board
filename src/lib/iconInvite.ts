@@ -26,7 +26,7 @@ export function putInviteInIcon(code: string): void {
   if (!invite || detectInstallContext() !== 'ios-safari') return;
   const url = new URL(window.location.href);
   url.searchParams.set('join', invite);
-  window.history.replaceState(null, '', url);
+  window.history.replaceState(window.history.state, '', url);
   setManifest(INVITE_MANIFEST);
 }
 

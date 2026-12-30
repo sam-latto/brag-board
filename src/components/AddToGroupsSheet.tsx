@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { GameDefinition } from '../games/types';
 import { groupGames, myGroups } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
 import { MAX_GROUP_GAMES } from '../data/validation';
 import { plural } from '../lib/plural';
 import { CloseIcon } from './Icons';
+import { useOpenDialog } from './usePhoneBack';
 
 interface Props {
   game: GameDefinition;
@@ -19,15 +20,11 @@ interface Props {
 export function AddToGroupsSheet({ game, note, onClose, onAdded }: Props) {
   const state = useAppState();
   const { addGroupGames } = useStoreActions();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useOpenDialog();
   const [ticked, setTicked] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const groups = myGroups(state);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   const toggle = (groupId: string) =>
     setTicked((t) => (t.includes(groupId) ? t.filter((id) => id !== groupId) : [...t, groupId]));

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { GamePicker } from '../components/GamePicker';
-import { Chevron } from '../components/Icons';
+import { BackButton } from '../components/BackButton';
 import { NewGameFlow } from '../components/NewGameFlow';
+import { useScreensUnder } from '../components/usePhoneBack';
 import { usePickedGames } from '../components/usePickedGames';
 import type { NewCustomGame } from '../games/customGame';
 import { allGames } from '../data/selectors';
@@ -23,6 +24,7 @@ export function AddGames({ groupId, onDone, onCancel }: Props) {
   const { addGroupGames, addCustomGame } = useStoreActions();
   const library = allGames(state);
   const games = usePickedGames(state, library);
+  useScreensUnder(games.settingUp ? 1 : 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,10 +77,7 @@ export function AddGames({ groupId, onDone, onCancel }: Props) {
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" onClick={onCancel}>
-          <Chevron dir="left" />
-          {group.name}
-        </button>
+        <BackButton onClick={onCancel}>{group.name}</BackButton>
       </div>
       <h1 className="screen-title">Add games</h1>
       <p className="lede">

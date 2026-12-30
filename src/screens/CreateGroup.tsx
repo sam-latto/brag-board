@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { GamePicker } from '../components/GamePicker';
-import { Chevron } from '../components/Icons';
+import { BackButton } from '../components/BackButton';
 import { NewGameFlow } from '../components/NewGameFlow';
+import { useScreensUnder } from '../components/usePhoneBack';
 import { usePickedGames } from '../components/usePickedGames';
 import { allGames } from '../data/selectors';
 import { useAppState, useStoreActions } from '../data/store';
@@ -25,6 +26,7 @@ export function CreateGroup({ onCreated, onCancel }: Props) {
 
   const library = allGames(state);
   const games = usePickedGames(state, library);
+  useScreensUnder(games.settingUp ? 2 : step === 'games' ? 1 : 0);
 
   async function create() {
     setBusy(true);
@@ -65,10 +67,7 @@ export function CreateGroup({ onCreated, onCancel }: Props) {
     return (
       <main className="app screen">
         <div className="screen-top">
-          <button type="button" className="back" onClick={onCancel}>
-            <Chevron dir="left" />
-            Cancel
-          </button>
+          <BackButton onClick={onCancel}>Cancel</BackButton>
           <span className="step-label">Step 1 of 2</span>
         </div>
         <form
@@ -112,10 +111,7 @@ export function CreateGroup({ onCreated, onCancel }: Props) {
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" onClick={() => setStep('name')}>
-          <Chevron dir="left" />
-          Back
-        </button>
+        <BackButton onClick={() => setStep('name')}>Back</BackButton>
         <span className="step-label">Step 2 of 2</span>
       </div>
       <h1 className="screen-title">Pick your games</h1>

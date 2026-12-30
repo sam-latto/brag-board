@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ChangeLink, PlayOrAddLink } from '../components/GameLink';
-import { Chevron } from '../components/Icons';
+import { BackButton } from '../components/BackButton';
 import { DayBar } from '../components/DayBar';
 import { GameTabs } from '../components/GameTabs';
 import { LoadFailed } from '../components/LoadFailed';
@@ -75,10 +75,7 @@ export function GameDetail({
   return (
     <>
       <header className="detail-header">
-        <button type="button" className="back" onClick={onBack}>
-          <Chevron dir="left" />
-          {backLabel}
-        </button>
+        <BackButton onClick={onBack}>{backLabel}</BackButton>
         <PlayOrAddLink game={game} showToast={setToast} />
       </header>
       <h1 className="detail-title">{game.name}</h1>

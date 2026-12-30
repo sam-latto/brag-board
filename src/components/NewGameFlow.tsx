@@ -12,11 +12,12 @@ import type { Direction, GameDefinition } from '../games/types';
 import { canReadClipboard, readClipboardText } from '../lib/copiedResult';
 import { MAX_GAME_NAME, sameGameName } from '../data/validation';
 import { MY_GAME_NAME_TAKEN, NAME_TAKEN } from '../data/groupGames';
-import { Chevron } from './Icons';
+import { BackButton } from './BackButton';
 import { LinkField, useLinkField } from './LinkField';
 import { NO_NUMBER, type NumberPick } from './NumberChoices';
 import { PickScore } from './PickScore';
 import { PuzzleSheet } from './PuzzleSheet';
+import { useScreensUnder } from './usePhoneBack';
 
 interface Props {
   /** The library game a paste is already from, if any (knownGameFor in selectors). */
@@ -38,7 +39,8 @@ interface Props {
 /** Where the game is going: a group (no name yet while creating it), or your My games page. */
 type Destination = { kind: 'group'; name: string | null } | { kind: 'my-games' };
 
-type Step = 'paste' | 'score' | 'rules';
+const STEPS = ['paste', 'score', 'rules'] as const;
+type Step = (typeof STEPS)[number];
 
 const LOWER_EXAMPLE = 'Like guesses or seconds';
 const HIGHER_EXAMPLE = 'Like points';
@@ -55,6 +57,7 @@ export function NewGameFlow({
   onDone,
 }: Props) {
   const [step, setStep] = useState<Step>('paste');
+  useScreensUnder(STEPS.indexOf(step));
   const [raw, setRaw] = useState('');
   const [checked, setChecked] = useState(false);
   const [picked, setPicked] = useState<NumberPick | null>(null);
@@ -107,10 +110,9 @@ export function NewGameFlow({
     return (
       <main className="app screen">
         <div className="screen-top">
-          <button type="button" className="back" disabled={saving} onClick={onCancel}>
-            <Chevron dir="left" />
+          <BackButton disabled={saving} onClick={onCancel}>
             {forMyGames ? 'My games' : 'Games'}
-          </button>
+          </BackButton>
           <span className="step-label">Step 1 of 3</span>
         </div>
         <h1 className="screen-title">Add a new game</h1>
@@ -244,10 +246,9 @@ export function NewGameFlow({
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" disabled={saving} onClick={() => setStep('score')}>
-          <Chevron dir="left" />
+        <BackButton disabled={saving} onClick={() => setStep('score')}>
           Back
-        </button>
+        </BackButton>
         <span className="step-label">Step 3 of 3</span>
       </div>
       <h1 className="screen-title">Name and rules</h1>

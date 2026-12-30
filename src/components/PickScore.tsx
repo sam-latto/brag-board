@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import type { SampleNumber } from '../games/sampleNumbers';
-import { Chevron } from './Icons';
+import { BackButton } from './BackButton';
 import { NO_NUMBER, NumberChoices, type NumberPick } from './NumberChoices';
 
 /** A result longer than this is cut to its first few lines, so the choices aren't pushed off the screen. */
@@ -50,10 +50,7 @@ export function PickScore({
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" onClick={onBack}>
-          <Chevron dir="left" />
-          Back
-        </button>
+        <BackButton onClick={onBack}>Back</BackButton>
         <span className="step-label">Step 2 of 3</span>
       </div>
       <h1 className="screen-title" id={questionId}>

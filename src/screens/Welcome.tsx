@@ -1,4 +1,4 @@
-import { Chevron } from '../components/Icons';
+import { BackButton } from '../components/BackButton';
 interface Props {
   /** Shown when the person has no groups yet. */
   isFirstGroup: boolean;
@@ -14,14 +14,7 @@ export function Welcome({ isFirstGroup, onCreate, onJoin, onBack, onPlayAlone }:
   return (
     <main className="app screen">
       <div className="screen-top">
-        {onBack ? (
-          <button type="button" className="back" onClick={onBack}>
-            <Chevron dir="left" />
-            Back
-          </button>
-        ) : (
-          <span className="brand">Brag Board</span>
-        )}
+        {onBack ? <BackButton onClick={onBack}>Back</BackButton> : <span className="brand">Brag Board</span>}
       </div>
       <h1 className="screen-title">{isFirstGroup ? 'Welcome!' : 'Create or join a group'}</h1>
       <p className="lede">

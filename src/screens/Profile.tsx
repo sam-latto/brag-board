@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BackButton } from '../components/BackButton';
 import { Chevron } from '../components/Icons';
 import { ShareApp } from '../components/ShareApp';
 import { SuggestedGames } from '../components/SuggestedGames';
@@ -42,10 +43,7 @@ export function Profile({
   return (
     <main className="app screen">
       <div className="screen-top">
-        <button type="button" className="back" onClick={onBack}>
-          <Chevron dir="left" />
-          {backLabel}
-        </button>
+        <BackButton onClick={onBack}>{backLabel}</BackButton>
       </div>
       <h1 className="screen-title">Profile</h1>
       <div className="screen-body">

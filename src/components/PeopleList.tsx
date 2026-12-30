@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fromDay, localDay } from '../lib/dates';
 import { canRemovePeople, lastPostedDay } from '../data/members';
 import { useAppState, useStoreActions, type RemovedMember } from '../data/store';
 import type { Group, Member } from '../data/types';
+import { useOpenDialog } from './usePhoneBack';
 
 interface Props {
   group: Group;
@@ -174,14 +175,10 @@ interface SheetProps {
 /** Confirms removing someone: says who exactly, and what will happen. */
 function RemoveSheet({ group, person, about, onClose, onRemoved }: SheetProps) {
   const { removeMember } = useStoreActions();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [newInviteCode, setNewInviteCode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
+  const dialog = useOpenDialog(saving);
 
   async function remove() {
     setSaving(true);
